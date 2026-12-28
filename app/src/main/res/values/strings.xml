@@ -1,0 +1,253 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">TV+</string>
+
+    <!-- Navigation Rail -->
+    <string name="nav_live_tv">Live TV</string>
+    <string name="nav_guide">Guide</string>
+    <string name="nav_movies">Movies</string>
+    <string name="nav_series">Series</string>
+    <string name="nav_settings">Settings</string>
+    <string name="cd_switch_profile">Switch profile</string>
+    <string name="cd_search">Search channels and movies</string>
+
+    <!-- Status Bar -->
+    <string name="cd_connected">Connected</string>
+    <string name="cd_cast_ready">Cast ready</string>
+    <string name="cd_tv_output">TV Output</string>
+
+    <!-- Categories & Filters -->
+    <string name="cat_all_channels">All Channels</string>
+    <string name="cat_all">All</string>
+    <string name="cat_favourites">Favourites</string>
+    <string name="cat_sports">Sports</string>
+    <string name="cat_movies">Movies</string>
+    <string name="cat_entertainment">Entertainment</string>
+    <string name="cat_news">News</string>
+    <string name="cat_kids">Kids</string>
+    <string name="cat_trending">Trending</string>
+    <string name="cat_scifi">Sci-Fi</string>
+    <string name="cat_action">Action</string>
+    <string name="cat_drama">Drama</string>
+    <string name="cat_documentary">Documentary</string>
+    <string name="cat_4k_hdr">4K HDR</string>
+
+    <!-- Preview Card & Common -->
+    <string name="live_badge_format">LIVE • %1$s %2$s</string>
+    <string name="live_broadcast">Live Broadcast</string>
+    <string name="live_stream_broadcast">Live Stream Broadcast</string>
+    <string name="live_fallback_desc">Tune in live now with adaptive HD streaming and instant channel zapping.</string>
+    <string name="group_live_format">%1$s • Live</string>
+    <string name="group_live_broadcast_format">%1$s • Live Broadcast</string>
+    <string name="live_channel_format">Live • %1$s</string>
+    <string name="on">On</string>
+    <string name="off">Off</string>
+    <string name="rec_badge">REC</string>
+    <string name="cancel">Cancel</string>
+    <string name="close">Close</string>
+    <string name="done">Done</string>
+    <string name="back">Back</string>
+    <string name="delete">Delete</string>
+    <string name="unhide">Unhide</string>
+
+    <!-- Options Menu -->
+    <string name="opt_favourite">Favourite</string>
+    <string name="opt_remove_favourite">Remove Favourite</string>
+    <string name="opt_record">Record</string>
+    <string name="opt_recording">Recording</string>
+    <string name="opt_multiview">Multi-view</string>
+    <string name="opt_single_view">Single View</string>
+    <string name="opt_mute">Mute</string>
+    <string name="opt_unmute">Unmute</string>
+    <string name="opt_from_start">From the start</string>
+    <string name="opt_settings">Settings</string>
+    <string name="opt_hide">Hide</string>
+    <string name="opt_move_to_group">Move to group</string>
+
+    <!-- Guide -->
+    <string name="guide_channels_epg">CHANNELS • EPG</string>
+    <string name="guide_channels_epg_off">CHANNELS (EPG OFF)</string>
+    <string name="guide_empty">No channels in this category. Unhide groups in Settings or select All Channels.</string>
+    <string name="cd_channel_options">Channel options</string>
+    <string name="cd_channel_options_for">Channel options for %1$s</string>
+
+    <!-- Live TV Browser & Player -->
+    <string name="live_groups_header">GROUPS</string>
+    <string name="live_multiview_button">Multi-View (4)</string>
+    <string name="live_channel_count_format">%1$s • %2$d channels</string>
+    <string name="live_select_prompt">Select a channel to watch live</string>
+    <string name="live_empty_favourites">No favourites yet. Tap the star on any channel to add it.</string>
+    <string name="live_empty_group_format">No visible channels in %1$s.</string>
+    <string name="cd_favorite_channel">Favorite %1$s</string>
+    <string name="cd_options_for_channel">Options for %1$s</string>
+    <string name="cd_play_channel">Play %1$s</string>
+    <string name="cd_back_to_channels">Back to channel list</string>
+    <string name="cd_channel_list">Channel list</string>
+    <string name="cd_options_menu">Options menu</string>
+    <string name="cd_empty_multiview_slot">Empty multi-view slot</string>
+    <string name="move_dialog_title">Move %1$s to group</string>
+    <string name="current_group_format">● %1$s (current)</string>
+    <string name="audio_tracks_title">Audio Tracks</string>
+    <string name="subtitles_title">Subtitles</string>
+    <string name="default_track_active">Default stream track active</string>
+
+    <!-- Playback Control Bar -->
+    <string name="cd_audio_track">Audio track</string>
+    <string name="cd_subtitles">Subtitles</string>
+    <string name="cd_multiview_layout">Multi-view layout</string>
+    <string name="cd_previous_channel">Previous channel</string>
+    <string name="cd_next_channel">Next channel</string>
+    <string name="cd_play">Play</string>
+    <string name="cd_pause">Pause</string>
+    <string name="cd_toggle_mute">Toggle mute</string>
+    <string name="cd_toggle_fullscreen">Toggle fullscreen</string>
+    <string name="cd_player_settings">Player settings</string>
+
+    <!-- Movies & Series -->
+    <string name="vod_watch_now">Watch Now</string>
+    <string name="vod_movie">Movie</string>
+    <string name="vod_series">Series</string>
+
+    <!-- Search -->
+    <string name="search_placeholder">Search channels, movies, series…</string>
+    <string name="cd_close_search">Close search</string>
+    <string name="search_live_channels">LIVE CHANNELS</string>
+    <string name="search_movies_series">MOVIES &amp; SERIES</string>
+    <string name="search_empty">No matching channels or titles.</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_version_playlists">v%1$s • %2$d active playlist(s)</string>
+    <string name="settings_playlists_title">Playlists (M3U &amp; Xtream)</string>
+    <string name="settings_playlists_sub">%1$d configured • Bundled free playlist active by default</string>
+    <string name="settings_hidden_title">Hidden Groups &amp; Channels</string>
+    <string name="settings_hidden_sub">%1$d groups • %2$d channels hidden</string>
+    <string name="settings_logos_title">Runtime Logo Library</string>
+    <string name="settings_logos_sub">Resolve channel logos from network at runtime (no logos bundled in APK)</string>
+    <string name="settings_clean_names_title">Clean Channel Names</string>
+    <string name="settings_clean_names_sub">Strip country prefixes, brackets, quality tags, and trailing IDs</string>
+    <string name="settings_epg_title">EPG Guide Matching</string>
+    <string name="settings_epg_sub">Matches channels to programme data automatically by normalized name</string>
+    <string name="settings_autoplay_title">Auto Dead-Channel Skip</string>
+    <string name="settings_autoplay_sub">Skips offline streams automatically (capped at %1$d hops)</string>
+    <string name="settings_crash_title">Crash Reporting</string>
+    <string name="settings_crash_sub">Logs uncaught crashes locally for review (%1$d saved)</string>
+    <string name="settings_update_title">Check for Updates</string>
+    <string name="settings_update_checking">Checking release server…</string>
+    <string name="settings_update_tap">Tap to check for updates</string>
+    <string name="settings_update_available">Update v%1$s available</string>
+    <string name="settings_update_current">TV+ v%1$s is up to date</string>
+    <string name="settings_update_unreachable">Running TV+ v%1$s (update server unreachable)</string>
+    <string name="settings_theme_title">Theme &amp; Colours</string>
+    <string name="settings_theme_sub">Presets, accent, background, panel colour, transparency &amp; focus glow</string>
+    <string name="settings_language_title">Language</string>
+    <string name="settings_language_sub">Current: %1$s</string>
+    <string name="settings_language_dialog_title">Select Language</string>
+    <string name="lang_en">English</string>
+    <string name="lang_ar">Arabic</string>
+    <string name="lang_fr">French</string>
+    <string name="lang_es">Spanish</string>
+    <string name="settings_intro_title">Replay Setup Intro</string>
+    <string name="settings_intro_sub">Replay the 7-slide intro sequence (shows automatically only when no playlist exists)</string>
+
+    <!-- Settings Dialogs -->
+    <string name="playlists_dialog_title">Manage Playlists</string>
+    <string name="playlists_add_m3u_title">Add M3U Playlist</string>
+    <string name="playlists_add_xtream_title">Add Xtream Playlist</string>
+    <string name="cd_refresh_playlists">Refresh playlists</string>
+    <string name="playlist_meta_format">%1$s • %2$d ch</string>
+    <string name="btn_m3u_url">M3U URL</string>
+    <string name="btn_xtream">Xtream</string>
+    <string name="btn_add_m3u">Add M3U</string>
+    <string name="btn_add_xtream">Add Xtream</string>
+    <string name="field_playlist_name">Playlist Name</string>
+    <string name="field_m3u_url">M3U / M3U8 URL</string>
+    <string name="field_epg_url">XMLTV EPG URL (optional)</string>
+    <string name="field_server_url">Server URL (http://host:port)</string>
+    <string name="field_username">Username</string>
+    <string name="field_password">Password</string>
+    <string name="hidden_empty">No hidden groups or channels.</string>
+    <string name="hidden_group_prefix">Group: %1$s</string>
+    <string name="hidden_channel_prefix">Channel: %1$s</string>
+    <string name="crash_dialog_title">Crash Reports (%1$d)</string>
+    <string name="crash_empty">No crashes logged. TV+ is running cleanly.</string>
+    <string name="crash_clear_logs">Clear Logs</string>
+
+    <!-- Theme & Colours -->
+    <string name="theme_title">Theme &amp; Colours</string>
+    <string name="cd_back_to_settings">Back to Settings</string>
+    <string name="theme_live_hint">Changes apply live</string>
+    <string name="theme_presets">PRESETS</string>
+    <string name="theme_preset_crimson">Crimson Dark</string>
+    <string name="theme_preset_crimson_sub">#0B0B0D • #E11D2E</string>
+    <string name="theme_preset_crimson_light">Crimson Light</string>
+    <string name="theme_preset_crimson_light_sub">#F4F5F7 • #E11D2E</string>
+    <string name="theme_preset_blue">Blue</string>
+    <string name="theme_preset_blue_sub">#111B2E • #3B82F6</string>
+    <string name="theme_accent">Accent Colour</string>
+    <string name="theme_background">Background</string>
+    <string name="theme_panel">Panel Colour</string>
+    <string name="theme_glow">Focus Glow</string>
+    <string name="theme_transparency">Panel Transparency</string>
+    <string name="theme_preview_bar">Live Focus Preview • Applied to Guide, Live TV, Overlay, Options, Movies, Series &amp; Intro</string>
+    <string name="cd_selected_preset">Selected preset</string>
+
+    <!-- Setup Intro (7 slides) -->
+    <string name="intro_get_started">Get Started</string>
+    <string name="intro_next">Next</string>
+    <string name="intro_welcome_promise">Live TV, guide, movies, and series in one sleek player.</string>
+    <string name="intro_pill_epg_guide">EPG Guide</string>
+    <string name="intro_pill_movies_series">Movies &amp; Series</string>
+    <string name="intro_pill_multiview">Multi-View</string>
+    <string name="intro_playlists_badge">PLAYLISTS</string>
+    <string name="intro_playlists_title">Bring all your playlists together</string>
+    <string name="intro_playlists_sub">Add an M3U URL or Xtream Codes login, and switch between multiple playlists anytime.</string>
+    <string name="intro_m3u_title">M3U / M3U8 URL</string>
+    <string name="intro_m3u_detail">Paste a playlist URL and optional XMLTV guide source.</string>
+    <string name="intro_xtream_title">Xtream Codes</string>
+    <string name="intro_xtream_detail">Sign in with server URL, username, and password.</string>
+    <string name="intro_multi_title">Multi-Playlist</string>
+    <string name="intro_multi_detail">Enable, disable, refresh, or switch between sources.</string>
+    <string name="intro_guide_badge">GUIDE &amp; LIVE TV</string>
+    <string name="intro_guide_title">Full EPG grid and grouped channels</string>
+    <string name="intro_guide_sub">Browse the live TV guide with the glowing now-line, or open Live TV groups side by side.</string>
+    <string name="intro_vod_badge">MOVIES &amp; SERIES</string>
+    <string name="intro_vod_title">Poster rows, hero banners, and search</string>
+    <string name="intro_vod_sub">Discover trending titles in Movies and Series, and search across live TV and VOD together.</string>
+    <string name="intro_vod_search_pill">Unified search across Channels, Movies, and Series</string>
+    <string name="intro_mv_badge">MULTI-VIEW</string>
+    <string name="intro_mv_title">Four channels at once</string>
+    <string name="intro_mv_sub">Keep an eye on live sports, breaking news, and entertainment together in a 2×2 grid.</string>
+    <string name="intro_clean_badge">CHANNEL-NAME CLEANING</string>
+    <string name="intro_clean_title">Clean, readable channel names</string>
+    <string name="intro_clean_sub">Strips prefixes, brackets, quality tags, and trailing IDs — toggle anytime in Settings.</string>
+    <string name="intro_raw_header">RAW PROVIDER LIST</string>
+    <string name="intro_clean_header">CLEANED BY TV+</string>
+    <string name="intro_final_title">Ready to watch</string>
+    <string name="intro_final_sub">Add your M3U playlist or Xtream Codes login to start watching with TV+.</string>
+    <string name="intro_pill_runtime_logos">Runtime Logos</string>
+
+    <!-- Runtime Status & Player Messages -->
+    <string name="msg_now_playing">Now Playing: %1$s</string>
+    <string name="msg_stream_error">Stream error: %1$s</string>
+    <string name="msg_hop_skipping">Hop %1$d/3 • Skipping dead stream</string>
+    <string name="msg_rec_started">Recording marked for %1$s</string>
+    <string name="msg_rec_stopped">Recording stopped for %1$s</string>
+    <string name="msg_restarted">Restarted from the beginning</string>
+    <string name="msg_moved_group">Moved %1$s to %2$s</string>
+    <string name="msg_fetching">Fetching %1$s…</string>
+    <string name="msg_connecting">Connecting to %1$s…</string>
+    <string name="msg_refreshing_all">Refreshing playlists &amp; EPG…</string>
+    <string name="msg_loaded_channels">Loaded %1$d channels from %2$s</string>
+    <string name="msg_failed_source">Failed %1$s: %2$s</string>
+    <string name="msg_offline">offline</string>
+    <string name="msg_guide_refreshed_local">Guide refreshed (local EPG ready)</string>
+    <string name="msg_epg_synced">EPG synced (%1$d programmes)</string>
+    <string name="theme_assets_label">Launcher Assets</string>
+    <string name="theme_asset_square">Icon</string>
+    <string name="theme_asset_round">Round</string>
+    <string name="theme_asset_banner">TV Banner (320×180)</string>
+    <string name="cd_loading">Loading</string>
+    <string name="msg_load_timeout">Load timed out — please try again</string>
+    <string name="msg_load_failed">Load failed: %1$s</string>
+</resources>

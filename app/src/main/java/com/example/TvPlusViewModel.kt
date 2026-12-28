@@ -1,0 +1,767 @@
+package com.example
+
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import androidx.media3.common.C
+import com.example.data.AppSettings
+import com.example.data.BundledPlaylist
+import com.example.data.Channel
+import com.example.data.CrashReport
+import com.example.data.LocalizedMessage
+import com.example.data.NameCleaner
+import com.example.data.NavTab
+import com.example.data.PlaybackUiState
+import com.example.data.PlaylistParsers
+import com.example.data.PlaylistSource
+import com.example.data.PlaylistType
+import com.example.data.Programme
+import com.example.data.ThemeConfig
+import com.example.data.TrackOption
+import com.example.data.TvRepository
+import com.example.data.UpdateCheckResult
+import com.example.data.VodItem
+import com.example.data.WeatherSnapshot
+import com.example.player.TvPlayerController
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import java.util.UUID
+
+data class TvUiState(
+    val activeTab: NavTab = NavTab.GUIDE,
+    val showIntro: Boolean = false,
+    val openPlaylistsOnEnter: Boolean = false,
+    val showThemeSettings: Boolean = false,
+    val showSearch: Boolean = false,
+    val showGuideOptions: Boolean = false,
+    val playlists: List<PlaylistSource> = emptyList(),
+    val allChannels: List<Channel> = emptyList(),
+    val epgByMatchKey: Map<String, List<Programme>> = emptyMap(),
+    val movies: List<VodItem> = BundledPlaylist.movies,
+    val series: List<VodItem> = BundledPlaylist.series,
+    val selectedCategory: String = "All Channels",
+    val selectedLiveGroup: String = "All",
+    val isLivePlayerOpen: Boolean = false,
+    val selectedMovieCategory: String = "Trending",
+    val selectedSeriesCategory: String = "Trending",
+    val focusedChannelId: String? = null,
+    val currentChannelId: String? = null,
+    val focusedMovieId: String? = null,
+    val focusedSeriesId: String? = null,
+    val recordingChannelIds: Set<String> = emptySet(),
+    val settings: AppSettings = AppSettings(),
+    val playback: PlaybackUiState = PlaybackUiState(),
+    val weather: WeatherSnapshot = WeatherSnapshot(),
+    val crashReports: List<CrashReport> = emptyList(),
+    val updateStatus: UpdateCheckResult = UpdateCheckResult(),
+    val syncStatusMessage: String? = null,
+    val syncStatus: LocalizedMessage? = null,
+    val isLoadingContent: Boolean = false,
+    val isStartupDataReady: Boolean = false,
+    val nowMs: Long = System.currentTimeMillis(),
+)
+
+class TvPlusViewModel(application: Application) : AndroidViewModel(application) {
+
+    private val repo = TvRepository(application)
+
+    private val _uiState = MutableStateFlow(buildInitialStateSkeleton())
+    val uiState: StateFlow<TvUiState> = _uiState.asStateFlow()
+
+    val playerController = TvPlayerController(
+        context = application,
+        maxDeadChannelHops = 3,
+        onDeadChannelHop = { attempt, reason ->
+            handleDeadChannelHop(attempt, reason)
+        },
+        onMaxHopsReached = { err ->
+            _uiState.update {
+                it.copy(
+                    playback = it.playback.copy(
+                        isBuffering = false,
+                        errorMessage = err,
+                        errorMsg = LocalizedMessage(R.string.msg_stream_error, listOf(err)),
+                        hopStatusMessage = null,
+                        hopStatus = null,
+                    )
+                )
+            }
+        },
+        onStateChanged = { isPlaying, isBuffering ->
+            _uiState.update {
+                it.copy(
+                    playback = it.playback.copy(
+                        isPlaying = isPlaying,
+                        isBuffering = isBuffering,
+                    )
+                )
+            }
+        },
+        onTracksChanged = { audio, subs ->
+            _uiState.update {
+                it.copy(
+                    playback = it.playback.copy(
+                        audioTracks = audio,
+                        subtitleTracks = subs,
+                    )
+                )
+            }
+        },
+    )
+
+    init {
+        repo.installCrashReporter()
+
+        // Load playlists, channel list, EPG, and crash logs asynchronously while splash animates
+        viewModelScope.launch {
+            val loaded = withContext(Dispatchers.IO) {
+                val cachedPlaylists = repo.loadCachedPlaylistsSync()
+                val cachedChannels = repo.loadCachedChannelsSync()
+                val cachedEpg = repo.loadCachedEpgSync()
+                val crashes = repo.loadCrashReports()
+                Triple(cachedPlaylists, cachedChannels, cachedEpg to crashes)
+            }
+            val cachedPlaylists = loaded.first
+            val cachedChannels = loaded.second
+            val cachedEpg = loaded.third.first
+            val crashes = loaded.third.second
+            val epgMap = cachedEpg.groupBy { it.channelMatchKey }
+            val firstChannel = cachedChannels.firstOrNull()
+            _uiState.update { state ->
+                state.copy(
+                    showIntro = cachedPlaylists.isEmpty(),
+                    playlists = cachedPlaylists,
+                    allChannels = cachedChannels,
+                    epgByMatchKey = epgMap,
+                    focusedChannelId = state.focusedChannelId ?: firstChannel?.id,
+                    currentChannelId = state.currentChannelId ?: firstChannel?.id,
+                    crashReports = crashes,
+                    isStartupDataReady = true,
+                    nowMs = System.currentTimeMillis(),
+                )
+            }
+        }
+
+        // Observe persisted settings without blocking startup
+        viewModelScope.launch {
+            repo.settingsFlow.collect { s ->
+                _uiState.update { state -> state.copy(settings = s) }
+            }
+        }
+
+        // Tick clock & playback position gently every 1s when active
+        viewModelScope.launch {
+            while (true) {
+                delay(1_000L)
+                val pos = playerController.currentPositionMs()
+                val dur = playerController.durationMs()
+                _uiState.update {
+                    it.copy(
+                        nowMs = System.currentTimeMillis(),
+                        playback = it.playback.copy(positionMs = pos, durationMs = dur),
+                    )
+                }
+            }
+        }
+    }
+
+    /**
+     * Lightweight first-frame skeleton so UI renders immediately underneath the opening splash
+     * without performing disk I/O on the main thread.
+     */
+    private fun buildInitialStateSkeleton(): TvUiState {
+        return TvUiState(
+            activeTab = NavTab.GUIDE,
+            showIntro = false,
+            focusedMovieId = BundledPlaylist.movies.firstOrNull()?.id,
+            focusedSeriesId = BundledPlaylist.series.firstOrNull()?.id,
+            isStartupDataReady = false,
+            nowMs = System.currentTimeMillis(),
+        )
+    }
+
+    fun visibleChannels(): List<Channel> {
+        val state = _uiState.value
+        val enabledIds = state.playlists.filter { it.enabled }.map { it.id }.toSet()
+        return state.allChannels.filter { ch ->
+            ch.playlistId in enabledIds &&
+                ch.group !in state.settings.hiddenGroups &&
+                ch.id !in state.settings.hiddenChannelIds &&
+                (state.selectedCategory == "All Channels" ||
+                    ch.group.equals(state.selectedCategory, true))
+        }
+    }
+
+    fun selectTab(tab: NavTab) {
+        _uiState.update {
+            it.copy(
+                activeTab = tab,
+                showGuideOptions = false,
+                showIntro = false,
+                showThemeSettings = false,
+                isLivePlayerOpen = if (tab == NavTab.LIVE_TV) false else it.isLivePlayerOpen,
+            )
+        }
+    }
+
+    fun selectLiveGroup(group: String) {
+        _uiState.update { it.copy(selectedLiveGroup = group) }
+    }
+
+    fun closeLivePlayer() {
+        _uiState.update {
+            it.copy(
+                isLivePlayerOpen = false,
+                playback = it.playback.copy(
+                    isFullscreen = false,
+                    isMultiView = false,
+                ),
+            )
+        }
+    }
+
+    fun selectCategory(category: String) {
+        _uiState.update { it.copy(selectedCategory = category) }
+    }
+
+    fun selectMovieCategory(category: String) {
+        _uiState.update { it.copy(selectedMovieCategory = category) }
+    }
+
+    fun selectSeriesCategory(category: String) {
+        _uiState.update { it.copy(selectedSeriesCategory = category) }
+    }
+
+    fun focusChannel(channel: Channel) {
+        _uiState.update { it.copy(focusedChannelId = channel.id) }
+    }
+
+    fun focusMovie(item: VodItem) {
+        _uiState.update { it.copy(focusedMovieId = item.id) }
+    }
+
+    fun focusSeries(item: VodItem) {
+        _uiState.update { it.copy(focusedSeriesId = item.id) }
+    }
+
+    fun setShowSearch(show: Boolean) {
+        _uiState.update { it.copy(showSearch = show) }
+    }
+
+    fun setShowGuideOptions(show: Boolean) {
+        _uiState.update { it.copy(showGuideOptions = show) }
+    }
+
+    fun setShowIntro(show: Boolean) {
+        _uiState.update { it.copy(showIntro = show) }
+        viewModelScope.launch {
+            repo.saveSettings { it.copy(hasCompletedIntro = !show) }
+        }
+    }
+
+    fun openPlaylistsFromIntro() {
+        _uiState.update {
+            it.copy(
+                showIntro = false,
+                activeTab = NavTab.SETTINGS,
+                openPlaylistsOnEnter = true,
+            )
+        }
+        viewModelScope.launch {
+            repo.saveSettings { it.copy(hasCompletedIntro = true) }
+        }
+    }
+
+    fun consumeOpenPlaylists() {
+        _uiState.update { it.copy(openPlaylistsOnEnter = false) }
+    }
+
+    fun playChannel(channel: Channel, resetHops: Boolean = true) {
+        _uiState.update {
+            it.copy(
+                activeTab = NavTab.LIVE_TV,
+                isLivePlayerOpen = true,
+                currentChannelId = channel.id,
+                focusedChannelId = channel.id,
+                showIntro = false,
+                showGuideOptions = false,
+                playback = it.playback.copy(
+                    errorMessage = null,
+                    errorMsg = null,
+                    hopStatusMessage = if (resetHops) null else it.playback.hopStatusMessage,
+                    hopStatus = if (resetHops) null else it.playback.hopStatus,
+                    showZapBanner = true,
+                    zapEventId = it.playback.zapEventId + 1L,
+                ),
+            )
+        }
+        playerController.playUrl(channel.streamUrl, resetHopCounter = resetHops)
+    }
+
+    fun watchVod(item: VodItem) {
+        _uiState.update {
+            it.copy(
+                activeTab = NavTab.LIVE_TV,
+                isLivePlayerOpen = true,
+                playback = it.playback.copy(
+                    isMultiView = false,
+                    errorMessage = null,
+                    errorMsg = null,
+                    hopStatusMessage = "Now Playing: ${item.title}",
+                    hopStatus = LocalizedMessage(R.string.msg_now_playing, listOf(item.title)),
+                ),
+            )
+        }
+        playerController.playUrl(item.streamUrl, resetHopCounter = true)
+    }
+
+    fun stepChannel(delta: Int) {
+        val list = visibleChannels().ifEmpty { _uiState.value.allChannels }
+        if (list.isEmpty()) return
+        val curIdx = list.indexOfFirst { it.id == _uiState.value.currentChannelId }.coerceAtLeast(0)
+        val nextIdx = (curIdx + delta + list.size) % list.size
+        playChannel(list[nextIdx])
+    }
+
+    private fun handleDeadChannelHop(attempt: Int, reason: String) {
+        if (!_uiState.value.settings.autoplayNext) {
+            _uiState.update {
+                it.copy(
+                    playback = it.playback.copy(
+                        isBuffering = false,
+                        errorMessage = "Stream error: $reason",
+                        errorMsg = LocalizedMessage(R.string.msg_stream_error, listOf(reason)),
+                    )
+                )
+            }
+            return
+        }
+        val list = visibleChannels().ifEmpty { _uiState.value.allChannels }
+        if (list.size <= 1) return
+        val curIdx = list.indexOfFirst { it.id == _uiState.value.currentChannelId }.coerceAtLeast(0)
+        val nextChannel = list[(curIdx + 1) % list.size]
+        _uiState.update {
+            it.copy(
+                playback = it.playback.copy(
+                    hopAttempt = attempt,
+                    hopStatusMessage = "Hop $attempt/3 • Skipping dead stream",
+                    hopStatus = LocalizedMessage(R.string.msg_hop_skipping, listOf(attempt)),
+                )
+            )
+        }
+        playChannel(nextChannel, resetHops = false)
+    }
+
+    fun togglePlayPause() = playerController.togglePlayPause()
+
+    fun seekFraction(fraction: Float) {
+        val dur = playerController.durationMs()
+        if (dur > 0L) playerController.seekTo((dur * fraction).toLong())
+    }
+
+    fun setVolume(vol: Float) {
+        val clamped = vol.coerceIn(0f, 1f)
+        playerController.setVolume(clamped)
+        _uiState.update {
+            it.copy(playback = it.playback.copy(volume = clamped, isMuted = clamped <= 0.01f))
+        }
+    }
+
+    fun toggleMute() {
+        val cur = _uiState.value.playback
+        val newMuted = !cur.isMuted
+        playerController.setVolume(if (newMuted) 0f else cur.volume.coerceAtLeast(0.5f))
+        _uiState.update { it.copy(playback = it.playback.copy(isMuted = newMuted)) }
+    }
+
+    fun openMultiView() {
+        _uiState.update {
+            it.copy(
+                activeTab = NavTab.LIVE_TV,
+                isLivePlayerOpen = true,
+                showGuideOptions = false,
+                playback = it.playback.copy(
+                    isMultiView = true,
+                    focusedMultiViewSlot = it.playback.focusedMultiViewSlot.coerceIn(0, 3),
+                ),
+            )
+        }
+    }
+
+    fun toggleMultiView() {
+        _uiState.update {
+            val next = !it.playback.isMultiView
+            it.copy(
+                activeTab = NavTab.LIVE_TV,
+                isLivePlayerOpen = true,
+                playback = it.playback.copy(
+                    isMultiView = next,
+                    focusedMultiViewSlot = it.playback.focusedMultiViewSlot.coerceIn(0, 3),
+                ),
+            )
+        }
+    }
+
+    fun toggleRecordChannel(channelId: String) {
+        _uiState.update { state ->
+            val next = state.recordingChannelIds.toMutableSet()
+            val added = next.add(channelId)
+            if (!added) next.remove(channelId)
+            val chName = state.allChannels.firstOrNull { it.id == channelId }
+                ?.let { NameCleaner.displayName(it.rawName, state.settings.cleanChannelNames) }
+                ?: "channel"
+            state.copy(
+                recordingChannelIds = next,
+                syncStatusMessage = if (added) "Recording marked for $chName" else "Recording stopped for $chName",
+                syncStatus = LocalizedMessage(
+                    if (added) R.string.msg_rec_started else R.string.msg_rec_stopped,
+                    listOf(chName),
+                ),
+            )
+        }
+    }
+
+    fun restartPlayback() {
+        val current = _uiState.value.allChannels.firstOrNull { it.id == _uiState.value.currentChannelId }
+        val dur = playerController.durationMs()
+        if (dur > 0L) {
+            playerController.seekTo(0L)
+        } else if (current != null) {
+            playerController.playUrl(current.streamUrl, resetHopCounter = true)
+        }
+        _uiState.update {
+            it.copy(
+                playback = it.playback.copy(positionMs = 0L, isPlaying = true),
+                syncStatusMessage = "Restarted from the beginning",
+                syncStatus = LocalizedMessage(R.string.msg_restarted),
+            )
+        }
+    }
+
+    fun focusMultiViewSlot(slot: Int) {
+        _uiState.update {
+            it.copy(playback = it.playback.copy(focusedMultiViewSlot = slot.coerceIn(0, 3)))
+        }
+    }
+
+    fun toggleFullscreen() {
+        _uiState.update {
+            it.copy(playback = it.playback.copy(isFullscreen = !it.playback.isFullscreen))
+        }
+    }
+
+    fun selectAudioTrack(option: TrackOption) {
+        playerController.selectTrack(option, C.TRACK_TYPE_AUDIO)
+    }
+
+    fun selectSubtitleTrack(option: TrackOption?) {
+        if (option == null) playerController.disableSubtitles()
+        else playerController.selectTrack(option, C.TRACK_TYPE_TEXT)
+    }
+
+    fun toggleFavorite(channelId: String) {
+        viewModelScope.launch {
+            repo.saveSettings { s ->
+                val next = s.favoriteChannelIds.toMutableSet()
+                if (!next.add(channelId)) next.remove(channelId)
+                s.copy(favoriteChannelIds = next)
+            }
+        }
+    }
+
+    fun hideChannel(channelId: String) {
+        viewModelScope.launch {
+            repo.saveSettings { s -> s.copy(hiddenChannelIds = s.hiddenChannelIds + channelId) }
+        }
+    }
+
+    fun unhideChannel(channelId: String) {
+        viewModelScope.launch {
+            repo.saveSettings { s -> s.copy(hiddenChannelIds = s.hiddenChannelIds - channelId) }
+        }
+    }
+
+    fun hideGroup(group: String) {
+        viewModelScope.launch {
+            repo.saveSettings { s -> s.copy(hiddenGroups = s.hiddenGroups + group) }
+        }
+    }
+
+    fun unhideGroup(group: String) {
+        viewModelScope.launch {
+            repo.saveSettings { s -> s.copy(hiddenGroups = s.hiddenGroups - group) }
+        }
+    }
+
+    fun updateSetting(transform: (AppSettings) -> AppSettings) {
+        viewModelScope.launch { repo.saveSettings(transform) }
+    }
+
+    fun setShowThemeSettings(show: Boolean) {
+        _uiState.update { it.copy(showThemeSettings = show) }
+    }
+
+    fun updateTheme(theme: ThemeConfig) {
+        _uiState.update { it.copy(settings = it.settings.copy(theme = theme)) }
+        viewModelScope.launch {
+            repo.saveExplicitTheme(theme)
+        }
+    }
+
+    fun setLanguage(code: String) {
+        val normalized = com.example.data.AppLanguage.fromCode(code).code
+        _uiState.update { it.copy(settings = it.settings.copy(languageCode = normalized)) }
+        viewModelScope.launch {
+            repo.saveSettings { s -> s.copy(languageCode = normalized) }
+        }
+    }
+
+    fun moveChannelToGroup(channelId: String, newGroup: String) {
+        val updated = _uiState.value.allChannels.map { ch ->
+            if (ch.id == channelId) ch.copy(group = newGroup) else ch
+        }
+        val chName = _uiState.value.allChannels.firstOrNull { it.id == channelId }
+            ?.let { NameCleaner.displayName(it.rawName, _uiState.value.settings.cleanChannelNames) }
+            ?: "channel"
+        _uiState.update {
+            it.copy(
+                allChannels = updated,
+                syncStatusMessage = "Moved $chName to $newGroup",
+                syncStatus = LocalizedMessage(R.string.msg_moved_group, listOf(chName, newGroup)),
+            )
+        }
+        viewModelScope.launch { repo.saveCachedChannels(updated) }
+    }
+
+    fun addM3uPlaylist(name: String, url: String, epgUrl: String) {
+        val src = PlaylistSource(
+            id = "m3u_${UUID.randomUUID().toString().take(8)}",
+            name = name,
+            type = PlaylistType.M3U,
+            url = url,
+            epgUrl = epgUrl,
+            enabled = true,
+            lastUpdatedMs = System.currentTimeMillis(),
+        )
+        val updated = _uiState.value.playlists + src
+        _uiState.update {
+            it.copy(
+                playlists = updated,
+                syncStatusMessage = "Fetching $name...",
+                syncStatus = LocalizedMessage(R.string.msg_fetching, listOf(name)),
+                isLoadingContent = true,
+            )
+        }
+        runLockedRefresh(
+            initialMessage = LocalizedMessage(R.string.msg_fetching, listOf(name)),
+            legacyMessage = "Fetching $name...",
+        ) {
+            repo.savePlaylists(updated)
+            refreshPlaylistChannels(src)
+        }
+    }
+
+    fun addXtreamPlaylist(name: String, serverUrl: String, username: String, password: String) {
+        val src = PlaylistSource(
+            id = "xt_${UUID.randomUUID().toString().take(8)}",
+            name = name,
+            type = PlaylistType.XTREAM,
+            url = serverUrl,
+            username = username,
+            password = password,
+            enabled = true,
+            lastUpdatedMs = System.currentTimeMillis(),
+        )
+        val updated = _uiState.value.playlists + src
+        _uiState.update { it.copy(playlists = updated) }
+        runLockedRefresh(
+            initialMessage = LocalizedMessage(R.string.msg_connecting, listOf(name)),
+            legacyMessage = "Connecting to $name...",
+        ) {
+            repo.savePlaylists(updated)
+            refreshPlaylistChannels(src)
+        }
+    }
+
+    fun togglePlaylistEnabled(playlistId: String, enabled: Boolean) {
+        val updated = _uiState.value.playlists.map {
+            if (it.id == playlistId) it.copy(enabled = enabled) else it
+        }
+        _uiState.update { it.copy(playlists = updated) }
+        viewModelScope.launch { repo.savePlaylists(updated) }
+    }
+
+    fun deletePlaylist(playlistId: String) {
+        val updatedPlaylists = _uiState.value.playlists.filterNot { it.id == playlistId }
+        val updatedChannels = _uiState.value.allChannels.filterNot { it.playlistId == playlistId }
+        _uiState.update {
+            it.copy(
+                playlists = updatedPlaylists,
+                allChannels = updatedChannels,
+                showIntro = updatedPlaylists.isEmpty(),
+            )
+        }
+        viewModelScope.launch {
+            repo.savePlaylists(updatedPlaylists)
+            repo.saveCachedChannels(updatedChannels)
+        }
+    }
+
+    private fun runLockedRefresh(
+        initialMessage: LocalizedMessage? = null,
+        legacyMessage: String? = null,
+        timeoutMs: Long = 12_000L,
+        block: suspend () -> Unit,
+    ) {
+        viewModelScope.launch {
+            _uiState.update {
+                it.copy(
+                    syncStatusMessage = legacyMessage ?: it.syncStatusMessage,
+                    syncStatus = initialMessage ?: it.syncStatus,
+                    isLoadingContent = true,
+                )
+            }
+            try {
+                val completed = withTimeoutOrNull(timeoutMs) {
+                    block()
+                    true
+                }
+                if (completed != true) {
+                    _uiState.update {
+                        it.copy(
+                            syncStatusMessage = "Load timed out — please try again",
+                            syncStatus = LocalizedMessage(R.string.msg_load_timeout),
+                        )
+                    }
+                }
+            } catch (e: Exception) {
+                val reason = e.message ?: "error"
+                _uiState.update {
+                    it.copy(
+                        syncStatusMessage = "Load failed: $reason",
+                        syncStatus = LocalizedMessage(R.string.msg_load_failed, listOf(reason)),
+                    )
+                }
+            } finally {
+                _uiState.update { it.copy(isLoadingContent = false) }
+            }
+        }
+    }
+
+    fun dismissSyncStatus() {
+        _uiState.update { it.copy(syncStatus = null, syncStatusMessage = null) }
+    }
+
+    fun refreshAllPlaylists() {
+        runLockedRefresh(
+            initialMessage = LocalizedMessage(R.string.msg_refreshing_all),
+            legacyMessage = "Refreshing playlists & EPG...",
+        ) {
+            _uiState.value.playlists.filter { it.enabled }.forEach { src ->
+                if (src.type != PlaylistType.BUNDLED) refreshPlaylistChannels(src)
+            }
+            refreshEpgInternal()
+        }
+    }
+
+    private suspend fun refreshPlaylistChannels(source: PlaylistSource) = withContext(Dispatchers.IO) {
+        val fetched: Result<List<Channel>> = when (source.type) {
+            PlaylistType.BUNDLED -> Result.success(BundledPlaylist.channels)
+            PlaylistType.M3U -> PlaylistParsers.fetchText(source.url).map { text ->
+                PlaylistParsers.parseM3u(text, source.id, startChannelNumber = _uiState.value.allChannels.size + 1)
+            }
+            PlaylistType.XTREAM -> PlaylistParsers.fetchXtreamChannels(source)
+        }
+        fetched.fold(
+            onSuccess = { list ->
+                val merged = _uiState.value.allChannels.filterNot { it.playlistId == source.id } + list
+                val updatedPlaylists = _uiState.value.playlists.map {
+                    if (it.id == source.id) it.copy(channelCount = list.size, lastUpdatedMs = System.currentTimeMillis()) else it
+                }
+                repo.saveCachedChannels(merged)
+                repo.savePlaylists(updatedPlaylists)
+                _uiState.update {
+                    it.copy(
+                        allChannels = merged,
+                        playlists = updatedPlaylists,
+                        syncStatusMessage = "Loaded ${list.size} channels from ${source.name}",
+                        syncStatus = LocalizedMessage(R.string.msg_loaded_channels, listOf(list.size, source.name)),
+                    )
+                }
+            },
+            onFailure = { e ->
+                _uiState.update {
+                    val reason = e.message ?: "offline"
+                    it.copy(
+                        syncStatusMessage = "Failed ${source.name}: $reason",
+                        syncStatus = LocalizedMessage(R.string.msg_failed_source, listOf(source.name, reason)),
+                    )
+                }
+            },
+        )
+    }
+
+    fun refreshEpg() {
+        runLockedRefresh {
+            refreshEpgInternal()
+        }
+    }
+
+    private suspend fun refreshEpgInternal() = withContext(Dispatchers.IO) {
+        val local = BundledPlaylist.generateLocalEpg()
+        val remoteProgs = mutableListOf<Programme>()
+        _uiState.value.playlists
+            .filter { it.enabled && it.epgUrl.startsWith("http") }
+            .forEach { src ->
+                PlaylistParsers.fetchText(src.epgUrl).onSuccess { xml ->
+                    remoteProgs.addAll(PlaylistParsers.parseXmltv(xml))
+                }
+            }
+        val merged = local + remoteProgs
+        repo.saveCachedEpg(merged)
+        _uiState.update {
+            it.copy(
+                epgByMatchKey = merged.groupBy { p -> p.channelMatchKey },
+                syncStatusMessage = if (remoteProgs.isEmpty()) "Guide refreshed (local EPG ready)" else "EPG synced (${remoteProgs.size} programmes)",
+                syncStatus = if (remoteProgs.isEmpty()) {
+                    LocalizedMessage(R.string.msg_guide_refreshed_local)
+                } else {
+                    LocalizedMessage(R.string.msg_epg_synced, listOf(remoteProgs.size))
+                },
+            )
+        }
+    }
+
+    fun checkForUpdates() {
+        viewModelScope.launch {
+            _uiState.update { it.copy(updateStatus = it.updateStatus.copy(checking = true)) }
+            val result = repo.checkForUpdates()
+            _uiState.update { it.copy(updateStatus = result) }
+        }
+    }
+
+    fun clearCrashReports() {
+        repo.clearCrashReports()
+        _uiState.update { it.copy(crashReports = emptyList()) }
+    }
+
+    override fun onCleared() {
+        super.onCleared()
+        playerController.release()
+    }
+
+    fun activeProgrammeFor(channel: Channel?): Programme? {
+        if (channel == null || !_uiState.value.settings.epgEnabled) return null
+        val key = NameCleaner.epgMatchKey(channel.rawName)
+        val list = _uiState.value.epgByMatchKey[key].orEmpty()
+        val now = _uiState.value.nowMs
+        return list.firstOrNull { now in it.startMs..it.endMs } ?: list.firstOrNull()
+    }
+}

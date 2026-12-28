@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="200dp"
+    android:height="200dp"
+    android:viewportWidth="200"
+    android:viewportHeight="200">
+    <!-- Equivalent of viewBox="345 -10 200 200" for the loading crimson plus -->
+    <group
+        android:translateX="-345"
+        android:translateY="10">
+        <path
+            android:fillColor="#E11D2E"
+            android:pathData="M415 15H475V60H520V120H475V165H415V120H370V60H415Z" />
+    </group>
+</vector>

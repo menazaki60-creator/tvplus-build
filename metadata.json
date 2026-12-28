@@ -1,0 +1,6 @@
+{
+  "name": "TV+",
+  "description": "Android TV IPTV player with frosted obsidian-and-cyan design, EPG guide, Xtream and M3U playlists, multi-view, VOD Movies & Series, and Media3 ExoPlayer.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

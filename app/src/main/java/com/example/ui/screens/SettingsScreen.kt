@@ -1,0 +1,1129 @@
+package com.example.ui.screens
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.NavigateNext
+import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.BugReport
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Image
+import androidx.compose.material.icons.rounded.Language
+import androidx.compose.material.icons.rounded.LiveTv
+import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.SkipNext
+import androidx.compose.material.icons.rounded.SystemUpdate
+import androidx.compose.material.icons.rounded.VisibilityOff
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.PlatformTextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.R
+import com.example.data.AppLanguage
+import com.example.data.AppSettings
+import com.example.data.Channel
+import com.example.data.CrashReport
+import com.example.data.LocalizedMessage
+import com.example.data.NameCleaner
+import com.example.data.PlaylistSource
+import com.example.data.UpdateCheckResult
+import com.example.ui.components.TvPlusListLoader
+import com.example.ui.components.TvPlusMarkBadge
+import com.example.ui.components.tvInteractive
+import com.example.ui.components.tvPanelCanvas
+import com.example.ui.i18n.appLocale
+import com.example.ui.i18n.localizedLanguageName
+import com.example.ui.i18n.localizedUpdateMessage
+import com.example.ui.i18n.tr
+import com.example.ui.theme.OutfitFontFamily
+import com.example.ui.theme.TvAccentFillSubtle
+import com.example.ui.theme.TvBorderMuted
+import com.example.ui.theme.TvBorderSubtle
+import com.example.ui.theme.TvCyan
+import com.example.ui.theme.TvIsLightTheme
+import com.example.ui.theme.TvLiveRed
+import com.example.ui.theme.TvMint
+import com.example.ui.theme.TvPanelDark
+import com.example.ui.theme.TvSurface
+import com.example.ui.theme.TvTextMuted
+import com.example.ui.theme.TvTextPrimary
+import com.example.ui.theme.TvTextSecondary
+import com.example.ui.theme.TvToggleTrackOff
+import com.example.ui.theme.TvViolet
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+private val SettingsIconIdle: Color get() = TvTextSecondary
+private val SettingsIconFocused: Color get() = TvCyan
+
+@Composable
+fun SettingsScreen(
+    settings: AppSettings,
+    playlists: List<PlaylistSource>,
+    allChannels: List<Channel>,
+    crashReports: List<CrashReport>,
+    updateStatus: UpdateCheckResult,
+    syncStatus: LocalizedMessage? = null,
+    syncStatusMessage: String?,
+    onToggleRuntimeLogos: (Boolean) -> Unit,
+    onToggleCleanNames: (Boolean) -> Unit,
+    onToggleEpg: (Boolean) -> Unit,
+    onToggleCrashReporting: (Boolean) -> Unit,
+    onToggleAutoplay: (Boolean) -> Unit,
+    onAddM3uPlaylist: (name: String, url: String, epgUrl: String) -> Unit,
+    onAddXtreamPlaylist: (name: String, serverUrl: String, username: String, password: String) -> Unit,
+    onTogglePlaylistEnabled: (String, Boolean) -> Unit,
+    onDeletePlaylist: (String) -> Unit,
+    onRefreshPlaylists: () -> Unit,
+    onUnhideGroup: (String) -> Unit,
+    onUnhideChannel: (String) -> Unit,
+    onCheckForUpdates: () -> Unit,
+    onClearCrashReports: () -> Unit,
+    onOpenIntro: () -> Unit,
+    onOpenThemeSettings: () -> Unit = {},
+    onSelectLanguage: (String) -> Unit = {},
+    openPlaylistsOnEnter: Boolean = false,
+    onConsumedOpenPlaylists: () -> Unit = {},
+    isLoading: Boolean = false,
+    modifier: Modifier = Modifier,
+) {
+    var selectedRowId by remember { mutableStateOf("playlists") }
+    var showPlaylistsDialog by remember { mutableStateOf(openPlaylistsOnEnter) }
+    var showHiddenDialog by remember { mutableStateOf(false) }
+    var showCrashDialog by remember { mutableStateOf(false) }
+    var showLanguageDialog by remember { mutableStateOf(false) }
+
+    LaunchedEffect(openPlaylistsOnEnter) {
+        if (openPlaylistsOnEnter) {
+            selectedRowId = "playlists"
+            showPlaylistsDialog = true
+            onConsumedOpenPlaylists()
+        }
+    }
+
+    // No scrolling container: card sizes to its content and fits EVERY row at once
+    // on both the tighter ~2.22:1 preview frame and full 16:9 TV screens.
+    BoxWithConstraints(
+        modifier = modifier.fillMaxSize(),
+        contentAlignment = Alignment.Center,
+    ) {
+        val isUltraShortH = maxHeight < 390.dp
+        val isCompactH = maxHeight < 480.dp
+        val isMediumH = maxHeight < 630.dp
+
+        val cardPadH: Dp = if (isCompactH) 14.dp else 20.dp
+        val cardPadV: Dp = when {
+            isUltraShortH -> 5.dp
+            isCompactH -> 7.dp
+            isMediumH -> 9.dp
+            else -> 12.dp
+        }
+        val headerGap: Dp = when {
+            isUltraShortH -> 3.dp
+            isCompactH -> 4.dp
+            else -> 6.dp
+        }
+        val rowGap: Dp = when {
+            isUltraShortH -> 1.5.dp
+            isCompactH -> 2.5.dp
+            isMediumH -> 3.5.dp
+            else -> 5.dp
+        }
+        val rowPadV: Dp = when {
+            isUltraShortH -> 2.dp
+            isCompactH -> 3.dp
+            isMediumH -> 4.5.dp
+            else -> 6.dp
+        }
+        val rowIconBox: Dp = when {
+            isUltraShortH -> 17.dp
+            isCompactH -> 20.dp
+            isMediumH -> 24.dp
+            else -> 28.dp
+        }
+        val rowIconSize: Dp = when {
+            isUltraShortH -> 11.dp
+            isCompactH -> 12.5.dp
+            else -> 16.dp
+        }
+        val titleFontSize: TextUnit = when {
+            isUltraShortH -> 10.5.sp
+            isCompactH -> 11.5.sp
+            isMediumH -> 12.sp
+            else -> 13.sp
+        }
+        val showSubtitles = !isMediumH
+        val headerLogoHeight: Dp = when {
+            isUltraShortH -> 20.dp
+            isCompactH -> 22.dp
+            else -> 28.dp
+        }
+        val headerLogoWidth: Dp = headerLogoHeight * (560f / 260f)
+        val headerTitleSize: TextUnit = when {
+            isUltraShortH -> 13.5.sp
+            isCompactH -> 15.sp
+            else -> 19.sp
+        }
+        val headerVersionSize: TextUnit = when {
+            isUltraShortH -> 9.5.sp
+            isCompactH -> 10.sp
+            else -> 11.5.sp
+        }
+        val toggleW: Dp = if (isCompactH) 30.dp else 42.dp
+        val toggleH: Dp = if (isCompactH) 16.dp else 22.dp
+
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .wrapContentHeight()
+                .testTag("settings_card")
+                .tvPanelCanvas(
+                    cornerRadius = 18.dp,
+                    fillColor = TvPanelDark,
+                    borderColor = TvBorderSubtle,
+                )
+                .padding(horizontal = cardPadH, vertical = cardPadV),
+        ) {
+            // Heading: fixed-width TV+ mark on left, "Settings" + version stacked cleanly beside it with zero overlap
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("settings_header"),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(if (isCompactH) 10.dp else 14.dp),
+            ) {
+                TvPlusMarkBadge(
+                    modifier = Modifier
+                        .size(width = headerLogoWidth, height = headerLogoHeight)
+                        .testTag("settings_brand_mark"),
+                    cornerRadius = if (isCompactH) 5.dp else 7.dp,
+                )
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(1.dp),
+                ) {
+                    Text(
+                        text = tr(R.string.settings_title),
+                        modifier = Modifier.testTag("settings_header_title"),
+                        style = MaterialTheme.typography.headlineSmall.copy(
+                            fontFamily = OutfitFontFamily,
+                            fontSize = headerTitleSize,
+                            lineHeight = (headerTitleSize.value + 3f).sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = TvTextPrimary,
+                            platformStyle = PlatformTextStyle(includeFontPadding = false),
+                        ),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = tr(R.string.settings_version_playlists, updateStatus.currentVersion, playlists.count { it.enabled }),
+                        modifier = Modifier.testTag("settings_header_version"),
+                        style = MaterialTheme.typography.bodySmall.copy(
+                            fontSize = headerVersionSize,
+                            lineHeight = (headerVersionSize.value + 2f).sp,
+                            color = TvTextMuted,
+                            platformStyle = PlatformTextStyle(includeFontPadding = false),
+                        ),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                val statusText = syncStatus?.let { tr(it.resId, *it.args.toTypedArray()) } ?: syncStatusMessage
+                if (!statusText.isNullOrBlank()) {
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(50.dp))
+                            .background(TvCyan.copy(alpha = 0.16f))
+                            .border(1.dp, TvCyan.copy(alpha = 0.45f), RoundedCornerShape(50.dp))
+                            .padding(horizontal = 10.dp, vertical = 2.dp),
+                    ) {
+                        Text(
+                            text = statusText,
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                color = TvTextPrimary,
+                                fontSize = if (isCompactH) 9.5.sp else 11.sp,
+                            ),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(headerGap))
+            HorizontalDivider(color = TvBorderMuted, thickness = 1.dp)
+            Spacer(modifier = Modifier.height(headerGap))
+
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("settings_content_region"),
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("settings_rows_container"),
+                    verticalArrangement = Arrangement.spacedBy(rowGap),
+                ) {
+                SettingsRowChevron(
+                    id = "playlists",
+                    icon = Icons.AutoMirrored.Rounded.PlaylistPlay,
+                    title = tr(R.string.settings_playlists_title),
+                    subtitle = tr(R.string.settings_playlists_sub, playlists.size),
+                    showSubtitle = showSubtitles,
+                    rowPadV = rowPadV,
+                    iconBoxSize = rowIconBox,
+                    iconSize = rowIconSize,
+                    titleSize = titleFontSize,
+                    isFocusedOrSelected = selectedRowId == "playlists",
+                    onFocus = { selectedRowId = "playlists" },
+                    onClick = { showPlaylistsDialog = true },
+                )
+                SettingsRowChevron(
+                    id = "hidden",
+                    icon = Icons.Rounded.VisibilityOff,
+                    title = tr(R.string.settings_hidden_title),
+                    subtitle = tr(R.string.settings_hidden_sub, settings.hiddenGroups.size, settings.hiddenChannelIds.size),
+                    showSubtitle = showSubtitles,
+                    rowPadV = rowPadV,
+                    iconBoxSize = rowIconBox,
+                    iconSize = rowIconSize,
+                    titleSize = titleFontSize,
+                    isFocusedOrSelected = selectedRowId == "hidden",
+                    onFocus = { selectedRowId = "hidden" },
+                    onClick = { showHiddenDialog = true },
+                )
+                SettingsRowToggle(
+                    id = "logos",
+                    icon = Icons.Rounded.Image,
+                    title = tr(R.string.settings_logos_title),
+                    subtitle = tr(R.string.settings_logos_sub),
+                    checked = settings.useRuntimeLogoLibrary,
+                    showSubtitle = showSubtitles,
+                    rowPadV = rowPadV,
+                    iconBoxSize = rowIconBox,
+                    iconSize = rowIconSize,
+                    titleSize = titleFontSize,
+                    toggleWidth = toggleW,
+                    toggleHeight = toggleH,
+                    isFocusedOrSelected = selectedRowId == "logos",
+                    onFocus = { selectedRowId = "logos" },
+                    onCheckedChange = onToggleRuntimeLogos,
+                )
+                SettingsRowToggle(
+                    id = "clean_names",
+                    icon = Icons.Rounded.AutoAwesome,
+                    title = tr(R.string.settings_clean_names_title),
+                    subtitle = tr(R.string.settings_clean_names_sub),
+                    checked = settings.cleanChannelNames,
+                    showSubtitle = showSubtitles,
+                    rowPadV = rowPadV,
+                    iconBoxSize = rowIconBox,
+                    iconSize = rowIconSize,
+                    titleSize = titleFontSize,
+                    toggleWidth = toggleW,
+                    toggleHeight = toggleH,
+                    isFocusedOrSelected = selectedRowId == "clean_names",
+                    onFocus = { selectedRowId = "clean_names" },
+                    onCheckedChange = onToggleCleanNames,
+                )
+                SettingsRowToggle(
+                    id = "epg",
+                    icon = Icons.Rounded.Schedule,
+                    title = tr(R.string.settings_epg_title),
+                    subtitle = tr(R.string.settings_epg_sub),
+                    checked = settings.epgEnabled,
+                    showSubtitle = showSubtitles,
+                    rowPadV = rowPadV,
+                    iconBoxSize = rowIconBox,
+                    iconSize = rowIconSize,
+                    titleSize = titleFontSize,
+                    toggleWidth = toggleW,
+                    toggleHeight = toggleH,
+                    isFocusedOrSelected = selectedRowId == "epg",
+                    onFocus = { selectedRowId = "epg" },
+                    onCheckedChange = onToggleEpg,
+                )
+                SettingsRowToggle(
+                    id = "autoplay",
+                    icon = Icons.Rounded.SkipNext,
+                    title = tr(R.string.settings_autoplay_title),
+                    subtitle = tr(R.string.settings_autoplay_sub, settings.maxDeadChannelHops),
+                    checked = settings.autoplayNext,
+                    showSubtitle = showSubtitles,
+                    rowPadV = rowPadV,
+                    iconBoxSize = rowIconBox,
+                    iconSize = rowIconSize,
+                    titleSize = titleFontSize,
+                    toggleWidth = toggleW,
+                    toggleHeight = toggleH,
+                    isFocusedOrSelected = selectedRowId == "autoplay",
+                    onFocus = { selectedRowId = "autoplay" },
+                    onCheckedChange = onToggleAutoplay,
+                )
+                SettingsRowToggle(
+                    id = "crash",
+                    icon = Icons.Rounded.BugReport,
+                    title = tr(R.string.settings_crash_title),
+                    subtitle = tr(R.string.settings_crash_sub, crashReports.size),
+                    checked = settings.crashReportingEnabled,
+                    showSubtitle = showSubtitles,
+                    rowPadV = rowPadV,
+                    iconBoxSize = rowIconBox,
+                    iconSize = rowIconSize,
+                    titleSize = titleFontSize,
+                    toggleWidth = toggleW,
+                    toggleHeight = toggleH,
+                    isFocusedOrSelected = selectedRowId == "crash",
+                    onFocus = { selectedRowId = "crash" },
+                    onCheckedChange = onToggleCrashReporting,
+                    onRowClick = { showCrashDialog = true },
+                )
+                SettingsRowChevron(
+                    id = "update",
+                    icon = Icons.Rounded.SystemUpdate,
+                    title = tr(R.string.settings_update_title),
+                    subtitle = localizedUpdateMessage(updateStatus),
+                    showSubtitle = showSubtitles,
+                    rowPadV = rowPadV,
+                    iconBoxSize = rowIconBox,
+                    iconSize = rowIconSize,
+                    titleSize = titleFontSize,
+                    isFocusedOrSelected = selectedRowId == "update",
+                    onFocus = { selectedRowId = "update" },
+                    onClick = onCheckForUpdates,
+                )
+                SettingsRowChevron(
+                    id = "theme",
+                    icon = Icons.Rounded.Palette,
+                    title = tr(R.string.settings_theme_title),
+                    subtitle = tr(R.string.settings_theme_sub),
+                    showSubtitle = showSubtitles,
+                    rowPadV = rowPadV,
+                    iconBoxSize = rowIconBox,
+                    iconSize = rowIconSize,
+                    titleSize = titleFontSize,
+                    isFocusedOrSelected = selectedRowId == "theme",
+                    onFocus = { selectedRowId = "theme" },
+                    onClick = onOpenThemeSettings,
+                )
+                SettingsRowChevron(
+                    id = "language",
+                    icon = Icons.Rounded.Language,
+                    title = tr(R.string.settings_language_title),
+                    subtitle = tr(R.string.settings_language_sub, localizedLanguageName(settings.languageCode)),
+                    trailingValue = localizedLanguageName(settings.languageCode),
+                    showSubtitle = showSubtitles,
+                    rowPadV = rowPadV,
+                    iconBoxSize = rowIconBox,
+                    iconSize = rowIconSize,
+                    titleSize = titleFontSize,
+                    isFocusedOrSelected = selectedRowId == "language",
+                    onFocus = { selectedRowId = "language" },
+                    onClick = { showLanguageDialog = true },
+                )
+                SettingsRowChevron(
+                    id = "intro",
+                    icon = Icons.Rounded.LiveTv,
+                    title = tr(R.string.settings_intro_title),
+                    subtitle = tr(R.string.settings_intro_sub),
+                    showSubtitle = showSubtitles,
+                    rowPadV = rowPadV,
+                    iconBoxSize = rowIconBox,
+                    iconSize = rowIconSize,
+                    titleSize = titleFontSize,
+                    isFocusedOrSelected = selectedRowId == "intro",
+                    onFocus = { selectedRowId = "intro" },
+                    onClick = onOpenIntro,
+                )
+            }
+            }
+        }
+
+        if (isLoading) {
+            TvPlusListLoader(
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(
+                        end = 0.dp,
+                        bottom = if (maxHeight >= 650.dp) 102.dp else 46.dp,
+                    ),
+            )
+        }
+    }
+
+    if (showPlaylistsDialog) {
+        PlaylistsManagerDialog(
+            playlists = playlists,
+            onAddM3u = onAddM3uPlaylist,
+            onAddXtream = onAddXtreamPlaylist,
+            onToggleEnabled = onTogglePlaylistEnabled,
+            onDelete = onDeletePlaylist,
+            onRefresh = onRefreshPlaylists,
+            onDismiss = { showPlaylistsDialog = false },
+        )
+    }
+
+    if (showHiddenDialog) {
+        HiddenItemsDialog(
+            hiddenGroups = settings.hiddenGroups,
+            hiddenChannelIds = settings.hiddenChannelIds,
+            allChannels = allChannels,
+            cleanChannelNames = settings.cleanChannelNames,
+            onUnhideGroup = onUnhideGroup,
+            onUnhideChannel = onUnhideChannel,
+            onDismiss = { showHiddenDialog = false },
+        )
+    }
+
+    if (showCrashDialog) {
+        CrashReportsDialog(
+            reports = crashReports,
+            onClear = onClearCrashReports,
+            onDismiss = { showCrashDialog = false },
+        )
+    }
+
+    if (showLanguageDialog) {
+        LanguagePickerDialog(
+            selectedCode = settings.languageCode,
+            onSelect = { code ->
+                onSelectLanguage(code)
+                showLanguageDialog = false
+            },
+            onDismiss = { showLanguageDialog = false },
+        )
+    }
+}
+
+@Composable
+private fun SettingsRowChevron(
+    id: String,
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    showSubtitle: Boolean,
+    rowPadV: Dp,
+    iconBoxSize: Dp,
+    iconSize: Dp,
+    titleSize: TextUnit,
+    isFocusedOrSelected: Boolean,
+    onFocus: () -> Unit,
+    onClick: () -> Unit,
+    trailingValue: String? = null,
+) {
+    var focused by remember { mutableStateOf(false) }
+    val active = focused || isFocusedOrSelected
+    val iconTint = if (active) SettingsIconFocused else SettingsIconIdle
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("settings_row_$id")
+            .tvInteractive(
+                focused = focused,
+                focusScale = 1.008f,
+                onFocusChange = {
+                    focused = it
+                    if (it) onFocus()
+                },
+                onClick = {
+                    onFocus()
+                    onClick()
+                },
+            )
+            .tvPanelCanvas(
+                cornerRadius = 11.dp,
+                fillBrush = if (active) TvAccentFillSubtle else null,
+                fillColor = TvSurface.copy(alpha = 0.55f),
+                borderColor = TvBorderSubtle,
+                useGradientBorder = active,
+                showGlow = active,
+                activeBorderWidth = 1.4.dp,
+            )
+            .padding(horizontal = 12.dp, vertical = rowPadV),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        SettingsRowIcon(icon = icon, tint = iconTint, boxSize = iconBoxSize, iconSize = iconSize)
+        Spacer(modifier = Modifier.width(10.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium.copy(
+                    color = TvTextPrimary,
+                    fontSize = titleSize,
+                    lineHeight = (titleSize.value + 3f).sp,
+                ),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (showSubtitle) {
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall.copy(
+                        color = TvTextMuted,
+                        fontSize = 11.sp,
+                        lineHeight = 13.sp,
+                    ),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+        if (!trailingValue.isNullOrBlank()) {
+            Text(
+                text = trailingValue,
+                style = MaterialTheme.typography.labelSmall.copy(
+                    color = if (active) TvCyan else TvTextSecondary,
+                    fontSize = if (showSubtitle) 11.5.sp else 10.sp,
+                    fontWeight = FontWeight.Medium,
+                ),
+                maxLines = 1,
+            )
+            Spacer(modifier = Modifier.width(6.dp))
+        }
+        if (active) {
+            Box(
+                modifier = Modifier
+                    .size(6.dp)
+                    .clip(CircleShape)
+                    .drawBehind { drawCircle(color = TvCyan) },
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+        }
+        Icon(
+            imageVector = Icons.AutoMirrored.Rounded.NavigateNext,
+            contentDescription = null,
+            tint = if (active) TvCyan else TvTextMuted,
+            modifier = Modifier.size(if (showSubtitle) 20.dp else 16.dp),
+        )
+    }
+}
+
+@Composable
+private fun SettingsRowToggle(
+    id: String,
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    checked: Boolean,
+    showSubtitle: Boolean,
+    rowPadV: Dp,
+    iconBoxSize: Dp,
+    iconSize: Dp,
+    titleSize: TextUnit,
+    toggleWidth: Dp,
+    toggleHeight: Dp,
+    isFocusedOrSelected: Boolean,
+    onFocus: () -> Unit,
+    onCheckedChange: (Boolean) -> Unit,
+    onRowClick: (() -> Unit)? = null,
+) {
+    var focused by remember { mutableStateOf(false) }
+    val active = focused || isFocusedOrSelected
+    val iconTint = if (active) SettingsIconFocused else SettingsIconIdle
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("settings_row_$id")
+            .tvInteractive(
+                focused = focused,
+                focusScale = 1.008f,
+                onFocusChange = {
+                    focused = it
+                    if (it) onFocus()
+                },
+                onClick = {
+                    onFocus()
+                    if (onRowClick != null) onRowClick() else onCheckedChange(!checked)
+                },
+            )
+            .tvPanelCanvas(
+                cornerRadius = 11.dp,
+                fillBrush = if (active) TvAccentFillSubtle else null,
+                fillColor = TvSurface.copy(alpha = 0.55f),
+                borderColor = TvBorderSubtle,
+                useGradientBorder = active,
+                showGlow = active,
+                activeBorderWidth = 1.4.dp,
+            )
+            .padding(horizontal = 12.dp, vertical = rowPadV),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        SettingsRowIcon(icon = icon, tint = iconTint, boxSize = iconBoxSize, iconSize = iconSize)
+        Spacer(modifier = Modifier.width(10.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium.copy(
+                    color = TvTextPrimary,
+                    fontSize = titleSize,
+                    lineHeight = (titleSize.value + 3f).sp,
+                ),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (showSubtitle) {
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall.copy(
+                        color = TvTextMuted,
+                        fontSize = 11.sp,
+                        lineHeight = 13.sp,
+                    ),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+        if (active) {
+            Box(
+                modifier = Modifier
+                    .size(6.dp)
+                    .clip(CircleShape)
+                    .drawBehind { drawCircle(color = TvCyan) },
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+        }
+        CompactTogglePill(
+            checked = checked,
+            width = toggleWidth,
+            height = toggleHeight,
+        )
+    }
+}
+
+@Composable
+private fun CompactTogglePill(
+    checked: Boolean,
+    width: Dp,
+    height: Dp,
+) {
+    val thumbSize = height - 4.dp
+    val thumbOffset = if (checked) width - thumbSize - 2.dp else 2.dp
+    Box(
+        modifier = Modifier
+            .size(width = width, height = height)
+            .clip(RoundedCornerShape(50.dp))
+            .background(if (checked) TvCyan else TvToggleTrackOff)
+            .border(
+                width = 0.75.dp,
+                color = if (checked) TvCyan.copy(alpha = 0.8f) else TvBorderSubtle,
+                shape = RoundedCornerShape(50.dp),
+            ),
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        Box(
+            modifier = Modifier
+                .offset(x = thumbOffset)
+                .size(thumbSize)
+                .clip(CircleShape)
+                .background(if (checked || TvIsLightTheme) Color.White else TvTextSecondary),
+        )
+    }
+}
+
+@Composable
+private fun SettingsRowIcon(
+    icon: ImageVector,
+    tint: Color,
+    boxSize: Dp,
+    iconSize: Dp,
+) {
+    Box(
+        modifier = Modifier
+            .size(boxSize)
+            .clip(RoundedCornerShape(7.dp))
+            .background(tint.copy(alpha = 0.14f))
+            .border(1.dp, tint.copy(alpha = 0.32f), RoundedCornerShape(7.dp)),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = tint,
+            modifier = Modifier.size(iconSize),
+        )
+    }
+}
+
+@Composable
+private fun PlaylistsManagerDialog(
+    playlists: List<PlaylistSource>,
+    onAddM3u: (name: String, url: String, epgUrl: String) -> Unit,
+    onAddXtream: (name: String, serverUrl: String, username: String, password: String) -> Unit,
+    onToggleEnabled: (String, Boolean) -> Unit,
+    onDelete: (String) -> Unit,
+    onRefresh: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var mode by remember { mutableStateOf("list") } // list | m3u | xtream
+    var name by remember { mutableStateOf("") }
+    var url by remember { mutableStateOf("") }
+    var epgUrl by remember { mutableStateOf("") }
+    var user by remember { mutableStateOf("") }
+    var pass by remember { mutableStateOf("") }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = TvSurface,
+        titleContentColor = TvTextPrimary,
+        title = {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = when (mode) {
+                        "m3u" -> tr(R.string.playlists_add_m3u_title)
+                        "xtream" -> tr(R.string.playlists_add_xtream_title)
+                        else -> tr(R.string.playlists_dialog_title)
+                    }
+                )
+                if (mode == "list") {
+                    IconButton(onClick = onRefresh) {
+                        Icon(Icons.Rounded.Refresh, contentDescription = tr(R.string.cd_refresh_playlists), tint = TvCyan)
+                    }
+                }
+            }
+        },
+        text = {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                when (mode) {
+                    "list" -> {
+                        playlists.forEach { p ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(TvPanelDark)
+                                    .border(1.dp, TvBorderSubtle, RoundedCornerShape(10.dp))
+                                    .padding(10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(p.name, color = TvTextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                                    Text(
+                                        tr(R.string.playlist_meta_format, p.type.name, p.channelCount),
+                                        color = TvTextMuted,
+                                        fontSize = 11.sp,
+                                    )
+                                }
+                                Switch(
+                                    checked = p.enabled,
+                                    onCheckedChange = { onToggleEnabled(p.id, it) },
+                                )
+                                if (!p.isDefault || playlists.size > 1) {
+                                    IconButton(onClick = { onDelete(p.id) }) {
+                                        Icon(Icons.Rounded.Delete, contentDescription = tr(R.string.delete), tint = TvLiveRed)
+                                    }
+                                }
+                            }
+                        }
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(
+                                onClick = {
+                                    name = ""; url = ""; epgUrl = ""
+                                    mode = "m3u"
+                                },
+                                colors = ButtonDefaults.buttonColors(containerColor = TvCyan, contentColor = Color.White),
+                                modifier = Modifier.weight(1f),
+                            ) {
+                                Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text(tr(R.string.btn_m3u_url))
+                            }
+                            Button(
+                                onClick = {
+                                    name = ""; url = ""; user = ""; pass = ""
+                                    mode = "xtream"
+                                },
+                                colors = ButtonDefaults.buttonColors(containerColor = TvViolet, contentColor = Color.White),
+                                modifier = Modifier.weight(1f),
+                            ) {
+                                Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text(tr(R.string.btn_xtream))
+                            }
+                        }
+                    }
+                    "m3u" -> {
+                        val fieldColors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = TvCyan,
+                            unfocusedBorderColor = TvBorderSubtle,
+                            focusedTextColor = TvTextPrimary,
+                            unfocusedTextColor = TvTextPrimary,
+                        )
+                        OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text(tr(R.string.field_playlist_name)) }, singleLine = true, colors = fieldColors, modifier = Modifier.fillMaxWidth())
+                        OutlinedTextField(value = url, onValueChange = { url = it }, label = { Text(tr(R.string.field_m3u_url)) }, singleLine = true, colors = fieldColors, modifier = Modifier.fillMaxWidth())
+                        OutlinedTextField(value = epgUrl, onValueChange = { epgUrl = it }, label = { Text(tr(R.string.field_epg_url)) }, singleLine = true, colors = fieldColors, modifier = Modifier.fillMaxWidth())
+                    }
+                    "xtream" -> {
+                        val fieldColors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = TvCyan,
+                            unfocusedBorderColor = TvBorderSubtle,
+                            focusedTextColor = TvTextPrimary,
+                            unfocusedTextColor = TvTextPrimary,
+                        )
+                        OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text(tr(R.string.field_playlist_name)) }, singleLine = true, colors = fieldColors, modifier = Modifier.fillMaxWidth())
+                        OutlinedTextField(value = url, onValueChange = { url = it }, label = { Text(tr(R.string.field_server_url)) }, singleLine = true, colors = fieldColors, modifier = Modifier.fillMaxWidth())
+                        OutlinedTextField(value = user, onValueChange = { user = it }, label = { Text(tr(R.string.field_username)) }, singleLine = true, colors = fieldColors, modifier = Modifier.fillMaxWidth())
+                        OutlinedTextField(value = pass, onValueChange = { pass = it }, label = { Text(tr(R.string.field_password)) }, singleLine = true, colors = fieldColors, modifier = Modifier.fillMaxWidth())
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            when (mode) {
+                "m3u" -> TextButton(
+                    onClick = {
+                        if (name.isNotBlank() && url.isNotBlank()) {
+                            onAddM3u(name.trim(), url.trim(), epgUrl.trim())
+                            mode = "list"
+                        }
+                    }
+                ) { Text(tr(R.string.btn_add_m3u), color = TvCyan) }
+                "xtream" -> TextButton(
+                    onClick = {
+                        if (name.isNotBlank() && url.isNotBlank() && user.isNotBlank()) {
+                            onAddXtream(name.trim(), url.trim(), user.trim(), pass.trim())
+                            mode = "list"
+                        }
+                    }
+                ) { Text(tr(R.string.btn_add_xtream), color = TvCyan) }
+                else -> TextButton(onClick = onDismiss) { Text(tr(R.string.done), color = TvCyan) }
+            }
+        },
+        dismissButton = {
+            if (mode != "list") {
+                TextButton(onClick = { mode = "list" }) { Text(tr(R.string.back), color = TvTextSecondary) }
+            }
+        },
+    )
+}
+
+@Composable
+private fun HiddenItemsDialog(
+    hiddenGroups: Set<String>,
+    hiddenChannelIds: Set<String>,
+    allChannels: List<Channel>,
+    cleanChannelNames: Boolean,
+    onUnhideGroup: (String) -> Unit,
+    onUnhideChannel: (String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = TvSurface,
+        titleContentColor = TvTextPrimary,
+        title = { Text(tr(R.string.settings_hidden_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (hiddenGroups.isEmpty() && hiddenChannelIds.isEmpty()) {
+                    Text(tr(R.string.hidden_empty), color = TvTextMuted)
+                } else {
+                    hiddenGroups.forEach { g ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(tr(R.string.hidden_group_prefix, g), color = TvTextPrimary)
+                            TextButton(onClick = { onUnhideGroup(g) }) { Text(tr(R.string.unhide), color = TvCyan) }
+                        }
+                    }
+                    hiddenChannelIds.forEach { id ->
+                        val ch = allChannels.firstOrNull { it.id == id }
+                        val label = ch?.let { NameCleaner.displayName(it.rawName, cleanChannelNames) } ?: id
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                tr(R.string.hidden_channel_prefix, label),
+                                color = TvTextPrimary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f),
+                            )
+                            TextButton(onClick = { onUnhideChannel(id) }) { Text(tr(R.string.unhide), color = TvCyan) }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text(tr(R.string.close), color = TvCyan) }
+        },
+    )
+}
+
+@Composable
+private fun CrashReportsDialog(
+    reports: List<CrashReport>,
+    onClear: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val locale = appLocale()
+    val fmt = remember(locale) { SimpleDateFormat("MMM d, HH:mm", locale) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = TvSurface,
+        titleContentColor = TvTextPrimary,
+        title = { Text(tr(R.string.crash_dialog_title, reports.size)) },
+        text = {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                if (reports.isEmpty()) {
+                    Text(tr(R.string.crash_empty), color = TvMint)
+                } else {
+                    reports.forEach { r ->
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(TvPanelDark)
+                                .padding(10.dp),
+                        ) {
+                            Text("${fmt.format(Date(r.timestampMs))} • ${r.threadName}", color = TvCyan, fontSize = 11.sp)
+                            Text(r.message, color = TvTextPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                            Text(r.stackTrace.take(280), color = TvTextMuted, fontSize = 10.sp)
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text(tr(R.string.close), color = TvCyan) }
+        },
+        dismissButton = {
+            if (reports.isNotEmpty()) {
+                TextButton(onClick = onClear) { Text(tr(R.string.crash_clear_logs), color = TvLiveRed) }
+            }
+        },
+    )
+}
+
+@Composable
+private fun LanguagePickerDialog(
+    selectedCode: String,
+    onSelect: (String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = TvSurface,
+        titleContentColor = TvTextPrimary,
+        title = { Text(tr(R.string.settings_language_dialog_title)) },
+        text = {
+            Column(
+                modifier = Modifier.testTag("language_picker_dialog"),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                AppLanguage.entries.forEach { lang ->
+                    val selected = lang.code.equals(selectedCode, ignoreCase = true)
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("language_option_${lang.code}")
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(if (selected) TvCyan.copy(alpha = 0.16f) else TvPanelDark)
+                            .border(
+                                1.dp,
+                                if (selected) TvCyan.copy(alpha = 0.7f) else TvBorderSubtle,
+                                RoundedCornerShape(10.dp),
+                            )
+                            .tvInteractive(
+                                focused = false,
+                                focusScale = 1.015f,
+                                onClick = { onSelect(lang.code) },
+                            )
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Text(
+                            text = localizedLanguageName(lang.code),
+                            style = MaterialTheme.typography.titleSmall.copy(
+                                color = if (selected) TvCyan else TvTextPrimary,
+                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                            ),
+                        )
+                        if (selected) {
+                            Icon(
+                                imageVector = Icons.Rounded.Check,
+                                contentDescription = null,
+                                tint = TvCyan,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text(tr(R.string.close), color = TvCyan) }
+        },
+    )
+}
+

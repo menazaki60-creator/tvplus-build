@@ -1,0 +1,253 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">TV+</string>
+
+    <!-- Navigation Rail -->
+    <string name="nav_live_tv">مباشر</string>
+    <string name="nav_guide">الدليل</string>
+    <string name="nav_movies">أفلام</string>
+    <string name="nav_series">مسلسلات</string>
+    <string name="nav_settings">الإعدادات</string>
+    <string name="cd_switch_profile">تبديل الملف</string>
+    <string name="cd_search">البحث في القنوات والأفلام</string>
+
+    <!-- Status Bar -->
+    <string name="cd_connected">متصل</string>
+    <string name="cd_cast_ready">جاهز للبث</string>
+    <string name="cd_tv_output">إخراج التلفاز</string>
+
+    <!-- Categories & Filters -->
+    <string name="cat_all_channels">كل القنوات</string>
+    <string name="cat_all">الكل</string>
+    <string name="cat_favourites">المفضلة</string>
+    <string name="cat_sports">رياضة</string>
+    <string name="cat_movies">أفلام</string>
+    <string name="cat_entertainment">ترفيه</string>
+    <string name="cat_news">أخبار</string>
+    <string name="cat_kids">أطفال</string>
+    <string name="cat_trending">الأكثر رواجاً</string>
+    <string name="cat_scifi">خيال علمي</string>
+    <string name="cat_action">أكشن</string>
+    <string name="cat_drama">دراما</string>
+    <string name="cat_documentary">وثائقي</string>
+    <string name="cat_4k_hdr">4K HDR</string>
+
+    <!-- Preview Card & Common -->
+    <string name="live_badge_format">مباشر • %1$s %2$s</string>
+    <string name="live_broadcast">بث مباشر</string>
+    <string name="live_stream_broadcast">بث مباشر الآن</string>
+    <string name="live_fallback_desc">شاهد البث المباشر الآن بجودة متكيفة وتبديل سريع بين القنوات.</string>
+    <string name="group_live_format">%1$s • مباشر</string>
+    <string name="group_live_broadcast_format">%1$s • بث مباشر</string>
+    <string name="live_channel_format">مباشر • %1$s</string>
+    <string name="on">تشغيل</string>
+    <string name="off">إيقاف</string>
+    <string name="rec_badge">تسجيل</string>
+    <string name="cancel">إلغاء</string>
+    <string name="close">إغلاق</string>
+    <string name="done">تم</string>
+    <string name="back">رجوع</string>
+    <string name="delete">حذف</string>
+    <string name="unhide">إظهار</string>
+
+    <!-- Options Menu -->
+    <string name="opt_favourite">مفضلة</string>
+    <string name="opt_remove_favourite">إزالة من المفضلة</string>
+    <string name="opt_record">تسجيل</string>
+    <string name="opt_recording">جاري التسجيل</string>
+    <string name="opt_multiview">عرض متعدد</string>
+    <string name="opt_single_view">عرض مفرد</string>
+    <string name="opt_mute">كتم الصوت</string>
+    <string name="opt_unmute">إلغاء الكتم</string>
+    <string name="opt_from_start">من البداية</string>
+    <string name="opt_settings">الإعدادات</string>
+    <string name="opt_hide">إخفاء</string>
+    <string name="opt_move_to_group">نقل إلى مجموعة</string>
+
+    <!-- Guide -->
+    <string name="guide_channels_epg">القنوات • الدليل</string>
+    <string name="guide_channels_epg_off">القنوات (الدليل معطل)</string>
+    <string name="guide_empty">لا توجد قنوات في هذه الفئة. أظهر المجموعات من الإعدادات أو اختر كل القنوات.</string>
+    <string name="cd_channel_options">خيارات القناة</string>
+    <string name="cd_channel_options_for">خيارات القناة %1$s</string>
+
+    <!-- Live TV Browser & Player -->
+    <string name="live_groups_header">المجموعات</string>
+    <string name="live_multiview_button">عرض متعدد (4)</string>
+    <string name="live_channel_count_format">%1$s • %2$d قناة</string>
+    <string name="live_select_prompt">اختر قناة للمشاهدة المباشرة</string>
+    <string name="live_empty_favourites">لا توجد مفضلات بعد. اضغط على النجمة لإضافة قناة.</string>
+    <string name="live_empty_group_format">لا توجد قنوات ظاهرة في %1$s.</string>
+    <string name="cd_favorite_channel">إضافة %1$s للمفضلة</string>
+    <string name="cd_options_for_channel">خيارات %1$s</string>
+    <string name="cd_play_channel">تشغيل %1$s</string>
+    <string name="cd_back_to_channels">العودة لقائمة القنوات</string>
+    <string name="cd_channel_list">قائمة القنوات</string>
+    <string name="cd_options_menu">قائمة الخيارات</string>
+    <string name="cd_empty_multiview_slot">نافذة فارغة</string>
+    <string name="move_dialog_title">نقل %1$s إلى مجموعة</string>
+    <string name="current_group_format">● %1$s (الحالية)</string>
+    <string name="audio_tracks_title">المسارات الصوتية</string>
+    <string name="subtitles_title">الترجمة</string>
+    <string name="default_track_active">المسار الافتراضي نشط</string>
+
+    <!-- Playback Control Bar -->
+    <string name="cd_audio_track">المسار الصوتي</string>
+    <string name="cd_subtitles">الترجمة</string>
+    <string name="cd_multiview_layout">العرض المتعدد</string>
+    <string name="cd_previous_channel">القناة السابقة</string>
+    <string name="cd_next_channel">القناة التالية</string>
+    <string name="cd_play">تشغيل</string>
+    <string name="cd_pause">إيقاف مؤقت</string>
+    <string name="cd_toggle_mute">كتم/تشغيل الصوت</string>
+    <string name="cd_toggle_fullscreen">ملء الشاشة</string>
+    <string name="cd_player_settings">إعدادات المشغل</string>
+
+    <!-- Movies & Series -->
+    <string name="vod_watch_now">شاهد الآن</string>
+    <string name="vod_movie">فيلم</string>
+    <string name="vod_series">مسلسل</string>
+
+    <!-- Search -->
+    <string name="search_placeholder">ابحث عن القنوات والأفلام والمسلسلات…</string>
+    <string name="cd_close_search">إغلاق البحث</string>
+    <string name="search_live_channels">القنوات المباشرة</string>
+    <string name="search_movies_series">الأفلام والمسلسلات</string>
+    <string name="search_empty">لا توجد نتائج مطابقة.</string>
+
+    <!-- Settings -->
+    <string name="settings_title">الإعدادات</string>
+    <string name="settings_version_playlists">الإصدار %1$s • %2$d قائمة مفعلة</string>
+    <string name="settings_playlists_title">قوائم التشغيل (M3U و Xtream)</string>
+    <string name="settings_playlists_sub">%1$d مضافة • القائمة المجانية مفعلة افتراضياً</string>
+    <string name="settings_hidden_title">المجموعات والقنوات المخفية</string>
+    <string name="settings_hidden_sub">%1$d مجموعات • %2$d قنوات مخفية</string>
+    <string name="settings_logos_title">مكتبة الشعارات المباشرة</string>
+    <string name="settings_logos_sub">جلب شعارات القنوات من الشبكة دون تضمينها في التطبيق</string>
+    <string name="settings_clean_names_title">تنظيف أسماء القنوات</string>
+    <string name="settings_clean_names_sub">إزالة الرموز والوسوم وجودة البث والأرقام الزائدة</string>
+    <string name="settings_epg_title">مطابقة دليل البرامج</string>
+    <string name="settings_epg_sub">ربط القنوات ببيانات البرامج تلقائياً حسب الاسم</string>
+    <string name="settings_autoplay_title">تخطي القنوات المعطلة</string>
+    <string name="settings_autoplay_sub">تخطي البث المتوقف تلقائياً (حتى %1$d محاولات)</string>
+    <string name="settings_crash_title">تقارير الأعطال</string>
+    <string name="settings_crash_sub">حفظ سجلات الأخطاء محلياً للمراجعة (%1$d محفوظة)</string>
+    <string name="settings_update_title">التحقق من التحديثات</string>
+    <string name="settings_update_checking">جاري التحقق…</string>
+    <string name="settings_update_tap">اضغط للتحقق من التحديثات</string>
+    <string name="settings_update_available">التحديث %1$s متاح</string>
+    <string name="settings_update_current">TV+ %1$s محدث بالكامل</string>
+    <string name="settings_update_unreachable">TV+ %1$s (تعذر الاتصال بخادم التحديث)</string>
+    <string name="settings_theme_title">المظهر والألوان</string>
+    <string name="settings_theme_sub">الألوان الجاهزة والخلفية والشفافية وتوهج التركيز</string>
+    <string name="settings_language_title">اللغة</string>
+    <string name="settings_language_sub">الحالية: %1$s</string>
+    <string name="settings_language_dialog_title">اختر اللغة</string>
+    <string name="lang_en">الإنجليزية</string>
+    <string name="lang_ar">العربية</string>
+    <string name="lang_fr">الفرنسية</string>
+    <string name="lang_es">الإسبانية</string>
+    <string name="settings_intro_title">إعادة عرض المقدمة</string>
+    <string name="settings_intro_sub">إعادة تشغيل شرائح المقدمة السبع</string>
+
+    <!-- Settings Dialogs -->
+    <string name="playlists_dialog_title">إدارة قوائم التشغيل</string>
+    <string name="playlists_add_m3u_title">إضافة قائمة M3U</string>
+    <string name="playlists_add_xtream_title">إضافة قائمة Xtream</string>
+    <string name="cd_refresh_playlists">تحديث القوائم</string>
+    <string name="playlist_meta_format">%1$s • %2$d قناة</string>
+    <string name="btn_m3u_url">رابط M3U</string>
+    <string name="btn_xtream">Xtream</string>
+    <string name="btn_add_m3u">إضافة M3U</string>
+    <string name="btn_add_xtream">إضافة Xtream</string>
+    <string name="field_playlist_name">اسم القائمة</string>
+    <string name="field_m3u_url">رابط M3U / M3U8</string>
+    <string name="field_epg_url">رابط دليل XMLTV (اختياري)</string>
+    <string name="field_server_url">رابط الخادم (http://host:port)</string>
+    <string name="field_username">اسم المستخدم</string>
+    <string name="field_password">كلمة المرور</string>
+    <string name="hidden_empty">لا توجد مجموعات أو قنوات مخفية.</string>
+    <string name="hidden_group_prefix">مجموعة: %1$s</string>
+    <string name="hidden_channel_prefix">قناة: %1$s</string>
+    <string name="crash_dialog_title">تقارير الأعطال (%1$d)</string>
+    <string name="crash_empty">لا توجد أعطال مسجلة. التطبيق يعمل بسلاسة.</string>
+    <string name="crash_clear_logs">مسح السجلات</string>
+
+    <!-- Theme & Colours -->
+    <string name="theme_title">المظهر والألوان</string>
+    <string name="cd_back_to_settings">العودة إلى الإعدادات</string>
+    <string name="theme_live_hint">التغييرات تُطبق فوراً</string>
+    <string name="theme_presets">القوالب</string>
+    <string name="theme_preset_crimson">القرمزي الداكن</string>
+    <string name="theme_preset_crimson_sub">#0B0B0D • #E11D2E</string>
+    <string name="theme_preset_crimson_light">القرمزي الفاتح</string>
+    <string name="theme_preset_crimson_light_sub">#F4F5F7 • #E11D2E</string>
+    <string name="theme_preset_blue">الأزرق</string>
+    <string name="theme_preset_blue_sub">#111B2E • #3B82F6</string>
+    <string name="theme_accent">لون التمييز</string>
+    <string name="theme_background">الخلفية</string>
+    <string name="theme_panel">لون اللوحات</string>
+    <string name="theme_glow">توهج التركيز</string>
+    <string name="theme_transparency">شفافية اللوحات</string>
+    <string name="theme_preview_bar">معاينة حية • تُطبق على الدليل والبث المباشر والقوائم والأفلام والمسلسلات</string>
+    <string name="cd_selected_preset">القالب المحدد</string>
+
+    <!-- Setup Intro (7 slides) -->
+    <string name="intro_get_started">ابدأ الآن</string>
+    <string name="intro_next">التالي</string>
+    <string name="intro_welcome_promise">بث مباشر ودليل برامج وأفلام ومسلسلات في مشغل واحد أنيق.</string>
+    <string name="intro_pill_epg_guide">دليل البرامج</string>
+    <string name="intro_pill_movies_series">أفلام ومسلسلات</string>
+    <string name="intro_pill_multiview">عرض متعدد</string>
+    <string name="intro_playlists_badge">قوائم التشغيل</string>
+    <string name="intro_playlists_title">اجمع كل قوائم التشغيل في مكان واحد</string>
+    <string name="intro_playlists_sub">أضف رابط M3U أو حساب Xtream Codes وبدّل بينها في أي وقت.</string>
+    <string name="intro_m3u_title">رابط M3U / M3U8</string>
+    <string name="intro_m3u_detail">الصق رابط القائمة ورابط دليل XMLTV الاختياري.</string>
+    <string name="intro_xtream_title">Xtream Codes</string>
+    <string name="intro_xtream_detail">سجّل الدخول بعنوان الخادم واسم المستخدم وكلمة المرور.</string>
+    <string name="intro_multi_title">قوائم متعددة</string>
+    <string name="intro_multi_detail">فعّل أو عطّل أو حدّث مصادر البث بسهولة.</string>
+    <string name="intro_guide_badge">الدليل والبث المباشر</string>
+    <string name="intro_guide_title">شبكة برامج كاملة وقنوات مصنفة</string>
+    <string name="intro_guide_sub">تصفح دليل البرامج مع مؤشر الوقت الحالي أو مجموعات القنوات جنباً إلى جنب.</string>
+    <string name="intro_vod_badge">الأفلام والمسلسلات</string>
+    <string name="intro_vod_title">صفوف الملصقات والبحث الموحد</string>
+    <string name="intro_vod_sub">اكتشف أبرز الأفلام والمسلسلات وابحث فيها مع القنوات المباشرة.</string>
+    <string name="intro_vod_search_pill">بحث موحد في القنوات والأفلام والمسلسلات</string>
+    <string name="intro_mv_badge">عرض متعدد</string>
+    <string name="intro_mv_title">أربع قنوات في آن واحد</string>
+    <string name="intro_mv_sub">تابع الرياضة والأخبار والترفيه معاً في شبكة 2×2.</string>
+    <string name="intro_clean_badge">تنظيف أسماء القنوات</string>
+    <string name="intro_clean_title">أسماء قنوات واضحة ونظيفة</string>
+    <string name="intro_clean_sub">يزيل الرموز وجودة البث والأرقام الزائدة ويمكن تبديله من الإعدادات.</string>
+    <string name="intro_raw_header">الاسم الأصلي من المزود</string>
+    <string name="intro_clean_header">بعد التنظيف في TV+</string>
+    <string name="intro_final_title">جاهز للمشاهدة</string>
+    <string name="intro_final_sub">أضف قائمة M3U أو حساب Xtream Codes لبدء المشاهدة مع TV+.</string>
+    <string name="intro_pill_runtime_logos">شعارات مباشرة</string>
+
+    <!-- Runtime Status & Player Messages -->
+    <string name="msg_now_playing">يعمل الآن: %1$s</string>
+    <string name="msg_stream_error">خطأ في البث: %1$s</string>
+    <string name="msg_hop_skipping">محاولة %1$d/3 • جاري تخطي القناة المتوقفة</string>
+    <string name="msg_rec_started">تم تحديد التسجيل لـ %1$s</string>
+    <string name="msg_rec_stopped">تم إيقاف التسجيل لـ %1$s</string>
+    <string name="msg_restarted">تمت الإعادة من البداية</string>
+    <string name="msg_moved_group">تم نقل %1$s إلى %2$s</string>
+    <string name="msg_fetching">جاري جلب %1$s…</string>
+    <string name="msg_connecting">جاري الاتصال بـ %1$s…</string>
+    <string name="msg_refreshing_all">جاري تحديث القوائم والدليل…</string>
+    <string name="msg_loaded_channels">تم تحميل %1$d قناة من %2$s</string>
+    <string name="msg_failed_source">فشل %1$s: %2$s</string>
+    <string name="msg_offline">غير متصل</string>
+    <string name="msg_guide_refreshed_local">تم تحديث الدليل المحلي</string>
+    <string name="msg_epg_synced">تمت مزامنة الدليل (%1$d برنامج)</string>
+    <string name="theme_assets_label">أيقونات التطبيق</string>
+    <string name="theme_asset_square">الأيقونة</string>
+    <string name="theme_asset_round">دائرية</string>
+    <string name="theme_asset_banner">شعار التلفاز (320×180)</string>
+    <string name="cd_loading">جارٍ التحميل</string>
+    <string name="msg_load_timeout">انتهت مهلة التحميل — حاول مجدداً</string>
+    <string name="msg_load_failed">فشل التحميل: %1$s</string>
+</resources>
