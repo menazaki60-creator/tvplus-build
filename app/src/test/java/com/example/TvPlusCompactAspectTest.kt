@@ -134,7 +134,7 @@ class TvPlusCompactAspectTest {
             .assertIsDisplayed().fetchSemanticsNode().boundsInRoot
         assertTrue("Expected brand right <= title left", brandBounds.right <= titleBounds.left + 1f)
         assertTrue("Expected brand right <= version left", brandBounds.right <= versionBounds.left + 1f)
-        assertTrue("Expected title bottom <= version top", titleBounds.bottom <= versionBounds.top + 1f)
+        assertTrue("Expected title right <= version left", titleBounds.right <= versionBounds.left + 1f)
 
         // Exact labels visible at once with no scrolling
         composeRule.onNodeWithTag("settings_header_title").assertTextEquals("Settings")
