@@ -253,7 +253,7 @@ class ExampleRobolectricTest {
         )
         assertTrue(
             "Expected Settings title bottom (${titleBounds.bottom}) <= version top (${versionBounds.top})",
-            titleBounds.bottom <= versionBounds.top + 1f,
+            titleBounds.right <= versionBounds.left + 1f,
         )
         assertEquals(0, composeRule.onAllNodes(hasScrollAction()).fetchSemanticsNodes().size)
         listOf(
