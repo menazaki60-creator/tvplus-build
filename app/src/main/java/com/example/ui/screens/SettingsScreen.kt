@@ -268,19 +268,19 @@ fun SettingsScreen(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    Text(
-                        text = tr(R.string.settings_version_playlists, updateStatus.currentVersion, playlists.count { it.enabled }),
-                        modifier = Modifier.testTag("settings_header_version"),
-                        style = MaterialTheme.typography.bodySmall.copy(
-                            fontSize = headerVersionSize,
-                            lineHeight = (headerVersionSize.value + 2f).sp,
-                            color = TvTextMuted,
-                            platformStyle = PlatformTextStyle(includeFontPadding = false),
-                        ),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
                 }
+                Text(
+                    text = tr(R.string.settings_version_playlists, updateStatus.currentVersion, playlists.count { it.enabled }),
+                    modifier = Modifier.testTag("settings_header_version"),
+                    style = MaterialTheme.typography.bodySmall.copy(
+                        fontSize = headerVersionSize,
+                        lineHeight = (headerVersionSize.value + 2f).sp,
+                        color = TvTextMuted,
+                        platformStyle = PlatformTextStyle(includeFontPadding = false),
+                    ),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
                 val statusText = syncStatus?.let { tr(it.resId, *it.args.toTypedArray()) } ?: syncStatusMessage
                 if (!statusText.isNullOrBlank()) {
                     Box(
@@ -1126,4 +1126,3 @@ private fun LanguagePickerDialog(
         },
     )
 }
-
