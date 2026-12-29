@@ -102,10 +102,11 @@ jobs:
 
       - name: Publish the recording to a release
         if: success()
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          TAG=record-$(date +%Y%m%d-%H%M%S)
-          gh release create "$TAG" --title "App recording $TAG" --notes "Real emulator run of the debug APK with the free playlist over the network." || true
-          gh release upload "$TAG" rec.mp4 shot1.png --clobber
-          echo "recording url: https://github.com/menazaki60-creator/tvplus-build/releases/download/$TAG/rec.mp4"
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: record-${{ github.run_number }}
+          name: App recording ${{ github.run_number }}
+          body: Real emulator run of the debug APK, free playlist over the network.
+          files: |
+            rec.mp4
+            shot1.png
