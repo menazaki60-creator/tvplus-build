@@ -96,7 +96,7 @@ jobs:
       - name: Render every screen at the 1344x756 TV canvas
         run: |
           set -o pipefail
-          ./gradlew :app:testDebugUnitTest --tests '*TvPlusCanvasRenderTest*' --no-daemon --stacktrace 2>&1 | tee gradle-render.log
+          ./gradlew :app:testDebugUnitTest --tests '*TvPlusCanvasRenderTest*' --tests '*WikipediaClientTest*' --no-daemon --stacktrace 2>&1 | tee gradle-render.log
 
       - name: Show test failures
         if: always()
