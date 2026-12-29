@@ -172,6 +172,20 @@ jobs:
           grep -E "^e: |^w: .*error" gradle-render.log 2>/dev/null | head -30 || true
           echo "===== FAILURE MESSAGES ====="
           grep -h -A 2 '<failure' $(find app/build -name '*.xml' -path '*test-results*' 2>/dev/null) 2>/dev/null | cut -c1-400 | head -50
+          # Keep the failure readable without log access: write it into the repo's evidence branch.
+          mkdir -p docs/record
+          {
+            echo "===== RENDER TEST FAILURES ====="
+            grep -h -A 3 '<failure' $(find app/build -name '*.xml' -path '*test-results*' 2>/dev/null) 2>/dev/null | cut -c1-600 | head -40
+            echo "===== SUITES ====="
+            grep -h -o '<testsuite name="[^"]*" tests="[0-9]*" skipped="[0-9]*" failures="[0-9]*" errors="[0-9]*"' $(find app/build -name '*.xml' -path '*test-results*' 2>/dev/null) 2>/dev/null | head -10
+          } > docs/record/render-error.txt || true
+          git config user.name "tvplus-ci"
+          git config user.email "tvplus-ci@users.noreply.github.com"
+          git checkout -B evidence || true
+          git add docs/record/render-error.txt || true
+          git commit -m "render: failure text from run ${{ github.run_number }} [skip ci]" || echo "nothing to commit"
+          git push -f origin evidence || echo "push skipped"
 
       - name: Commit the renders to docs/renders
         run: |
