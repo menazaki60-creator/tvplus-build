@@ -74,7 +74,14 @@ jobs:
             adb shell "screenrecord --time-limit 9 --size 1280x720 --bit-rate 6000000 /sdcard/cold.mp4 > /dev/null 2>&1 &"
             sleep 1
             adb shell am start -n com.tvplus.player/com.example.MainActivity
-            sleep 10
+            sleep 6
+            echo "=== is the app actually in front? ==="
+            adb shell dumpsys window | grep -E "mCurrentFocus|mFocusedApp" > focus_start.txt || true
+            cat focus_start.txt
+            adb shell dumpsys window | grep -q com.tvplus.player || adb shell am start -n com.tvplus.player/com.example.MainActivity
+            sleep 4
+            adb shell dumpsys window | grep -E "mCurrentFocus|mFocusedApp" >> focus_start.txt || true
+            cat focus_start.txt
             adb shell pkill -INT screenrecord || true
             sleep 2
             adb pull /sdcard/cold.mp4 cold.mp4 || true
@@ -154,7 +161,7 @@ jobs:
         if: always()
         run: |
           mkdir -p docs/record/zap
-          for f in focus.txt crash.txt crashfile.json appfiles.txt logcat.txt alive.txt procs.txt zap_after.png playing.png list_ready.png after_intro.png settings_a.png settings_b.png settings_c.png settings_d.png cold_t_0.0.png cold_t_0.5.png cold_t_1.0.png cold_t_1.5.png cold_t_2.0.png cold_t_2.5.png cold_t_3.0.png cold_t_3.5.png cold_t_4.0.png cold_t_4.5.png cold_t_5.0.png; do
+          for f in focus_start.txt focus.txt crash.txt crashfile.json appfiles.txt logcat.txt alive.txt procs.txt zap_after.png playing.png list_ready.png after_intro.png settings_a.png settings_b.png settings_c.png settings_d.png cold_t_0.0.png cold_t_0.5.png cold_t_1.0.png cold_t_1.5.png cold_t_2.0.png cold_t_2.5.png cold_t_3.0.png cold_t_3.5.png cold_t_4.0.png cold_t_4.5.png cold_t_5.0.png; do
             [ -f "$f" ] && cp "$f" "docs/record/zap/$f" || true
           done
           git config user.name "tvplus-ci"
