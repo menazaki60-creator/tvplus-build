@@ -1,9 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- The starting window is the intro's own background, so the hand-over from the launcher
+         to the app is black to black with no white flash in between. -->
     <style name="Theme.MyApplication" parent="android:Theme.DeviceDefault.NoActionBar">
-        <item name="android:windowBackground">#0F172A</item>
-        <item name="android:colorBackground">#0F172A</item>
-        <item name="android:statusBarColor">#0F172A</item>
-        <item name="android:navigationBarColor">#0F172A</item>
+        <item name="android:windowBackground">@color/intro_background</item>
+        <item name="android:colorBackground">@color/intro_background</item>
+        <item name="android:statusBarColor">@color/intro_background</item>
+        <item name="android:navigationBarColor">@color/intro_background</item>
     </style>
 </resources>
