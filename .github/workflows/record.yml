@@ -49,6 +49,12 @@ jobs:
           fi
           if [ -d app ] && [ ! -f app/debug.keystore ]; then cp debug.keystore app/debug.keystore; fi
 
+      - name: Stamp the build number
+        run: |
+          sed -i "s/versionCode = 1$/versionCode = $((1000 + GITHUB_RUN_NUMBER))/" app/build.gradle.kts
+          sed -i "s/versionName = \"1.0.0\"/versionName = \"1.0.${GITHUB_RUN_NUMBER}\"/" app/build.gradle.kts
+          grep -n "versionCode\|versionName" app/build.gradle.kts
+
       - name: Build the debug APK
         run: |
           chmod +x gradlew
@@ -113,6 +119,7 @@ jobs:
         with:
           name: app-recording
           path: |
+            ui.xml
             rec.mp4
             shot1.png
             shot2.png
