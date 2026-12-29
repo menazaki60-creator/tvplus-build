@@ -87,6 +87,8 @@ jobs:
           find app/build -name '*.xml' -path '*test-results*' 2>/dev/null | head -20
           echo "===== SUITES ====="
           grep -h -o '<testsuite name="[^"]*" tests="[0-9]*" skipped="[0-9]*" failures="[0-9]*" errors="[0-9]*"' $(find app/build -name '*.xml' -path '*test-results*' 2>/dev/null) 2>/dev/null | head -10
+          echo "===== KOTLIN ERRORS ====="
+          grep -E "^e: |^w: .*error" gradle-render.log 2>/dev/null | head -30 || true
           echo "===== FAILURE MESSAGES ====="
           grep -h -A 2 '<failure' $(find app/build -name '*.xml' -path '*test-results*' 2>/dev/null) 2>/dev/null | cut -c1-400 | head -50
 
