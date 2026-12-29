@@ -135,13 +135,15 @@ jobs:
             adb shell input keyevent 20; sleep 1.3
             adb shell input keyevent 20; sleep 1.3
             adb shell input keyevent 20; sleep 1.3
-            adb shell input keyevent 22; sleep 2.2
             adb shell input keyevent 22; sleep 1.6
             adb shell input keyevent 22; sleep 1.6
-            adb shell input keyevent 21; sleep 1.6
-            adb shell input keyevent 20; sleep 1.4
-            adb shell input keyevent 20; sleep 1.4
-            adb shell input keyevent 21; sleep 1.8
+            adb shell input keyevent 22; sleep 1.6
+            adb shell input keyevent 21; sleep 1.2
+            adb shell input keyevent 23; sleep 3
+            adb shell input keyevent 20; sleep 1.2
+            adb shell input keyevent 20; sleep 1.2
+            adb shell input keyevent 20; sleep 1.2
+            adb shell input keyevent 20; sleep 1.6
             sleep 1
             adb shell pkill -INT screenrecord || true
             sleep 4
