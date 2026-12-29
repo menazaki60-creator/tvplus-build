@@ -3,13 +3,12 @@ package com.example
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onNodeWithContentDescription
-import androidx.compose.ui.test.assertExists
-import androidx.compose.ui.test.assertDoesNotExist
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.unit.dp
 import com.example.data.Channel
 import com.example.data.LogoLibrary
 import com.example.ui.components.ChannelLogoBadge
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -43,7 +42,10 @@ class LogoLibraryRecomposeTest {
             ChannelLogoBadge(channel = channel, useRuntimeLogoLibrary = true, modifier = Modifier.size(44.dp, 26.dp))
         }
         // Nothing to resolve yet: no image node, the badge is the monogram.
-        composeRule.onNodeWithContentDescription("ABC News Live logo").assertDoesNotExist()
+        assertEquals(
+            0,
+            composeRule.onAllNodesWithContentDescription("ABC News Live logo").fetchSemanticsNodes().size,
+        )
 
         // The library arrives after the badge was drawn.
         composeRule.runOnIdle {
@@ -51,6 +53,9 @@ class LogoLibraryRecomposeTest {
         }
         composeRule.waitForIdle()
 
-        composeRule.onNodeWithContentDescription("ABC News Live logo").assertExists()
+        assertEquals(
+            1,
+            composeRule.onAllNodesWithContentDescription("ABC News Live logo").fetchSemanticsNodes().size,
+        )
     }
 }
