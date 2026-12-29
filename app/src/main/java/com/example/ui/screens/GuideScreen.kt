@@ -515,6 +515,7 @@ private fun GuideGroupsStrip(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(46.dp)
+                    .testTag("chip_" + cat.lowercase().replace(" ", "_"))
                     .clip(RoundedCornerShape(10.dp))
                     .background(if (active) accent.copy(alpha = 0.22f) else Color.Transparent)
                     .clickable { onSelect(cat) }
