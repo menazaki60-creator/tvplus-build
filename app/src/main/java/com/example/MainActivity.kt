@@ -462,7 +462,12 @@ fun TvPlusApp(viewModel: TvPlusViewModel) {
         // The intro is the opening screen and plays in full: four seconds, no skip key,
         // and the app is revealed behind it whether or not the lists have finished loading.
         if (!splashAnimationFinished) {
-            TvPlusSplashScreen(onAnimationComplete = { splashAnimationFinished = true })
+            TvPlusSplashScreen(
+                onAnimationComplete = {
+                    splashAnimationFinished = true
+                    viewModel.onOpeningAnimationFinished()
+                },
+            )
         }
     }
 }
