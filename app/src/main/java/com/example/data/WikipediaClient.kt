@@ -85,38 +85,47 @@ object WikipediaClient {
         val url = "https://$lang.wikipedia.org/w/api.php?action=query&list=search" +
             "&srsearch=${enc(query)}&srlimit=3&format=json&srnamespace=0"
         val body = get(url) ?: return null
-        return runCatching {
-            val arr = JSONObject(body).getJSONObject("query")
-                .getJSONArray("search")
-            val wanted = normalise(query)
-            var fallback: String? = null
-            for (i in 0 until arr.length()) {
-                val title = arr.getJSONObject(i).getString("title")
-                val n = normalise(title)
-                if (n == wanted) return title
-                if (fallback == null && (n.contains(wanted) || wanted.contains(n))) fallback = title
-            }
-            fallback
-        }.getOrNull()
+        return pickTitle(body, query)
+    }
+
+    /** Best matching article title from a search response, or null. */
+    internal fun pickTitle(body: String, query: String): String? = runCatching {
+        val arr = JSONObject(body).getJSONObject("query").getJSONArray("search")
+        val wanted = normalise(query)
+        var fallback: String? = null
+        for (i in 0 until arr.length()) {
+            val title = arr.getJSONObject(i).getString("title")
+            val n = normalise(title)
+            if (n == wanted) return title
+            // Only a qualified version of the same name counts, e.g. "الجزيرة (قناة)"
+            // for "الجزيرة". A shorter, different article (the island "جزيرة") must not win.
+            if (fallback == null && n.startsWith(wanted) && wanted.length >= 4) fallback = title
+        }
+        fallback
+    }.getOrNull()
     }
 
     /** Plain article with an extract, or null for a missing or ambiguous page. */
     private fun summary(lang: String, title: String): Info? {
         val body = get("https://$lang.wikipedia.org/api/rest_v1/page/summary/${enc(title)}") ?: return null
-        return runCatching {
-            val o = JSONObject(body)
-            val type = o.optString("type", "standard")
-            if (type != "standard") return null
-            val extract = o.optString("extract", "").trim()
-            if (extract.isEmpty()) return null
-            val image = o.optJSONObject("thumbnail")?.optString("source")
-                ?: o.optJSONObject("originalimage")?.optString("source")
-            Info(
-                title = o.optString("title", title),
-                extract = extract.take(MAX_EXTRACT),
-                imageUrl = image?.takeIf { it.startsWith("https://") },
-            )
-        }.getOrNull()
+        return parseSummary(body, title)
+    }
+
+    /** Reads a summary response. Only a plain article with a real extract is accepted. */
+    internal fun parseSummary(body: String, fallbackTitle: String): Info? = runCatching {
+        val o = JSONObject(body)
+        val type = o.optString("type", "standard")
+        if (type != "standard") return null
+        val extract = o.optString("extract", "").trim()
+        if (extract.isEmpty()) return null
+        val image = o.optJSONObject("thumbnail")?.optString("source")
+            ?: o.optJSONObject("originalimage")?.optString("source")
+        Info(
+            title = o.optString("title", fallbackTitle),
+            extract = extract.take(MAX_EXTRACT),
+            imageUrl = image?.takeIf { it.startsWith("https://") },
+        )
+    }.getOrNull()
     }
 
     private fun get(url: String): String? = runCatching {
