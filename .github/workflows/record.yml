@@ -4,6 +4,13 @@ name: Record the app on an emulator
 # is a mockup: the phone/TV draws the app, adb drives it, screenrecord captures it.
 on:
   workflow_dispatch:
+    inputs:
+      profile:
+        description: 'AVD device profile (tv_1080p, pixel_2, ...)'
+        default: 'tv_1080p'
+      api-level:
+        description: 'API level'
+        default: '34'
 
 permissions:
   contents: write
@@ -53,10 +60,10 @@ jobs:
       - name: Boot an emulator, drive the app, record it
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 34
+          api-level: ${{ inputs['api-level'] || '34' }}
           target: google_apis
           arch: x86_64
-          profile: tv-1080p
+          profile: ${{ inputs.profile || 'tv_1080p' }}
           disable-animations: false
           emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -camera-back none
           script: |
