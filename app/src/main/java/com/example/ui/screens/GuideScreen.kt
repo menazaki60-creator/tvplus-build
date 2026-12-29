@@ -480,7 +480,9 @@ fun GuideScreen(
                     }
                 }
 
-                if (isLoading) {
+                // Only while the guide has nothing to show. A spinning mark over a populated
+                // grid reads as a glitch, and the grid already carries its own progress cues.
+                if (isLoading && channels.isEmpty()) {
                     TvPlusListLoader(
                         modifier = Modifier
                             .align(Alignment.BottomEnd)
@@ -770,7 +772,8 @@ private fun GuideChannelRow(
                                     showGlow = progHighlight || progFocused,
                                     activeBorderWidth = 1.6.dp,
                                 )
-                                .padding(horizontal = 9.dp, vertical = if (isCompact) 1.dp else 3.dp),
+                                .padding(horizontal = 9.dp, vertical = if (isCompact) 1.dp else 3.dp)
+                                .clipToBounds(),
                             contentAlignment = Alignment.CenterStart,
                         ) {
                             Column(
