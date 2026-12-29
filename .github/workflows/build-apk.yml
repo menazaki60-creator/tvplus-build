@@ -78,6 +78,16 @@ jobs:
       - name: Render every screen at the 1344x756 TV canvas
         run: ./gradlew :app:testDebugUnitTest --tests '*TvPlusCanvasRenderTest*' --no-daemon --stacktrace
 
+      - name: Show test failures
+        if: always()
+        run: |
+          for f in $(find app/build/test-results -name '*.xml' 2>/dev/null); do
+            if grep -q '<failure' "$f"; then
+              echo "=== $f"
+              sed -n '/<failure/,/<\/failure>/p' "$f" | head -40
+            fi
+          done
+
       - name: Commit the renders to docs/renders
         run: |
           git config user.name "tvplus-ci"
