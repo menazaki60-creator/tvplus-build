@@ -724,30 +724,43 @@ class TvPlusViewModel(application: Application) : AndroidViewModel(application) 
         source: PlaylistSource,
         onOfflineDemo: () -> Unit,
     ): Result<List<Channel>> {
-        val fetchStart = System.currentTimeMillis()
-        val fetched = PlaylistParsers.fetchText(source.url).map { text ->
-            val fetchMs = System.currentTimeMillis() - fetchStart
-            val parseStart = System.currentTimeMillis()
-            val parsed = PlaylistParsers.parseM3u(text, source.id, startChannelNumber = 1)
-            val parseMs = System.currentTimeMillis() - parseStart
-            android.util.Log.i(
-                "TVPERF",
-                "free playlist bytes=${text.length} fetchMs=$fetchMs parseMs=$parseMs channels=${parsed.size}",
-            )
-            parsed
-        }
-        return fetched.mapCatching { list ->
-            if (list.isEmpty()) error("the free playlist came back empty")
-            list
-        }.recoverCatching {
-            val cached = repo.loadCachedChannelsSync().filter { it.playlistId == source.id }
-            if (cached.isNotEmpty()) {
-                cached
-            } else {
-                onOfflineDemo()
-                BundledPlaylist.channels
+        var lastError: Throwable? = null
+        // Two rounds over every mirror: a blocked host costs a few seconds, not the whole start.
+        for (round in 0 until 2) {
+            for (url in BundledPlaylist.mirrors) {
+                val started = System.currentTimeMillis()
+                val fetched = PlaylistParsers.fetchText(url, connectTimeoutSeconds = 4, readTimeoutSeconds = 20)
+                val elapsed = System.currentTimeMillis() - started
+                val body = fetched.getOrNull()
+                if (body != null && body.contains("#EXTINF")) {
+                    val parseStart = System.currentTimeMillis()
+                    val parsed = PlaylistParsers.parseM3u(body, source.id, startChannelNumber = 1)
+                    android.util.Log.i(
+                        "TVPERF",
+                        "bundled ok host=${url.substringAfter("//").substringBefore("/")} bytes=${body.length} " +
+                            "fetchMs=$elapsed parseMs=${System.currentTimeMillis() - parseStart} channels=${parsed.size}",
+                    )
+                    if (parsed.isNotEmpty()) return Result.success(parsed)
+                } else {
+                    lastError = fetched.exceptionOrNull() ?: IllegalStateException("empty or not a playlist")
+                    android.util.Log.i(
+                        "TVPERF",
+                        "bundled fail host=${url.substringAfter("//").substringBefore("/")} ms=$elapsed " +
+                            "reason=${lastError?.javaClass?.simpleName}: ${lastError?.message}",
+                    )
+                }
             }
+            if (round == 0) runCatching { Thread.sleep(1_500L) }
         }
+        // Cached copy first, but only if it is a real list rather than the ten-channel demo.
+        val cached = repo.loadCachedChannelsSync().filter { it.playlistId == source.id }
+        if (cached.size > BundledPlaylist.channels.size) {
+            android.util.Log.i("TVPERF", "bundled fallback=cache channels=${cached.size}")
+            return Result.success(cached)
+        }
+        android.util.Log.i("TVPERF", "bundled fallback=demo channels=${BundledPlaylist.channels.size} last=${lastError?.javaClass?.simpleName}")
+        onOfflineDemo()
+        return Result.failure(lastError ?: IllegalStateException("no mirror served the free playlist"))
     }
 
     private suspend fun refreshPlaylistChannels(source: PlaylistSource) = withContext(Dispatchers.IO) {
@@ -782,10 +795,21 @@ class TvPlusViewModel(application: Application) : AndroidViewModel(application) 
                         else -> it.copy(channelCount = list.size, lastUpdatedMs = System.currentTimeMillis())
                     }
                 }
-                repo.saveCachedChannels(merged)
-                repo.savePlaylists(updatedPlaylists)
+                // A demo fallback is not the playlist: caching it would make the next start look
+                // like a successful load and hide the failure.
+                if (!offlineDemo) {
+                    repo.saveCachedChannels(merged)
+                    repo.savePlaylists(updatedPlaylists)
+                } else {
+                    repo.savePlaylists(updatedPlaylists)
+                }
                 _uiState.update {
                     it.copy(
+                        syncStatus = if (offlineDemo) {
+                            LocalizedMessage(R.string.msg_free_playlist_offline)
+                        } else {
+                            it.syncStatus
+                        },
                         allChannels = merged,
                         playlists = updatedPlaylists,
                         syncStatusMessage = "Loaded ${list.size} channels from ${source.name}",
