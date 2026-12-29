@@ -44,7 +44,20 @@ object LogoLibrary {
         if (key.isEmpty()) return null
         overrides[key.lowercase()]?.let { return it }
         overrides[normalise(key)]?.let { return it }
-        return index[normalise(key)]
+
+        // Exact on the name as written, then on the cleaned name (group prefix, country
+        // code, superscript marker and season suffix removed), then the leading words on
+        // their own, which is how a channel listed once per programme still matches.
+        for (candidate in candidates(key)) {
+            index[normalise(candidate)]?.let { return it }
+        }
+        val cleaned = clean(key)
+        val tokens = cleaned.split(" ").filter { it.isNotBlank() }
+        for (n in minOf(5, tokens.size) downTo 1) {
+            val k = normalise(tokens.take(n).joinToString(" "))
+            if (k.length >= 6) index[k]?.let { return it }
+        }
+        return null
     }
 
     suspend fun ensureLoaded(context: Context) = withContext(Dispatchers.IO) {
@@ -97,17 +110,48 @@ object LogoLibrary {
     /** Same rules as the generator: strip decoration, not meaning. */
     fun normalise(raw: String): String {
         var s = raw.lowercase()
-        s = s.replace(Regex("[（(\\[{].*?[)\\]}]"), " ")
-        s = Regex("^[a-z]{2,4}\\s*\\|\\s*").replace(s, "")
-        s = Regex("^4k\\s*\\|\\s*").replace(s, "")
-        s = Regex("^[a-z]{2,4}\\s+").replace(s, "")
+        s = Regex("[（(\\[{].*?[)\\]}]").replace(s, " ")
         s = s.replace(
             Regex("\\b(hd|fhd|uhd|4k|sd|hevc|h265|h264|1080p|720p|576p|backup|alt|raw|vip|plus)\\b"),
             " ",
         )
-        s = s.replace(Regex("\\s*-\\s*(hd|fhd|uhd|4k|sd)\\s*$"), " ")
         return s.replace(Regex("[^a-z0-9\\u0600-\\u06ff]+"), "")
     }
+
+    private fun candidates(raw: String): List<String> =
+        listOf(raw, clean(raw)).distinct()
+
+    /**
+     * His line names channels as "<group or country> <separator> <channel> <marker> <programme>".
+     * Removing those decorations is not a looser match, it is a cleaner name going into the
+     * same strict comparison.
+     */
+    private fun clean(raw: String): String {
+        var n = raw.trim()
+        n = Regex("^[A-Za-z0-9]{2,4}\\s*\\|\\s*").replace(n, "")
+        var previous = ""
+        while (previous != n) {
+            previous = n
+            Regex("^([A-Za-z]{2,4})\\s*[-|:]\\s*").find(n)?.let { m ->
+                if (m.groupValues[1].lowercase() in COUNTRY_CODES) n = n.substring(m.range.last + 1)
+            }
+            Regex("^([A-Za-z]{2,4})\\s+").find(n)?.let { m ->
+                if (m.groupValues[1].lowercase() in COUNTRY_CODES) n = n.substring(m.range.last + 1)
+            }
+        }
+        n = Regex("[\u00b2\u00b3\u2074-\u2079\u2070\u00b9]").replace(n, "")
+        n = Regex("\\s*[Ss]\\d{1,2}\\s*$").replace(n, "")
+        n = Regex("[（(\\[{].*?[)\\]}]").replace(n, " ")
+        return n.trim()
+    }
+
+    private val COUNTRY_CODES = setOf(
+        "lbn", "lb", "uk", "gb", "usa", "us", "ar", "fr", "de", "hk", "kr", "jp", "eg",
+        "sa", "ae", "qa", "kw", "bh", "om", "jo", "iq", "sy", "ps", "ye", "ma", "dz", "tn",
+        "ly", "sd", "tr", "in", "pk", "ca", "au", "br", "mx", "it", "es", "nl", "be", "se",
+        "no", "dk", "fi", "pl", "ru", "ua", "gr", "pt", "ch", "at", "ie", "nz", "za", "ng",
+        "ke", "ph", "id", "my", "sg", "th", "vn", "cn", "tw",
+    )
 
     private fun fetch(url: String): String? = runCatching {
         val conn = (URL(url).openConnection() as HttpURLConnection).apply {
