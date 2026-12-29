@@ -640,7 +640,9 @@ class TvPlusViewModel(application: Application) : AndroidViewModel(application) 
     private fun runLockedRefresh(
         initialMessage: LocalizedMessage? = null,
         legacyMessage: String? = null,
-        timeoutMs: Long = 12_000L,
+        // A cold load on his line is a 15 s fetch plus a 14 s parse; the old 12 s cap
+        // cancelled the refresh mid-parse and reported a timeout on work that would finish.
+        timeoutMs: Long = 90_000L,
         block: suspend () -> Unit,
     ) {
         viewModelScope.launch {
@@ -783,7 +785,11 @@ class TvPlusViewModel(application: Application) : AndroidViewModel(application) 
             PlaylistType.BUNDLED -> fetchBundledChannels(source) { offlineDemo = true }
             // A block page or an empty body parses to zero rows; that is a failure, not a playlist,
             // and it must not replace the channels he already has.
-            PlaylistType.M3U -> PlaylistParsers.fetchText(source.url).mapCatching { text ->
+            PlaylistType.M3U -> PlaylistParsers.fetchText(
+                source.url,
+                connectTimeoutSeconds = 8,
+                readTimeoutSeconds = 45,
+            ).mapCatching { text ->
                 val parsed = PlaylistParsers.parseM3u(
                     text,
                     source.id,
