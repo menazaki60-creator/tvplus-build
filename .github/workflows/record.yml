@@ -124,6 +124,8 @@ jobs:
             rec.mp4
             shot1.png
             shot2.png
+            p0*.png
+            s0*.png
             s1*.png
           if-no-files-found: warn
 
@@ -138,4 +140,6 @@ jobs:
             rec.mp4
             shot1.png
             shot2.png
+            p0*.png
+            s0*.png
             s1*.png
