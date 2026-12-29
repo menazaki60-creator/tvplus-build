@@ -98,17 +98,12 @@ class TvPlusCompactAspectTest {
 
         val cardBounds = composeRule.onNodeWithTag("settings_card").fetchSemanticsNode().boundsInRoot
         val rowIds = listOf(
-            "playlists",
-            "hidden",
-            "logos",
-            "clean_names",
-            "epg",
-            "autoplay",
-            "crash",
-            "update",
-            "theme",
-            "language",
-            "intro",
+            "page_playlists",
+            "page_playback",
+            "page_appearance",
+            "page_parental",
+            "page_updates",
+            "page_about",
         )
         println("SETTINGS_CARD_BOUNDS(2.22:1): card=$cardBounds heightPx=${cardBounds.height}")
 
