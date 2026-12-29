@@ -77,6 +77,8 @@ data class Programme(
     val rating: String = "TV-PG",
     val audioSpec: String = "Dolby 5.1",
     val category: String = "",
+    /** The XMLTV channel id this programme came from, so a tvg-id can index it directly. */
+    val epgChannelId: String = "",
 )
 
 @Immutable
