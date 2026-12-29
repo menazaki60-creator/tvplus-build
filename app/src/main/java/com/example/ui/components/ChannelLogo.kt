@@ -11,6 +11,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -31,6 +32,7 @@ import coil.memory.MemoryCache
 import coil.request.CachePolicy
 import coil.request.ImageRequest
 import com.example.data.Channel
+import com.example.data.LogoLibrary
 import com.example.data.LogoResolver
 import com.example.ui.theme.TvCyan
 import com.example.ui.theme.TvMoviesPurple
@@ -86,7 +88,9 @@ fun ChannelLogoBadge(
     val context = LocalContext.current
     val density = LocalDensity.current
     val imageLoader = remember(context) { LogoImageLoader.get(context) }
-    val logoUrl = remember(channel.logoUrl, channel.rawName, useRuntimeLogoLibrary) {
+    // One fetch for the whole app; the library caches itself on disk for a week.
+    LaunchedEffect(Unit) { LogoLibrary.ensureLoaded(context) }
+    val logoUrl = remember(channel.logoUrl, channel.rawName, useRuntimeLogoLibrary, LogoLibrary.version) {
         LogoResolver.resolveUrl(channel, useRuntimeLogoLibrary)
     }
     val monogram = remember(channel.rawName) { LogoResolver.monogram(channel) }
