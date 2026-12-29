@@ -694,7 +694,7 @@ fun LiveTvScreen(
                         )
                         .tvPanelCanvas(
                             cornerRadius = 10.dp,
-                            fillColor = TvAccentFillSubtle,
+                            fillBrush = TvAccentFillSubtle,
                             borderColor = TvLiveRed.copy(alpha = 0.55f),
                         )
                         .padding(horizontal = 18.dp, vertical = 8.dp),
