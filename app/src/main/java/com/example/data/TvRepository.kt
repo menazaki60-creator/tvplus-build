@@ -19,6 +19,8 @@ import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
+import okhttp3.OkHttpClient
+import okhttp3.Request
 import java.io.PrintWriter
 import java.io.StringWriter
 import java.util.UUID
@@ -346,6 +348,45 @@ class TvRepository(private val context: Context) {
                 }
             }
         }.getOrDefault(emptyList())
+    }
+
+    /** Downloads the release APK into cache, reporting 0..100 as it goes. */
+    suspend fun downloadUpdateApk(
+        url: String,
+        version: String,
+        onProgress: (Int) -> Unit,
+    ): Result<File> = withContext(Dispatchers.IO) {
+        runCatching {
+            val dir = File(context.cacheDir, "updates").apply { mkdirs() }
+            val target = File(dir, "tvplus-$version.apk")
+            val request = Request.Builder().url(url).build()
+            OkHttpClient().newCall(request).execute().use { response ->
+                if (!response.isSuccessful) error("HTTP ${response.code}")
+                val body = response.body ?: error("empty response")
+                val total = body.contentLength()
+                var read = 0L
+                var lastPct = -1
+                body.byteStream().use { input ->
+                    target.outputStream().use { out ->
+                        val buffer = ByteArray(64 * 1024)
+                        while (true) {
+                            val n = input.read(buffer)
+                            if (n <= 0) break
+                            out.write(buffer, 0, n)
+                            read += n
+                            if (total > 0) {
+                                val pct = ((read * 100) / total).toInt()
+                                if (pct != lastPct) {
+                                    lastPct = pct
+                                    onProgress(pct)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            target
+        }
     }
 
     fun clearCrashReports() {
