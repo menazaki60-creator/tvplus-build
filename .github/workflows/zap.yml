@@ -93,24 +93,28 @@ jobs:
             for i in $(seq 20); do adb shell input keyevent 20; sleep 0.4; done
             echo "=== zap up 20 ==="
             for i in $(seq 20); do adb shell input keyevent 19; sleep 0.4; done
-            echo "=== left (list overlay) then back ==="
+            echo "=== left (list overlay) then close it with left again ==="
             adb shell input keyevent 21; sleep 2
-            adb shell input keyevent 4; sleep 2
-            echo "=== right (options) then back ==="
+            adb shell input keyevent 21; sleep 2
+            echo "=== right (options) then close it with right again ==="
             adb shell input keyevent 22; sleep 2
-            adb shell input keyevent 4; sleep 2
+            adb shell input keyevent 22; sleep 2
             echo "=== fast zap 30 ==="
             for i in $(seq 30); do adb shell input keyevent 20; done
             sleep 4
+            echo "=== foreground check ==="
+            adb shell dumpsys window | grep -E "mCurrentFocus|mFocusedApp" > focus.txt || true
+            cat focus.txt
             adb shell screencap -p /sdcard/zap_after.png
             adb pull /sdcard/zap_after.png zap_after.png || true
             echo "=== settings focus: to the fourth row, activate, screenshot ==="
-            adb shell input keyevent 4; sleep 2
-            adb shell input keyevent 4; sleep 2
             adb shell input keyevent 20; sleep 0.6
             adb shell input keyevent 20; sleep 0.6
             adb shell input keyevent 20; sleep 0.6
             adb shell input keyevent 23; sleep 4
+            echo "=== foreground check ==="
+            adb shell dumpsys window | grep -E "mCurrentFocus|mFocusedApp" > focus.txt || true
+            cat focus.txt
             adb shell screencap -p /sdcard/settings_a.png
             adb pull /sdcard/settings_a.png settings_a.png || true
             adb shell input keyevent 20; sleep 0.6
@@ -121,7 +125,7 @@ jobs:
             adb shell input keyevent 23; sleep 3
             adb shell screencap -p /sdcard/settings_c.png
             adb pull /sdcard/settings_c.png settings_c.png || true
-            adb shell input keyevent 4; sleep 2
+            adb shell input keyevent 20; sleep 2
             adb shell screencap -p /sdcard/settings_d.png
             adb pull /sdcard/settings_d.png settings_d.png || true
             adb shell pidof com.tvplus.player > alive.txt || echo "NOT RUNNING" >> alive.txt
@@ -150,7 +154,7 @@ jobs:
         if: always()
         run: |
           mkdir -p docs/record/zap
-          for f in crash.txt crashfile.json appfiles.txt logcat.txt alive.txt procs.txt zap_after.png playing.png list_ready.png after_intro.png settings_a.png settings_b.png settings_c.png settings_d.png cold_t_0.0.png cold_t_0.5.png cold_t_1.0.png cold_t_1.5.png cold_t_2.0.png cold_t_2.5.png cold_t_3.0.png cold_t_3.5.png cold_t_4.0.png cold_t_4.5.png cold_t_5.0.png; do
+          for f in focus.txt crash.txt crashfile.json appfiles.txt logcat.txt alive.txt procs.txt zap_after.png playing.png list_ready.png after_intro.png settings_a.png settings_b.png settings_c.png settings_d.png cold_t_0.0.png cold_t_0.5.png cold_t_1.0.png cold_t_1.5.png cold_t_2.0.png cold_t_2.5.png cold_t_3.0.png cold_t_3.5.png cold_t_4.0.png cold_t_4.5.png cold_t_5.0.png; do
             [ -f "$f" ] && cp "$f" "docs/record/zap/$f" || true
           done
           git config user.name "tvplus-ci"
