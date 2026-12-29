@@ -499,7 +499,7 @@ private fun GuideGroupsStrip(
 ) {
     Column(
         modifier = modifier
-            .width(152.dp)
+            .width(165.dp)
             .testTag("guide_groups_strip")
             .tvPanelCanvas(
                 cornerRadius = 14.dp,
