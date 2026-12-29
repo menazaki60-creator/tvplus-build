@@ -75,10 +75,17 @@ object LogoResolver {
             // The library file first: thousands of channels, corrected by hand when wrong.
             // A miss falls through to the playlist's own tvg-logo, never to nothing.
             LogoLibrary.lookup(channel.rawName)?.let { return it }
-            val key = NameCleaner.epgMatchKey(channel.rawName)
-            libraryFiles.entries
-                .firstOrNull { key.contains(it.key) }
-                ?.let { return LIBRARY_BASE + it.value }
+            // Whole leading words only. A substring test put DW on anything whose key
+            // happened to contain "dw", and a wrong logo is worse than initials.
+            val words = NameCleaner.displayName(channel.rawName, cleanEnabled = true)
+                .split(" ")
+                .map { w -> w.lowercase().filter { it.isLetterOrDigit() } }
+                .filter { it.isNotEmpty() }
+            var prefix = ""
+            for (word in words) {
+                prefix += word
+                libraryFiles[prefix]?.let { return LIBRARY_BASE + it }
+            }
         }
         if (usablePlaylistLogo(channel.logoUrl)) {
             return channel.logoUrl
