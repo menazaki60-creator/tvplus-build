@@ -162,11 +162,11 @@ jobs:
 
       - name: Frames from the cold launch, one every half second
         run: |
-          mkdir -p intro_frames
+          ls -l intro.mp4 || echo "no intro.mp4 to cut frames from"
           for t in 0.0 0.5 1.0 1.5 2.0 2.5 3.0 3.5 4.0 4.5 5.0 5.5 6.0 6.5 7.0 7.5 8.0 8.5 9.0 9.5 10.0; do
-            ffmpeg -y -v error -ss "$t" -i intro.mp4 -frames:v 1 "intro_frames/f_$t.png" || true
+            [ -f intro.mp4 ] && ffmpeg -y -v error -ss "$t" -i intro.mp4 -frames:v 1 "intro_t_$t.png" || true
           done
-          ls -l intro_frames
+          ls -l intro_t_*.png 2>/dev/null || echo "no frames were written"
 
       - name: Cut the dead time so the demo reads as movement
         run: |
@@ -184,7 +184,7 @@ jobs:
             rec.mp4
             rec_fast.mp4
             intro.mp4
-            intro_frames/*
+            intro_t_*.png
             tvperf.txt
             firstframe.txt
             meminfo.txt
@@ -212,12 +212,13 @@ jobs:
         if: always()
         uses: softprops/action-gh-release@v2
         with:
+          fail_on_unmatched_files: false
           tag_name: record-${{ github.run_number }}
           name: App recording ${{ github.run_number }}
           body: Real emulator run of the debug APK, free playlist over the network.
           files: |
             intro.mp4
-            intro_frames/*
+            intro_t_*.png
             i0*.png
             i1*.png
             rec_fast.mp4
