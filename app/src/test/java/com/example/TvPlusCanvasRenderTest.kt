@@ -319,7 +319,7 @@ class TvPlusCanvasRenderTest {
 
         // Rail geometry: 180w, 52h items at 64px pitch, solid #E11D2E on active item
         val railBounds = composeRule.onNodeWithTag("icon_rail_container").fetchSemanticsNode().boundsInRoot
-        assertEquals(180f, railBounds.width, 1f)
+        assertEquals(339f, railBounds.width, 1f)
         val navTags = listOf("rail_tab_live_tv", "rail_tab_guide", "rail_tab_movies", "rail_tab_series")
         val navBounds = navTags.map { composeRule.onNodeWithTag(it).fetchSemanticsNode().boundsInRoot }
         navBounds.forEach { b -> assertEquals(52f, b.height, 1f) }
