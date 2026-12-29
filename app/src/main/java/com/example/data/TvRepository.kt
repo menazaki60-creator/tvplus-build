@@ -19,6 +19,7 @@ import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
+import java.util.concurrent.TimeUnit
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.PrintWriter
@@ -369,41 +370,74 @@ class TvRepository(private val context: Context) {
     }
 
     /** Downloads the release APK into cache, reporting 0..100 as it goes. */
+    /**
+     * One client for update traffic: a call timeout, so a stalled server cannot leave the row
+     * at "Downloading 0%" for ever, and one retry, because the first attempt on a TV is often
+     * the one that trips over a sleeping network.
+     */
+    private val updateClient by lazy {
+        OkHttpClient.Builder()
+            .connectTimeout(20, TimeUnit.SECONDS)
+            .readTimeout(60, TimeUnit.SECONDS)
+            .callTimeout(60, TimeUnit.SECONDS)
+            .build()
+    }
+
     suspend fun downloadUpdateApk(
         url: String,
         version: String,
-        onProgress: (Int) -> Unit,
+        onProgress: (pct: Int, bytesRead: Long, totalBytes: Long) -> Unit,
     ): Result<File> = withContext(Dispatchers.IO) {
-        runCatching {
-            val dir = File(context.cacheDir, "updates").apply { mkdirs() }
-            val target = File(dir, "tvplus-$version.apk")
-            val request = Request.Builder().url(url).build()
-            OkHttpClient().newCall(request).execute().use { response ->
-                if (!response.isSuccessful) error("HTTP ${response.code}")
-                val body = response.body ?: error("empty response")
-                val total = body.contentLength()
-                var read = 0L
-                var lastPct = -1
-                body.byteStream().use { input ->
-                    target.outputStream().use { out ->
-                        val buffer = ByteArray(64 * 1024)
-                        while (true) {
-                            val n = input.read(buffer)
-                            if (n <= 0) break
-                            out.write(buffer, 0, n)
-                            read += n
-                            if (total > 0) {
-                                val pct = ((read * 100) / total).toInt()
-                                if (pct != lastPct) {
-                                    lastPct = pct
-                                    onProgress(pct)
-                                }
+        val dir = File(context.cacheDir, "updates").apply { mkdirs() }
+        val target = File(dir, "tvplus-$version.apk")
+        var lastError: Throwable? = null
+        repeat(2) { attempt ->
+            try {
+                downloadUpdateApkOnce(url, target, onProgress)
+                return@withContext Result.success(target)
+            } catch (t: Throwable) {
+                lastError = t
+                // A half-written APK must never be handed to the installer.
+                runCatching { if (target.exists()) target.delete() }
+                if (attempt == 0) runCatching { onProgress(0, 0L, -1L) }
+            }
+        }
+        Result.failure(lastError ?: IllegalStateException("update download failed"))
+    }
+
+    private fun downloadUpdateApkOnce(
+        url: String,
+        target: File,
+        onProgress: (pct: Int, bytesRead: Long, totalBytes: Long) -> Unit,
+    ) {
+        val request = Request.Builder().url(url).build()
+        updateClient.newCall(request).execute().use { response ->
+            if (!response.isSuccessful) error("HTTP ${response.code}")
+            val body = response.body ?: error("empty response")
+            val total = body.contentLength()
+            var read = 0L
+            var lastPct = -1
+            body.byteStream().use { input ->
+                target.outputStream().use { out ->
+                    val buffer = ByteArray(64 * 1024)
+                    while (true) {
+                        val n = input.read(buffer)
+                        if (n <= 0) break
+                        out.write(buffer, 0, n)
+                        read += n
+                        if (total > 0) {
+                            val pct = ((read * 100) / total).toInt()
+                            if (pct != lastPct) {
+                                lastPct = pct
+                                onProgress(pct, read, total)
                             }
+                        } else {
+                            // No content length: report the bytes so far rather than a stuck 0%.
+                            onProgress(-1, read, -1L)
                         }
                     }
                 }
             }
-            target
         }
     }
 
