@@ -176,7 +176,6 @@ class TvPlusCanvasRenderTest {
                                 activeTab = tab,
                                 onSelectTab = {},
                                 onOpenSearch = {},
-                                onOpenProfile = {},
                             )
                             Box(
                                 modifier = Modifier
