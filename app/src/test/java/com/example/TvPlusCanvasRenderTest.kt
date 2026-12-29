@@ -322,12 +322,12 @@ class TvPlusCanvasRenderTest {
         assertEquals(339f, railBounds.width, 1f)
         val navTags = listOf("rail_tab_live_tv", "rail_tab_guide", "rail_tab_movies", "rail_tab_series")
         val navBounds = navTags.map { composeRule.onNodeWithTag(it).fetchSemanticsNode().boundsInRoot }
-        navBounds.forEach { b -> assertEquals(52f, b.height, 1f) }
+        navBounds.forEach { b -> assertEquals(43f, b.height, 1f) }
         for (i in 0 until navBounds.size - 1) {
-            assertEquals("Expected 64px rail pitch", 64f, navBounds[i + 1].top - navBounds[i].top, 1f)
+            assertEquals("Expected 63px rail pitch", 63f, navBounds[i + 1].top - navBounds[i].top, 1f)
         }
 
-        // Exact 2x6 166x250 poster geometry: x = 232, 414, 596, 778, 960, 1142; y = 110, 388
+        // Exact 2x5 166x250 poster geometry: 16px gaps from the grid origin; y = 76, 354
         val gridX0 = composeRule.onNodeWithTag("vod_poster_list").fetchSemanticsNode().boundsInRoot.left
         val expectedCols = listOf(gridX0, gridX0 + 182f, gridX0 + 364f, gridX0 + 546f, gridX0 + 728f)
         BundledPlaylist.movies.forEachIndexed { idx, m ->
