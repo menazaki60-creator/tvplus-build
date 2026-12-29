@@ -452,7 +452,7 @@ class TvPlusCanvasRenderTest {
         val title = composeRule.onNodeWithTag("settings_header_title", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
         val version = composeRule.onNodeWithTag("settings_header_version", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
         val card = composeRule.onNodeWithTag("settings_card").fetchSemanticsNode().boundsInRoot
-        val introRow = composeRule.onNodeWithTag("settings_row_intro").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        val introRow = composeRule.onNodeWithTag("settings_row_page_about").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
         assertTrue("Expected brand right <= title left", brand.right <= title.left + 1f)
         assertTrue("Expected brand right <= version left", brand.right <= version.left + 1f)
         assertTrue("Expected title right <= version left", title.right <= version.left + 1f)
