@@ -76,11 +76,17 @@ jobs:
         run: chmod +x ./gradlew
 
       - name: Render every screen at the 1344x756 TV canvas
-        run: ./gradlew :app:testDebugUnitTest --tests '*TvPlusCanvasRenderTest*' --no-daemon --stacktrace
+        run: |
+          set -o pipefail
+          ./gradlew :app:testDebugUnitTest --tests '*TvPlusCanvasRenderTest*' --no-daemon --stacktrace 2>&1 | tee gradle-render.log
 
       - name: Show test failures
         if: always()
         run: |
+          echo "===== WHAT WENT WRONG ====="
+          grep -A 30 "What went wrong" gradle-render.log || true
+          echo "===== LAST 70 LINES ====="
+          tail -70 gradle-render.log || true
           for f in $(find app/build/test-results -name '*.xml' 2>/dev/null); do
             if grep -q '<failure' "$f"; then
               echo "=== $f"
