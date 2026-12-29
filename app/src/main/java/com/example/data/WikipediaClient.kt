@@ -103,7 +103,6 @@ object WikipediaClient {
         }
         fallback
     }.getOrNull()
-    }
 
     /** Plain article with an extract, or null for a missing or ambiguous page. */
     private fun summary(lang: String, title: String): Info? {
@@ -126,7 +125,6 @@ object WikipediaClient {
             imageUrl = image?.takeIf { it.startsWith("https://") },
         )
     }.getOrNull()
-    }
 
     private fun get(url: String): String? = runCatching {
         val conn = (URL(url).openConnection() as HttpURLConnection).apply {
