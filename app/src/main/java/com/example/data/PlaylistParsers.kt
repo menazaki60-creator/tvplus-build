@@ -85,8 +85,23 @@ object PlaylistParsers {
                 }
             }
         }
-        return channels
+        // A logo URL shared by many channels is a category placeholder, not a channel logo.
+        // Blanking it lets the row show the real logo or honest initials instead of the same
+        // picture repeated down the whole list.
+        val logoUse = channels.filter { it.logoUrl.isNotEmpty() }.groupingBy { it.logoUrl }.eachCount()
+        return channels.map { channel ->
+            if (channel.logoUrl.isNotEmpty() &&
+                (logoUse[channel.logoUrl] ?: 0) > PLACEHOLDER_LOGO_MAX_REUSE
+            ) {
+                channel.copy(logoUrl = "")
+            } else {
+                channel
+            }
+        }
     }
+
+    /** More channels than this sharing one logo URL means it is a placeholder. */
+    private const val PLACEHOLDER_LOGO_MAX_REUSE = 5
 
     private fun normalizeGroup(raw: String): String {
         val g = raw.trim()
