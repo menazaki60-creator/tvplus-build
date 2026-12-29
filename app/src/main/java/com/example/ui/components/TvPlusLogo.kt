@@ -189,29 +189,22 @@ fun TvPlusSplashScreen(
     modifier: Modifier = Modifier,
     onAnimationComplete: () -> Unit = {},
 ) {
-    val reducedMotion = rememberReducedMotionEnabled()
     val animProgress = remember { Animatable(0f) }
 
-    LaunchedEffect(reducedMotion) {
-        if (reducedMotion) {
-            animProgress.snapTo(1f)
-            delay(SPLASH_MS.toLong())
-        } else {
-            animProgress.animateTo(
-                targetValue = 1f,
-                animationSpec = tween(durationMillis = SPLASH_MS, easing = LinearEasing),
-            )
-        }
+    // The opening mark is the brand animation and always plays: Android TV boxes ship with
+    // animator_duration_scale at 0 often enough that honouring it left the intro a still frame.
+    LaunchedEffect(Unit) {
+        animProgress.animateTo(
+            targetValue = 1f,
+            animationSpec = tween(durationMillis = SPLASH_MS, easing = LinearEasing),
+        )
         onAnimationComplete()
     }
 
     val splashBg = if (TvIsLightTheme) TvBackground else TvMarkBackground
     val letterColor = inAppMarkLetterColor()
     val plusColor = TvMarkCrimson
-    // At the 100% keyframe every part has faded out, so a device with animations turned off
-    // must not be handed p = 1 or the intro would be four seconds of black. It gets the
-    // assembled mark held still instead.
-    val p = if (reducedMotion) REDUCED_MOTION_HOLD else animProgress.value
+    val p = animProgress.value
 
     Box(
         modifier = modifier
