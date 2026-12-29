@@ -55,6 +55,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import android.util.Log
 import com.example.R
 import com.example.data.AppSettings
 import com.example.data.Channel
@@ -163,7 +164,14 @@ fun GuideScreen(
                 idx >= windowStart + guideRowCount -> idx - guideRowCount + 1
                 else -> windowStart
             }.coerceIn(0, lastStart)
-            if (next != windowStart) windowStart = next
+            if (next != windowStart) {
+                windowStart = next
+                Log.i(
+                    "TVPERF",
+                    "guide page start=$next first=${channels.getOrNull(next)?.number} " +
+                        "last=${channels.getOrNull(next + guideRowCount - 1)?.number} of ${channels.size}",
+                )
+            }
         }
     }
 
