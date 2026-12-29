@@ -105,6 +105,17 @@ fun TvPlusApp(viewModel: TvPlusViewModel) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var splashAnimationFinished by remember { mutableStateOf(false) }
 
+    // Every condition that decides whether the opening plays, logged whenever one changes, so a
+    // cold launch can be read back from logcat instead of guessed at.
+    LaunchedEffect(state.showIntro, splashAnimationFinished, state.isStartupDataReady, state.settings.hasCompletedIntro) {
+        android.util.Log.i(
+            "TVPERF",
+            "intro state showIntro=${state.showIntro} splashDone=$splashAnimationFinished " +
+                "startupReady=${state.isStartupDataReady} hasCompletedIntro=${state.settings.hasCompletedIntro} " +
+                "channels=${state.allChannels.size} playlists=${state.playlists.size}",
+        )
+    }
+
     // One pass over the playlist so a logo shared by half the line is recognised as the
     // provider's placeholder instead of being drawn on every row.
     LaunchedEffect(state.allChannels) { LogoResolver.registerPlaylist(state.allChannels) }
