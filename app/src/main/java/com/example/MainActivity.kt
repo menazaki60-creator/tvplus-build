@@ -217,6 +217,7 @@ fun TvPlusApp(viewModel: TvPlusViewModel) {
                             recordingChannelIds = state.recordingChannelIds,
                             isLoading = state.isLoadingContent,
                             showPlayerBand = false,
+                            showLivePreview = true,
                         )
 
                         NavTab.LIVE_TV -> if (!state.isLivePlayerOpen) {
@@ -261,6 +262,7 @@ fun TvPlusApp(viewModel: TvPlusViewModel) {
                                 recordingChannelIds = state.recordingChannelIds,
                                 isLoading = state.isLoadingContent,
                                 showPlayerBand = true,
+                                showLivePreview = true,
                             )
                         } else {
                             val enabledIds = remember(state.playlists) {
