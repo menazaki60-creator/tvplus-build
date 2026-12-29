@@ -141,6 +141,10 @@ fun ChannelLogoBadge(
                     .crossfade(100)
                     .build()
             }
+            // A badge drawn before the logo library arrived fell back to its monogram. Keying the
+            // image on the library version throws that instance away when the library lands, so the
+            // channel re-resolves and a failed first attempt cannot pin it to initials for the session.
+            androidx.compose.runtime.key(LogoLibrary.version, logoUrl) {
             SubcomposeAsyncImage(
                 model = request,
                 imageLoader = imageLoader,
@@ -152,6 +156,7 @@ fun ChannelLogoBadge(
                 loading = { MonogramText(monogram, tint) },
                 error = { MonogramText(monogram, tint) },
             )
+            }
         } else {
             MonogramText(monogram, tint)
         }
