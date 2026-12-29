@@ -262,4 +262,5 @@
     <string name="settings_about_title">About</string>
     <string name="settings_about_sub">Version, setup intro</string>
     <string name="settings_logo_refresh_title">Refresh logos</string>
+    <string name="guide_no_programme_data">No guide</string>
 </resources>
