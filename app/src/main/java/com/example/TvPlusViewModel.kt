@@ -715,32 +715,45 @@ class TvPlusViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
+    /**
+     * The bundled source is a real playlist on a real URL. Fetch it, time the fetch and the parse
+     * on the device's own clock so the numbers can be read out of logcat, and fall back to whatever
+     * is cached (or the ten-channel offline demo) when the network is not there.
+     */
+    private fun fetchBundledChannels(
+        source: PlaylistSource,
+        onOfflineDemo: () -> Unit,
+    ): Result<List<Channel>> {
+        val fetchStart = System.currentTimeMillis()
+        val fetched = PlaylistParsers.fetchText(source.url).map { text ->
+            val fetchMs = System.currentTimeMillis() - fetchStart
+            val parseStart = System.currentTimeMillis()
+            val parsed = PlaylistParsers.parseM3u(text, source.id, startChannelNumber = 1)
+            val parseMs = System.currentTimeMillis() - parseStart
+            android.util.Log.i(
+                "TVPERF",
+                "free playlist bytes=${text.length} fetchMs=$fetchMs parseMs=$parseMs channels=${parsed.size}",
+            )
+            parsed
+        }
+        return fetched.mapCatching { list ->
+            if (list.isEmpty()) error("the free playlist came back empty")
+            list
+        }.recoverCatching {
+            val cached = repo.loadCachedChannelsSync().filter { it.playlistId == source.id }
+            if (cached.isNotEmpty()) {
+                cached
+            } else {
+                onOfflineDemo()
+                BundledPlaylist.channels
+            }
+        }
+    }
+
     private suspend fun refreshPlaylistChannels(source: PlaylistSource) = withContext(Dispatchers.IO) {
         var offlineDemo = false
         val fetched: Result<List<Channel>> = when (source.type) {
-            PlaylistType.BUNDLED -> {
-                val fetchStart = System.currentTimeMillis()
-                PlaylistParsers.fetchText(source.url).map { text ->
-                    val fetchMs = System.currentTimeMillis() - fetchStart
-                    val parseStart = System.currentTimeMillis()
-                    val parsed = PlaylistParsers.parseM3u(text, source.id, startChannelNumber = 1)
-                    android.util.Log.i(
-                        "TVPERF",
-                        "free playlist bytes=${text.length} fetchMs=$fetchMs parseMs=${System.currentTimeMillis() - parseStart} channels=${parsed.size}",
-                    )
-                    parsed
-                }
-            }.mapCatching { list ->
-                if (list.isEmpty()) error("the free playlist came back empty")
-                list
-            }.recoverCatching {
-                // No network: keep what is on the device, and say so plainly in the source name.
-                val cached = repo.loadCachedChannelsSync().filter { it.playlistId == source.id }
-                if (cached.isNotEmpty()) cached else {
-                    offlineDemo = true
-                    BundledPlaylist.channels
-                }
-            }
+            PlaylistType.BUNDLED -> fetchBundledChannels(source) { offlineDemo = true }
             PlaylistType.M3U -> PlaylistParsers.fetchText(source.url).map { text ->
                 PlaylistParsers.parseM3u(text, source.id, startChannelNumber = _uiState.value.allChannels.size + 1)
             }
