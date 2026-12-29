@@ -5,10 +5,45 @@ package com.example.data
  *
  * Order, as specified:
  *   1. the app's own logo library (docs/logos/index.json in the build repo)
- *   2. the playlist's tvg-logo URL
+ *   2. the playlist's tvg-logo URL, unless that URL is a placeholder or on a blocked host
  *   3. no logo -> the channel's initial block (see ChannelLogoBadge)
  */
 object LogoResolver {
+
+    /**
+     * A URL that more channels than this share is the provider's placeholder, not a logo.
+     * His playlist carries one such image on 395 rows; drawing it on every one of them looks
+     * like a broken app, which is worse than the channel's initials.
+     */
+    const val SHARED_LOGO_LIMIT = 5
+
+    /** Mirrors the host blocklist in docs/logos/build-index.py: they block or rot. */
+    private val BLOCKED_HOSTS = setOf(
+        "i.imgur.com", "imgur.com", "i.ibb.co", "ibb.co", "i.postimg.cc", "postimg.cc",
+        "encrypted-tbn0.gstatic.com", "lh3.googleusercontent.com", "yt3.googleusercontent.com",
+        "blogger.googleusercontent.com", "b1gchlogos.xyz", "www.tvchinese.net",
+    )
+
+    @Volatile
+    private var logoShares: Map<String, Int> = emptyMap()
+
+    /** Counts once per playlist change how many channels carry each logo URL. */
+    fun registerPlaylist(channels: List<Channel>) {
+        val counts = HashMap<String, Int>()
+        for (channel in channels) {
+            val url = channel.logoUrl
+            if (url.isNotEmpty()) counts[url] = (counts[url] ?: 0) + 1
+        }
+        logoShares = counts
+    }
+
+    /** True when the playlist's own logo says something about this channel. */
+    fun usablePlaylistLogo(url: String): Boolean {
+        if (!url.startsWith("http://") && !url.startsWith("https://")) return false
+        val host = runCatching { java.net.URI(url).host?.lowercase() }.getOrNull()
+        if (host != null && host in BLOCKED_HOSTS) return false
+        return (logoShares[url] ?: 0) <= SHARED_LOGO_LIMIT
+    }
 
     /** Where the library lives. Same folder the repo serves for the render set. */
     const val LIBRARY_BASE =
@@ -45,7 +80,7 @@ object LogoResolver {
                 .firstOrNull { key.contains(it.key) }
                 ?.let { return LIBRARY_BASE + it.value }
         }
-        if (channel.logoUrl.startsWith("http://") || channel.logoUrl.startsWith("https://")) {
+        if (usablePlaylistLogo(channel.logoUrl)) {
             return channel.logoUrl
         }
         return null
