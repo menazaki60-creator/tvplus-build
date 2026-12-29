@@ -83,6 +83,10 @@ jobs:
             adb shell settings put global transition_animation_scale 1 || true
             adb shell settings put global animator_duration_scale 1 || true
             adb install -r app/build/outputs/apk/debug/app-debug.apk
+            # The AVD home screen has a YouTube tile: a stray CENTER press launches it and every
+            # later screenshot is YouTube. Remove it from the picture entirely.
+            adb shell pm disable-user --user 0 com.google.android.youtube || true
+            adb shell pm disable-user --user 0 com.google.android.apps.youtube.tv || true
             adb shell am force-stop com.tvplus.player || true
             sleep 2
             adb logcat -c || true
@@ -156,8 +160,9 @@ jobs:
             adb pull /sdcard/rec.mp4 rec.mp4
             # Guide paging: back out to the grid, go to the top row, then walk the list down
             # 50 rows and 500 rows so the screenshots prove focus and the window both moved.
-            adb shell input keyevent 4; sleep 1
-            adb shell input keyevent 4; sleep 1
+            adb shell input keyevent 4; sleep 2
+            adb shell dumpsys window | grep -q "mCurrentFocus.*com.tvplus.player" || adb shell am start -n com.tvplus.player/com.example.MainActivity
+            sleep 3
             adb logcat -c || true
             adb shell input keyevent 19; sleep 0.3
             adb shell input keyevent 19; sleep 0.3
@@ -212,7 +217,10 @@ jobs:
             adb shell dumpsys window | grep -E "mCurrentFocus|mFocusedApp" >> focus.txt || true
             cat focus.txt
             echo "=== settings focus: rail to Settings, fourth row, activate ==="
-            adb shell input keyevent 4; sleep 2
+            # No BACK here: BACK leaves the app and the launcher takes the keys (runs 5, 34, 35).
+            # If the app somehow lost the foreground, put it back before touching the d-pad.
+            adb shell dumpsys window | grep -q "mCurrentFocus.*com.tvplus.player" || adb shell am start -n com.tvplus.player/com.example.MainActivity
+            sleep 2
             adb shell input keyevent 21; sleep 1
             adb shell input keyevent 21; sleep 1
             adb shell input keyevent 20; sleep 0.6
@@ -308,14 +316,12 @@ jobs:
           git config user.email "tvplus-ci@users.noreply.github.com"
           git add docs/record
           git commit -m "record: emulator stills from run ${{ github.run_number }} [skip ci]" || echo "nothing to commit"
-          # Its own branch, separate from the build job's evidence branch: a force-push from
-          # another workflow would wipe these stills (that is exactly what happened on run 34).
-          git checkout -B record-evidence
-          git push -f origin record-evidence || echo "push skipped"
+          # Its own branch: a push to main loses the race with normal commits.
+          git checkout -B evidence
+          git push -f origin evidence || echo "push skipped"
 
       - name: Publish the recording to a release
         if: always()
-        continue-on-error: true
         uses: softprops/action-gh-release@v2
         with:
           fail_on_unmatched_files: false
