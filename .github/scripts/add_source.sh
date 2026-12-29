@@ -9,6 +9,22 @@ URL="${PLAYLIST_URL:-}"
 shot() { adb shell screencap -p "/sdcard/$1.png" >/dev/null 2>&1; adb pull "/sdcard/$1.png" "$1.png" >/dev/null 2>&1; }
 key() { adb shell input keyevent "$1"; sleep "${2:-0.5}"; }
 dump() { adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml ui.xml >/dev/null 2>&1; }
+show() {  # print what the screen exposes, so a miss is diagnosable from the log
+  python3 - <<'PY2'
+import xml.etree.ElementTree as ET
+try:
+    root = ET.parse("ui.xml").getroot()
+except Exception as e:
+    print("ui dump unreadable:", e); raise SystemExit
+seen = 0
+for n in root.iter("node"):
+    t = (n.get("text") or "") or (n.get("content-desc") or "")
+    if t.strip():
+        print("  node:", t[:60]); seen += 1
+    if seen >= 25: break
+print("nodes with text:", seen)
+PY2
+}
 
 # find_node <substring> [skip]: prints "x y" centre of the first node whose text contains it
 find_node() {
@@ -48,10 +64,14 @@ fi
 key 20 0.5; key 20 0.5; key 20 0.5; key 20 0.5; key 20 0.5
 key 23 2.0; shot s10_settings
 # Settings -> Playlists
-tap_text "Playlists" || exit 1
+if ! tap_text "Playlists"; then
+  dump; show; shot s10b_stuck; echo "stopping: could not find the Playlists row"; exit 0
+fi
 sleep 2; shot s11_playlists
 # Playlists -> the add-M3U row
-tap_text "M3U" "xtream" || exit 1
+if ! tap_text "M3U" "xtream"; then
+  dump; show; shot s11b_stuck; echo "stopping: could not find the add-M3U row"; exit 0
+fi
 sleep 2; shot s12_dialog
 # the dialog's fields, found by their labels
 tap_text "Name" || tap_text "URL"
