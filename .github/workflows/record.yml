@@ -154,6 +154,35 @@ jobs:
             adb shell pkill -INT screenrecord || true
             sleep 4
             adb pull /sdcard/rec.mp4 rec.mp4
+            # Guide paging: back out to the grid, go to the top row, then walk down past row seven
+            # and confirm the window moved instead of focus dead-ending.
+            adb shell input keyevent 4; sleep 1
+            adb shell input keyevent 4; sleep 1
+            adb logcat -c || true
+            adb shell input keyevent 19; sleep 0.4
+            adb shell input keyevent 19; sleep 0.4
+            adb shell input keyevent 19; sleep 0.4
+            adb shell input keyevent 19; sleep 0.4
+            adb shell input keyevent 19; sleep 0.4
+            adb shell input keyevent 19; sleep 0.4
+            adb shell input keyevent 19; sleep 0.4
+            adb shell input keyevent 19; sleep 0.8
+            adb shell screencap -p /sdcard/guide_a.png
+            adb pull /sdcard/guide_a.png guide_a.png
+            adb shell input keyevent 20; sleep 0.8
+            adb shell input keyevent 20; sleep 0.8
+            adb shell input keyevent 20; sleep 0.8
+            adb shell input keyevent 20; sleep 0.8
+            adb shell input keyevent 20; sleep 0.8
+            adb shell input keyevent 20; sleep 0.8
+            adb shell input keyevent 20; sleep 0.8
+            adb shell input keyevent 20; sleep 0.8
+            adb shell input keyevent 20; sleep 0.8
+            adb shell input keyevent 20; sleep 0.8
+            adb shell screencap -p /sdcard/guide_b.png
+            adb pull /sdcard/guide_b.png guide_b.png
+            adb logcat -d -s TVPERF:I | grep "guide page" > guidepage.txt || true
+            cat guidepage.txt || true
             adb shell screencap -p /sdcard/shot2.png
             adb pull /sdcard/shot2.png shot2.png
             echo "=== frame stats after scrolling ==="
@@ -207,6 +236,9 @@ jobs:
             i12.png
             shot1.png
             shot2.png
+            guide_a.png
+            guide_b.png
+            guidepage.txt
             p0*.png
             s0*.png
             s1*.png
@@ -233,6 +265,9 @@ jobs:
             gfxinfo.txt
             shot1.png
             shot2.png
+            guide_a.png
+            guide_b.png
+            guidepage.txt
             p0*.png
             s0*.png
             s1*.png
