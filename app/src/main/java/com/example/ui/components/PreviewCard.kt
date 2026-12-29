@@ -18,6 +18,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -33,6 +34,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -47,6 +49,7 @@ import com.example.R
 import com.example.data.Channel
 import com.example.data.NameCleaner
 import com.example.data.Programme
+import com.example.data.WikipediaClient
 import com.example.ui.i18n.appLocale
 import com.example.ui.i18n.tr
 import com.example.ui.theme.TvAccentGradient
@@ -96,6 +99,19 @@ fun PreviewCard(
     }
     val thumbRes = if (channel.thumbnailRes != 0) channel.thumbnailRes else R.drawable.img_card_highland_echo
     val previewPainter = if (LocalInspectionMode.current) painterResource(thumbRes) else null
+
+    // Wikipedia description and lead image for this channel. Cached per title, fetched off
+    // the main thread, and silent when the article has no image or no article exists.
+    val context = LocalContext.current
+    val inspecting = LocalInspectionMode.current
+    var wiki by remember(channel.rawName) { mutableStateOf(WikipediaClient.peek(channel.rawName)) }
+    LaunchedEffect(channel.rawName, inspecting) {
+        if (!inspecting) wiki = WikipediaClient.lookup(context, channel.rawName)
+    }
+    val description = remember(programme, wiki) {
+        programme?.description?.takeIf { it.isNotBlank() }
+            ?: wiki?.extract?.takeIf { it.isNotBlank() }
+    }
 
     Row(
         modifier = modifier
@@ -273,7 +289,7 @@ fun PreviewCard(
             )
 
             Text(
-                text = programme?.description ?: tr(R.string.live_fallback_desc),
+                text = description ?: tr(R.string.live_fallback_desc),
                 style = MaterialTheme.typography.bodySmall.copy(
                     color = TvTextSecondary,
                     fontSize = if (isCompact) 9.5.sp else 10.5.sp,
@@ -295,6 +311,23 @@ fun PreviewCard(
                     modifier = Modifier.testTag("preview_badge_audio"),
                 )
             }
+        }
+
+        // Lead image of the channel's Wikipedia article, when it has one.
+        // Never a stand-in picture: no article or no image means no frame at all.
+        val imageUrl = wiki?.imageUrl
+        if (imageUrl != null) {
+            AsyncImage(
+                model = imageUrl,
+                contentDescription = wiki?.title,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .fillMaxHeight()
+                    .aspectRatio(16f / 9f)
+                    .clip(RoundedCornerShape(10.dp))
+                    .border(1.dp, TvBorderSubtle, RoundedCornerShape(10.dp))
+                    .testTag("preview_wiki_image"),
+            )
         }
     }
 }
