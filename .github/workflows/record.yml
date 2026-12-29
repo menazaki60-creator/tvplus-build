@@ -35,6 +35,10 @@ jobs:
 
       - name: Generate debug keystore
         run: |
+          # One key for every build, restored from the repo, so build N can install over N-1.
+          if [ ! -f debug.keystore ] && [ -f debug.keystore.b64 ]; then
+            base64 -d debug.keystore.b64 > debug.keystore
+          fi
           if [ ! -f debug.keystore ]; then
             keytool -genkeypair -v \
               -keystore debug.keystore \
