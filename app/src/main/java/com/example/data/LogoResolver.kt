@@ -1,48 +1,49 @@
 package com.example.data
 
 /**
- * Resolves channel logos strictly at runtime from playlist tvg-logo URLs
- * or an online open logo library URL convention. Zero channel logos are bundled in the APK.
+ * Resolves channel logos at runtime. Nothing is bundled in the APK.
+ *
+ * Order, as specified:
+ *   1. the app's own logo library (docs/logos/index.json in the build repo)
+ *   2. the playlist's tvg-logo URL
+ *   3. no logo -> the channel's initial block (see ChannelLogoBadge)
  */
 object LogoResolver {
 
-    private const val TV_LOGO_CDN_BASE =
-        "https://raw.githubusercontent.com/tv-logo/tv-logos/main/countries/united-states/"
+    /** Where the library lives. Same folder the repo serves for the render set. */
+    const val LIBRARY_BASE =
+        "https://raw.githubusercontent.com/menazaki60-creator/tvplus-build/main/docs/logos/"
 
-    private val knownSlugs = mapOf(
-        "aljazeera" to "al-jazeera-english-qa.png",
-        "abcnewslive" to "abc-news-live-us.png",
-        "dw" to "dw-english-de.png",
-        "france24" to "france-24-en-fr.png",
-        "redbull" to "red-bull-tv-eu.png",
-        "beinsportsxtra" to "bein-sports-xtra-us.png",
-        "pbskids" to "pbs-kids-us.png",
-        "tastemade" to "tastemade-us.png",
-        "arirang" to "arirang-tv-kr.png",
-        "classicmovies" to "classic-movies-us.png",
+    /** The index itself; kept in step with docs/logos/index.json. */
+    const val LIBRARY_INDEX_URL = LIBRARY_BASE + "index.json"
+
+    /**
+     * key -> file, mirroring docs/logos/index.json so the ten bundled channels
+     * resolve without waiting for a network round trip. Unknown channels fall
+     * through to their playlist tvg-logo.
+     */
+    private val libraryFiles = mapOf(
+        "aljazeera" to "aljazeera.png",
+        "abcnewslive" to "abcnewslive.png",
+        "dw" to "dw.png",
+        "france24" to "france24.png",
+        "redbull" to "redbull.png",
+        "beinsportsxtra" to "beinsportsxtra.png",
+        "pbskids" to "pbskids.png",
+        "tastemade" to "tastemade.png",
+        "arirang" to "arirang.png",
+        "classicmovies" to "classicmovies.png",
     )
 
     fun resolveUrl(channel: Channel, useRuntimeLogoLibrary: Boolean): String? {
+        if (useRuntimeLogoLibrary) {
+            val key = NameCleaner.epgMatchKey(channel.rawName)
+            libraryFiles.entries
+                .firstOrNull { key.contains(it.key) }
+                ?.let { return LIBRARY_BASE + it.value }
+        }
         if (channel.logoUrl.startsWith("http://") || channel.logoUrl.startsWith("https://")) {
             return channel.logoUrl
-        }
-        if (!useRuntimeLogoLibrary) return null
-
-        val key = NameCleaner.epgMatchKey(channel.rawName)
-        knownSlugs.entries.firstOrNull { key.contains(it.key) }?.let { match ->
-            return when {
-                match.value.endsWith("-uk.png") ->
-                    "https://raw.githubusercontent.com/tv-logo/tv-logos/main/countries/united-kingdom/${match.value}"
-                match.value.endsWith("-de.png") ->
-                    "https://raw.githubusercontent.com/tv-logo/tv-logos/main/countries/germany/${match.value}"
-                match.value.endsWith("-fr.png") ->
-                    "https://raw.githubusercontent.com/tv-logo/tv-logos/main/countries/france/${match.value}"
-                match.value.endsWith("-qa.png") ->
-                    "https://raw.githubusercontent.com/tv-logo/tv-logos/main/countries/qatar/${match.value}"
-                match.value.endsWith("-eu.png") ->
-                    "https://raw.githubusercontent.com/tv-logo/tv-logos/main/countries/international/${match.value}"
-                else -> "$TV_LOGO_CDN_BASE${match.value}"
-            }
         }
         return null
     }
