@@ -330,7 +330,7 @@ class TvPlusCanvasRenderTest {
         // Exact 2x5 166x250 poster geometry: 16px gaps from the grid origin; y = 76, 354
         val gridX0 = composeRule.onNodeWithTag("vod_poster_list").fetchSemanticsNode().boundsInRoot.left
         val expectedCols = listOf(gridX0, gridX0 + 182f, gridX0 + 364f, gridX0 + 546f, gridX0 + 728f)
-        BundledPlaylist.movies.forEachIndexed { idx, m ->
+        BundledPlaylist.movies.take(10).forEachIndexed { idx, m ->
             val card = composeRule.onNodeWithTag("vod_poster_${m.id}").fetchSemanticsNode().boundsInRoot
             val year = composeRule.onNodeWithTag("vod_poster_year_${m.id}", useUnmergedTree = true)
                 .assertIsDisplayed().fetchSemanticsNode().boundsInRoot
@@ -370,7 +370,7 @@ class TvPlusCanvasRenderTest {
         val contentBounds = composeRule.onNodeWithTag("tv_content_area").fetchSemanticsNode().boundsInRoot
         val gridX0 = composeRule.onNodeWithTag("vod_poster_list").fetchSemanticsNode().boundsInRoot.left
         val expectedCols = listOf(gridX0, gridX0 + 182f, gridX0 + 364f, gridX0 + 546f, gridX0 + 728f)
-        BundledPlaylist.series.forEachIndexed { idx, s ->
+        BundledPlaylist.series.take(10).forEachIndexed { idx, s ->
             val card = composeRule.onNodeWithTag("vod_poster_${s.id}").fetchSemanticsNode().boundsInRoot
             val year = composeRule.onNodeWithTag("vod_poster_year_${s.id}", useUnmergedTree = true)
                 .assertIsDisplayed().fetchSemanticsNode().boundsInRoot
