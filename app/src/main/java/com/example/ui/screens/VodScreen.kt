@@ -150,8 +150,9 @@ fun VodScreen(
                         .testTag("vod_skeleton_grid"),
                 ) {
                     val pulseAlpha = rememberSkeletonPulseAlpha()
+                    // 16dp gaps whenever the row still holds full-size 166 posters
                     val gapH = when {
-                        maxWidth >= 1076.dp -> VOD_TV_GAP_H
+                        maxWidth >= VOD_POSTER_WIDTH * VOD_GRID_COLS + VOD_TV_GAP_H * (VOD_GRID_COLS - 1) -> VOD_TV_GAP_H
                         maxWidth >= 1060.dp -> ((maxWidth - VOD_POSTER_WIDTH * VOD_GRID_COLS) / (VOD_GRID_COLS - 1)).coerceAtLeast(12.dp)
                         isCompactH -> 10.dp
                         else -> 12.dp
@@ -206,8 +207,9 @@ fun VodScreen(
                         .fillMaxWidth()
                         .testTag("vod_poster_list"),
                 ) {
+                    // 16dp gaps whenever the row still holds full-size 166 posters
                     val gapH = when {
-                        maxWidth >= 1076.dp -> VOD_TV_GAP_H
+                        maxWidth >= VOD_POSTER_WIDTH * VOD_GRID_COLS + VOD_TV_GAP_H * (VOD_GRID_COLS - 1) -> VOD_TV_GAP_H
                         maxWidth >= 1060.dp -> ((maxWidth - VOD_POSTER_WIDTH * VOD_GRID_COLS) / (VOD_GRID_COLS - 1)).coerceAtLeast(12.dp)
                         isCompactH -> 10.dp
                         else -> 12.dp
