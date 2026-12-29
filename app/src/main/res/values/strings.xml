@@ -230,6 +230,7 @@
     <!-- Runtime Status & Player Messages -->
     <string name="msg_now_playing">Now Playing: %1$s</string>
     <string name="msg_stream_error">Stream error: %1$s</string>
+    <string name="action_retry">Try again</string>
     <string name="msg_hop_skipping">Hop %1$d/3 • Skipping dead stream</string>
     <string name="msg_rec_started">Recording marked for %1$s</string>
     <string name="msg_rec_stopped">Recording stopped for %1$s</string>
