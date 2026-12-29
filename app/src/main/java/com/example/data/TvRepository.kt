@@ -28,7 +28,11 @@ import java.util.UUID
 private val Context.tvDataStore: DataStore<Preferences> by preferencesDataStore(name = "tvplus_prefs")
 
 /** One place for the release the in-app updater reads. */
-const val UPDATE_MANIFEST_URL = "https://api.github.com/repos/menazaki60-creator/tvplus-build/releases/latest"
+/**
+ * Every release, not the "latest" one: "latest" is a convenience link that a slower,
+ * older build can overwrite, so it must never decide whether an update exists.
+ */
+const val UPDATE_MANIFEST_URL = "https://api.github.com/repos/menazaki60-creator/tvplus-build/releases?per_page=30"
 
 class TvRepository(private val context: Context) {
 
@@ -401,33 +405,46 @@ class TvRepository(private val context: Context) {
         val res = PlaylistParsers.fetchText(manifestUrl)
         res.fold(
             onSuccess = { body ->
-                val json = runCatching { JSONObject(body) }.getOrNull()
-                val tag = runCatching {
-                    json?.optString("tag_name", current)?.removePrefix("v") ?: current
-                }.getOrDefault(current)
-                // First APK asset in the release, the file the updater downloads and installs.
-                val assetUrl = runCatching {
-                    val assets = json?.optJSONArray("assets")
-                    (0 until (assets?.length() ?: 0))
-                        .mapNotNull { assets?.optJSONObject(it) }
-                        .firstOrNull { it.optString("name").endsWith(".apk", ignoreCase = true) }
-                        ?.optString("browser_download_url")
-                        .orEmpty()
-                }.getOrDefault("")
-                val hasUpdate = compareSemver(tag, current) > 0
+                // Take the highest v1.0.N release that carries an APK. Anything else, including
+                // the "latest" release, is ignored for version comparison.
+                var bestNum = -1
+                var bestVersion = current
+                var bestApk = ""
+                runCatching {
+                    val arr = JSONArray(body)
+                    for (i in 0 until arr.length()) {
+                        val rel = arr.optJSONObject(i) ?: continue
+                        val num = Regex("^v1\\.0\\.(\\d+)$")
+                            .find(rel.optString("tag_name", ""))
+                            ?.groupValues?.get(1)
+                            ?.toIntOrNull() ?: continue
+                        if (num <= bestNum) continue
+                        val assets = rel.optJSONArray("assets")
+                        val apk = (0 until (assets?.length() ?: 0))
+                            .mapNotNull { assets?.optJSONObject(it) }
+                            .firstOrNull { it.optString("name").endsWith(".apk", ignoreCase = true) }
+                            ?.optString("browser_download_url")
+                            .orEmpty()
+                        if (apk.isEmpty()) continue
+                        bestNum = num
+                        bestVersion = "1.0.$num"
+                        bestApk = apk
+                    }
+                }
+                val hasUpdate = bestNum >= 0 && compareSemver(bestVersion, current) > 0
                 UpdateCheckResult(
                     checking = false,
                     currentVersion = current,
-                    latestVersion = tag,
+                    latestVersion = if (bestNum >= 0) bestVersion else current,
                     hasUpdate = hasUpdate,
                     statusKey = if (hasUpdate) "available" else "current",
                     statusMessage = if (hasUpdate) {
-                        "Update v$tag available"
+                        "Update v$bestVersion available"
                     } else {
                         "TV+ v$current is up to date"
                     },
                     checkedAtMs = System.currentTimeMillis(),
-                    apkUrl = if (hasUpdate) assetUrl else "",
+                    apkUrl = if (hasUpdate) bestApk else "",
                 )
             },
             onFailure = {
