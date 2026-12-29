@@ -7,6 +7,7 @@ pluginManagement {
         includeGroupByRegex("androidx.*")
       }
     }
+    maven("https://maven-central.storage-download.googleapis.com/maven2/")
     mavenCentral()
     gradlePluginPortal()
   }
@@ -18,6 +19,9 @@ dependencyResolutionManagement {
   repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
   repositories {
     google()
+    // Google's mirror of Maven Central: CI runners get HTTP 429 from repo.maven.apache.org,
+    // which is what broke the Robolectric native-runtime download. mavenCentral stays as fallback.
+    maven("https://maven-central.storage-download.googleapis.com/maven2/")
     mavenCentral()
   }
 }
