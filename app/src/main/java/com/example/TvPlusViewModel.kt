@@ -781,10 +781,20 @@ class TvPlusViewModel(application: Application) : AndroidViewModel(application) 
         var offlineDemo = false
         val fetched: Result<List<Channel>> = when (source.type) {
             PlaylistType.BUNDLED -> fetchBundledChannels(source) { offlineDemo = true }
-            PlaylistType.M3U -> PlaylistParsers.fetchText(source.url).map { text ->
-                PlaylistParsers.parseM3u(text, source.id, startChannelNumber = _uiState.value.allChannels.size + 1)
+            // A block page or an empty body parses to zero rows; that is a failure, not a playlist,
+            // and it must not replace the channels he already has.
+            PlaylistType.M3U -> PlaylistParsers.fetchText(source.url).mapCatching { text ->
+                val parsed = PlaylistParsers.parseM3u(
+                    text,
+                    source.id,
+                    startChannelNumber = _uiState.value.allChannels.size + 1,
+                )
+                if (parsed.isEmpty()) error("the playlist came back empty")
+                parsed
             }
-            PlaylistType.XTREAM -> PlaylistParsers.fetchXtreamChannels(source)
+            PlaylistType.XTREAM -> PlaylistParsers.fetchXtreamChannels(source).mapCatching {
+                if (it.isEmpty()) error("the Xtream source returned no channels") else it
+            }
         }
         fetched.fold(
             onSuccess = { list ->
@@ -854,7 +864,10 @@ class TvPlusViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     private suspend fun refreshEpgInternal() = withContext(Dispatchers.IO) {
-        val local = BundledPlaylist.generateLocalEpg()
+        // The hardcoded schedule only describes the ten demo names. Merging it into a real
+        // playlist invents programmes for channels that happen to share a name.
+        val showingDemo = _uiState.value.allChannels.size <= BundledPlaylist.channels.size
+        val local = if (showingDemo) BundledPlaylist.generateLocalEpg() else emptyList()
         val remoteProgs = mutableListOf<Programme>()
         _uiState.value.playlists
             .filter { it.enabled && it.epgUrl.startsWith("http") }
