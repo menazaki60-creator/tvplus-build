@@ -178,87 +178,45 @@ fun TvPlusApp(viewModel: TvPlusViewModel) {
             .fillMaxSize()
             .onPreviewKeyEvent { state.isLoadingContent },
     ) {
-        TvAmbientBackdrop()
+        // Nothing of the app is composed until the intro finishes: the first frame is the
+        // intro itself, so the system starting window hands over immediately instead of
+        // sitting there while the guide builds underneath.
+        if (splashAnimationFinished) {
+            TvAmbientBackdrop()
 
-        if (state.showIntro) {
-            IntroScreen(
-                onGetStarted = viewModel::openPlaylistsFromIntro,
-                modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing),
-            )
-        } else {
-            androidx.compose.foundation.layout.BoxWithConstraints(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .windowInsetsPadding(WindowInsets.safeDrawing),
-            ) {
-                val isTvCanvas = maxWidth >= 1320.dp && maxHeight >= 720.dp
-                val padH = if (isTvCanvas) 36.dp else 10.dp
-                val padV = if (isTvCanvas) 20.dp else 8.dp
-                val railGap = if (isTvCanvas) 16.dp else 10.dp
-                Row(
+            if (state.showIntro) {
+                IntroScreen(
+                    onGetStarted = viewModel::openPlaylistsFromIntro,
+                    modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing),
+                )
+            } else {
+                androidx.compose.foundation.layout.BoxWithConstraints(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(horizontal = padH, vertical = padV),
-                    horizontalArrangement = Arrangement.spacedBy(railGap),
+                        .windowInsetsPadding(WindowInsets.safeDrawing),
                 ) {
-                    if (!state.playback.isFullscreen || state.activeTab != NavTab.LIVE_TV) {
-                        IconRail(
-                            activeTab = state.activeTab,
-                            onSelectTab = viewModel::selectTab,
-                            onOpenSearch = { viewModel.setShowSearch(true) },
-                            onOpenProfile = { viewModel.selectTab(NavTab.SETTINGS) },
-                        )
-                    }
+                    val isTvCanvas = maxWidth >= 1320.dp && maxHeight >= 720.dp
+                    val padH = if (isTvCanvas) 36.dp else 10.dp
+                    val padV = if (isTvCanvas) 20.dp else 8.dp
+                    val railGap = if (isTvCanvas) 16.dp else 10.dp
+                    Row(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(horizontal = padH, vertical = padV),
+                        horizontalArrangement = Arrangement.spacedBy(railGap),
+                    ) {
+                        if (!state.playback.isFullscreen || state.activeTab != NavTab.LIVE_TV) {
+                            IconRail(
+                                activeTab = state.activeTab,
+                                onSelectTab = viewModel::selectTab,
+                                onOpenSearch = { viewModel.setShowSearch(true) },
+                                onOpenProfile = { viewModel.selectTab(NavTab.SETTINGS) },
+                            )
+                        }
 
-                    Box(modifier = Modifier.weight(1f)) {
-                    when (state.activeTab) {
-                        NavTab.GUIDE -> GuideScreen(
-                            channels = visibleChannels,
-                            countChannels = countChannels,
-                            epgByMatchKey = state.epgByMatchKey,
-                            selectedCategory = state.selectedCategory,
-                            focusedChannelId = state.focusedChannelId,
-                            settings = state.settings,
-                            weather = state.weather,
-                            nowMs = state.nowMs,
-                            showOptionsMenu = state.showGuideOptions,
-                            onSelectCategory = viewModel::selectCategory,
-                            onFocusChannel = viewModel::focusChannel,
-                            onWatchChannel = viewModel::playChannel,
-                            onToggleOptionsMenu = viewModel::setShowGuideOptions,
-                            onToggleFavorite = viewModel::toggleFavorite,
-                            onToggleRecord = viewModel::toggleRecordChannel,
-                            onToggleMute = viewModel::toggleMute,
-                            onRestartChannel = { ch ->
-                                viewModel.playChannel(ch)
-                                viewModel.restartPlayback()
-                            },
-                            onOpenMultiView = viewModel::openMultiView,
-                            onOpenSettings = { viewModel.selectTab(NavTab.SETTINGS) },
-                            isMuted = state.playback.isMuted,
-                            recordingChannelIds = state.recordingChannelIds,
-                            isLoading = state.isLoadingContent,
-                            showPlayerBand = false,
-                            showLivePreview = true,
-                        )
-
-                        NavTab.LIVE_TV -> if (!state.isLivePlayerOpen) {
-                            val enabledIds = remember(state.playlists) {
-                                state.playlists.filter { it.enabled }.map { it.id }.toSet()
-                            }
-                            val liveAllChannels = remember(
-                                state.allChannels,
-                                enabledIds,
-                                state.settings.hiddenGroups,
-                                state.settings.hiddenChannelIds,
-                            ) {
-                                state.allChannels.filter { ch ->
-                                    ch.playlistId in enabledIds &&
-                                        ch.group !in state.settings.hiddenGroups &&
-                                        ch.id !in state.settings.hiddenChannelIds
-                                }
-                            }
-                            GuideScreen(
+                        Box(modifier = Modifier.weight(1f)) {
+                        when (state.activeTab) {
+                            NavTab.GUIDE -> GuideScreen(
                                 channels = visibleChannels,
                                 countChannels = countChannels,
                                 epgByMatchKey = state.epgByMatchKey,
@@ -284,185 +242,226 @@ fun TvPlusApp(viewModel: TvPlusViewModel) {
                                 isMuted = state.playback.isMuted,
                                 recordingChannelIds = state.recordingChannelIds,
                                 isLoading = state.isLoadingContent,
-                                showPlayerBand = true,
+                                showPlayerBand = false,
                                 showLivePreview = true,
                             )
-                        } else {
-                            val enabledIds = remember(state.playlists) {
-                                state.playlists.filter { it.enabled }.map { it.id }.toSet()
-                            }
-                            val liveOverlayChannels = remember(
-                                state.allChannels,
-                                enabledIds,
-                                state.settings.hiddenGroups,
-                                state.settings.hiddenChannelIds,
-                            ) {
-                                state.allChannels.filter { ch ->
-                                    ch.playlistId in enabledIds &&
-                                        ch.group !in state.settings.hiddenGroups &&
-                                        ch.id !in state.settings.hiddenChannelIds
+
+                            NavTab.LIVE_TV -> if (!state.isLivePlayerOpen) {
+                                val enabledIds = remember(state.playlists) {
+                                    state.playlists.filter { it.enabled }.map { it.id }.toSet()
                                 }
+                                val liveAllChannels = remember(
+                                    state.allChannels,
+                                    enabledIds,
+                                    state.settings.hiddenGroups,
+                                    state.settings.hiddenChannelIds,
+                                ) {
+                                    state.allChannels.filter { ch ->
+                                        ch.playlistId in enabledIds &&
+                                            ch.group !in state.settings.hiddenGroups &&
+                                            ch.id !in state.settings.hiddenChannelIds
+                                    }
+                                }
+                                GuideScreen(
+                                    channels = visibleChannels,
+                                    countChannels = countChannels,
+                                    epgByMatchKey = state.epgByMatchKey,
+                                    selectedCategory = state.selectedCategory,
+                                    focusedChannelId = state.focusedChannelId,
+                                    settings = state.settings,
+                                    weather = state.weather,
+                                    nowMs = state.nowMs,
+                                    showOptionsMenu = state.showGuideOptions,
+                                    onSelectCategory = viewModel::selectCategory,
+                                    onFocusChannel = viewModel::focusChannel,
+                                    onWatchChannel = viewModel::playChannel,
+                                    onToggleOptionsMenu = viewModel::setShowGuideOptions,
+                                    onToggleFavorite = viewModel::toggleFavorite,
+                                    onToggleRecord = viewModel::toggleRecordChannel,
+                                    onToggleMute = viewModel::toggleMute,
+                                    onRestartChannel = { ch ->
+                                        viewModel.playChannel(ch)
+                                        viewModel.restartPlayback()
+                                    },
+                                    onOpenMultiView = viewModel::openMultiView,
+                                    onOpenSettings = { viewModel.selectTab(NavTab.SETTINGS) },
+                                    isMuted = state.playback.isMuted,
+                                    recordingChannelIds = state.recordingChannelIds,
+                                    isLoading = state.isLoadingContent,
+                                    showPlayerBand = true,
+                                    showLivePreview = true,
+                                )
+                            } else {
+                                val enabledIds = remember(state.playlists) {
+                                    state.playlists.filter { it.enabled }.map { it.id }.toSet()
+                                }
+                                val liveOverlayChannels = remember(
+                                    state.allChannels,
+                                    enabledIds,
+                                    state.settings.hiddenGroups,
+                                    state.settings.hiddenChannelIds,
+                                ) {
+                                    state.allChannels.filter { ch ->
+                                        ch.playlistId in enabledIds &&
+                                            ch.group !in state.settings.hiddenGroups &&
+                                            ch.id !in state.settings.hiddenChannelIds
+                                    }
+                                }
+                                LiveTvScreen(
+                                    exoPlayer = viewModel.playerController.exoPlayerOrNull,
+                                    channels = liveOverlayChannels.ifEmpty { visibleChannels.ifEmpty { state.allChannels } },
+                                    currentChannel = currentChannel,
+                                    currentProgramme = currentProgramme,
+                                    playback = state.playback,
+                                    settings = state.settings,
+                                    nowMs = state.nowMs,
+                                    onSelectChannel = viewModel::playChannel,
+                                    onPreviousChannel = { viewModel.stepChannel(-1) },
+                                    onNextChannel = { viewModel.stepChannel(1) },
+                                    onTogglePlayPause = viewModel::togglePlayPause,
+                                    onSeekFraction = viewModel::seekFraction,
+                                    onVolumeChange = viewModel::setVolume,
+                                    onToggleMute = viewModel::toggleMute,
+                                    onToggleMultiView = viewModel::toggleMultiView,
+                                    onFocusMultiViewSlot = viewModel::focusMultiViewSlot,
+                                    onToggleFullscreen = viewModel::toggleFullscreen,
+                                    onSelectAudioTrack = viewModel::selectAudioTrack,
+                                    onSelectSubtitleTrack = viewModel::selectSubtitleTrack,
+                                    onToggleFavorite = viewModel::toggleFavorite,
+                                    onHideChannel = viewModel::hideChannel,
+                                    onMoveChannelToGroup = viewModel::moveChannelToGroup,
+                                    onToggleRecord = viewModel::toggleRecordChannel,
+                                    onRestartPlayback = viewModel::restartPlayback,
+                                    onOpenSettings = { viewModel.selectTab(NavTab.SETTINGS) },
+                                    onBackToChannels = viewModel::closeLivePlayer,
+                                    recordingChannelIds = state.recordingChannelIds,
+                                )
                             }
-                            LiveTvScreen(
-                                exoPlayer = viewModel.playerController.exoPlayerOrNull,
-                                channels = liveOverlayChannels.ifEmpty { visibleChannels.ifEmpty { state.allChannels } },
-                                currentChannel = currentChannel,
-                                currentProgramme = currentProgramme,
-                                playback = state.playback,
-                                settings = state.settings,
-                                nowMs = state.nowMs,
-                                onSelectChannel = viewModel::playChannel,
-                                onPreviousChannel = { viewModel.stepChannel(-1) },
-                                onNextChannel = { viewModel.stepChannel(1) },
-                                onTogglePlayPause = viewModel::togglePlayPause,
-                                onSeekFraction = viewModel::seekFraction,
-                                onVolumeChange = viewModel::setVolume,
-                                onToggleMute = viewModel::toggleMute,
-                                onToggleMultiView = viewModel::toggleMultiView,
-                                onFocusMultiViewSlot = viewModel::focusMultiViewSlot,
-                                onToggleFullscreen = viewModel::toggleFullscreen,
-                                onSelectAudioTrack = viewModel::selectAudioTrack,
-                                onSelectSubtitleTrack = viewModel::selectSubtitleTrack,
-                                onToggleFavorite = viewModel::toggleFavorite,
-                                onHideChannel = viewModel::hideChannel,
-                                onMoveChannelToGroup = viewModel::moveChannelToGroup,
-                                onToggleRecord = viewModel::toggleRecordChannel,
-                                onRestartPlayback = viewModel::restartPlayback,
-                                onOpenSettings = { viewModel.selectTab(NavTab.SETTINGS) },
-                                onBackToChannels = viewModel::closeLivePlayer,
-                                recordingChannelIds = state.recordingChannelIds,
-                            )
-                        }
 
-                        NavTab.MOVIES -> VodScreen(
-                            pageTitle = tr(R.string.nav_movies),
-                            items = state.movies,
-                            selectedCategory = state.selectedMovieCategory,
-                            focusedItemId = state.focusedMovieId,
-                            onSelectCategory = viewModel::selectMovieCategory,
-                            onFocusItem = viewModel::focusMovie,
-                            onWatchItem = viewModel::watchVod,
-                            isLoading = state.isLoadingContent,
-                        )
-
-                        NavTab.SERIES -> VodScreen(
-                            pageTitle = tr(R.string.nav_series),
-                            items = state.series,
-                            selectedCategory = state.selectedSeriesCategory,
-                            focusedItemId = state.focusedSeriesId,
-                            onSelectCategory = viewModel::selectSeriesCategory,
-                            onFocusItem = viewModel::focusSeries,
-                            onWatchItem = viewModel::watchVod,
-                            isLoading = state.isLoadingContent,
-                        )
-
-                        NavTab.SETTINGS -> if (state.showThemeSettings) {
-                            ThemeSettingsScreen(
-                                theme = state.settings.theme,
-                                onUpdateTheme = viewModel::updateTheme,
-                                onBack = { viewModel.setShowThemeSettings(false) },
-                            )
-                        } else {
-                            SettingsScreen(
-                                settings = state.settings,
-                                playlists = state.playlists,
-                                allChannels = state.allChannels,
-                                crashReports = state.crashReports,
-                                updateStatus = state.updateStatus,
-                                syncStatus = state.syncStatus,
-                                syncStatusMessage = state.syncStatusMessage,
-                                onToggleRuntimeLogos = { v -> viewModel.updateSetting { it.copy(useRuntimeLogoLibrary = v) } },
-                                onToggleCleanNames = { v -> viewModel.updateSetting { it.copy(cleanChannelNames = v) } },
-                                onToggleEpg = { v -> viewModel.updateSetting { it.copy(epgEnabled = v) } },
-                                onToggleCrashReporting = { v -> viewModel.updateSetting { it.copy(crashReportingEnabled = v) } },
-                                onToggleAutoplay = { v -> viewModel.updateSetting { it.copy(autoplayNext = v) } },
-                                onAddM3uPlaylist = viewModel::addM3uPlaylist,
-                                onAddXtreamPlaylist = viewModel::addXtreamPlaylist,
-                                onTogglePlaylistEnabled = viewModel::togglePlaylistEnabled,
-                                onDeletePlaylist = viewModel::deletePlaylist,
-                                onRefreshPlaylists = viewModel::refreshAllPlaylists,
-                                onUnhideGroup = viewModel::unhideGroup,
-                                onUnhideChannel = viewModel::unhideChannel,
-                                onCheckForUpdates = viewModel::checkForUpdates,
-                                logoRefresh = state.logoRefresh,
-                                onRefreshLogos = viewModel::refreshLogos,
-                            onInstallUpdate = viewModel::downloadAndInstallUpdate,
-                                onClearCrashReports = viewModel::clearCrashReports,
-                                onOpenIntro = { viewModel.setShowIntro(true) },
-                                onOpenThemeSettings = { viewModel.setShowThemeSettings(true) },
-                                onSelectLanguage = viewModel::setLanguage,
-                                openPlaylistsOnEnter = state.openPlaylistsOnEnter,
-                                onConsumedOpenPlaylists = viewModel::consumeOpenPlaylists,
+                            NavTab.MOVIES -> VodScreen(
+                                pageTitle = tr(R.string.nav_movies),
+                                items = state.movies,
+                                selectedCategory = state.selectedMovieCategory,
+                                focusedItemId = state.focusedMovieId,
+                                onSelectCategory = viewModel::selectMovieCategory,
+                                onFocusItem = viewModel::focusMovie,
+                                onWatchItem = viewModel::watchVod,
                                 isLoading = state.isLoadingContent,
                             )
+
+                            NavTab.SERIES -> VodScreen(
+                                pageTitle = tr(R.string.nav_series),
+                                items = state.series,
+                                selectedCategory = state.selectedSeriesCategory,
+                                focusedItemId = state.focusedSeriesId,
+                                onSelectCategory = viewModel::selectSeriesCategory,
+                                onFocusItem = viewModel::focusSeries,
+                                onWatchItem = viewModel::watchVod,
+                                isLoading = state.isLoadingContent,
+                            )
+
+                            NavTab.SETTINGS -> if (state.showThemeSettings) {
+                                ThemeSettingsScreen(
+                                    theme = state.settings.theme,
+                                    onUpdateTheme = viewModel::updateTheme,
+                                    onBack = { viewModel.setShowThemeSettings(false) },
+                                )
+                            } else {
+                                SettingsScreen(
+                                    settings = state.settings,
+                                    playlists = state.playlists,
+                                    allChannels = state.allChannels,
+                                    crashReports = state.crashReports,
+                                    updateStatus = state.updateStatus,
+                                    syncStatus = state.syncStatus,
+                                    syncStatusMessage = state.syncStatusMessage,
+                                    onToggleRuntimeLogos = { v -> viewModel.updateSetting { it.copy(useRuntimeLogoLibrary = v) } },
+                                    onToggleCleanNames = { v -> viewModel.updateSetting { it.copy(cleanChannelNames = v) } },
+                                    onToggleEpg = { v -> viewModel.updateSetting { it.copy(epgEnabled = v) } },
+                                    onToggleCrashReporting = { v -> viewModel.updateSetting { it.copy(crashReportingEnabled = v) } },
+                                    onToggleAutoplay = { v -> viewModel.updateSetting { it.copy(autoplayNext = v) } },
+                                    onAddM3uPlaylist = viewModel::addM3uPlaylist,
+                                    onAddXtreamPlaylist = viewModel::addXtreamPlaylist,
+                                    onTogglePlaylistEnabled = viewModel::togglePlaylistEnabled,
+                                    onDeletePlaylist = viewModel::deletePlaylist,
+                                    onRefreshPlaylists = viewModel::refreshAllPlaylists,
+                                    onUnhideGroup = viewModel::unhideGroup,
+                                    onUnhideChannel = viewModel::unhideChannel,
+                                    onCheckForUpdates = viewModel::checkForUpdates,
+                                    logoRefresh = state.logoRefresh,
+                                    onRefreshLogos = viewModel::refreshLogos,
+                                onInstallUpdate = viewModel::downloadAndInstallUpdate,
+                                    onClearCrashReports = viewModel::clearCrashReports,
+                                    onOpenIntro = { viewModel.setShowIntro(true) },
+                                    onOpenThemeSettings = { viewModel.setShowThemeSettings(true) },
+                                    onSelectLanguage = viewModel::setLanguage,
+                                    openPlaylistsOnEnter = state.openPlaylistsOnEnter,
+                                    onConsumedOpenPlaylists = viewModel::consumeOpenPlaylists,
+                                    isLoading = state.isLoadingContent,
+                                )
+                            }
                         }
                     }
                 }
             }
         }
-    }
 
-        if (state.showSearch) {
-            SearchOverlay(
-                channels = state.allChannels,
-                vodItems = state.movies + state.series,
-                cleanChannelNames = state.settings.cleanChannelNames,
-                useRuntimeLogoLibrary = state.settings.useRuntimeLogoLibrary,
-                onSelectChannel = viewModel::playChannel,
-                onSelectVod = viewModel::watchVod,
-                onDismiss = { viewModel.setShowSearch(false) },
-            )
-        }
-
-        // Transparent input lock while loading: nothing dims, remote stays locked until load finishes.
-        if (state.isStartupDataReady && state.isLoadingContent) {
-            val lockInteraction = remember { MutableInteractionSource() }
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .testTag("remote_lock_layer")
-                    .focusable()
-                    .clickable(
-                        interactionSource = lockInteraction,
-                        indication = null,
-                        onClick = {},
-                    ),
-            )
-        }
-
-        // Visible timeout / error / refresh status toast when unlocked
-        val toastMsg = state.syncStatus?.let { tr(it.resId, *it.args.toTypedArray()) }
-        if (state.isStartupDataReady && !state.isLoadingContent && !toastMsg.isNullOrBlank() && state.activeTab != NavTab.SETTINGS) {
-            Box(
-                modifier = Modifier
-                    .align(Alignment.BottomStart)
-                    .windowInsetsPadding(WindowInsets.safeDrawing)
-                    .padding(start = 88.dp, bottom = 20.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(TvSurface.copy(alpha = 0.94f))
-                    .border(1.dp, Color(0x66E11D2E), RoundedCornerShape(10.dp))
-                    .padding(horizontal = 14.dp, vertical = 8.dp)
-                    .testTag("load_status_toast"),
-            ) {
-                Text(
-                    text = toastMsg,
-                    style = MaterialTheme.typography.labelMedium.copy(
-                        color = TvTextPrimary,
-                        fontSize = 12.sp,
-                    ),
+            if (state.showSearch) {
+                SearchOverlay(
+                    channels = state.allChannels,
+                    vodItems = state.movies + state.series,
+                    cleanChannelNames = state.settings.cleanChannelNames,
+                    useRuntimeLogoLibrary = state.settings.useRuntimeLogoLibrary,
+                    onSelectChannel = viewModel::playChannel,
+                    onSelectVod = viewModel::watchVod,
+                    onDismiss = { viewModel.setShowSearch(false) },
                 )
+            }
+
+            // Transparent input lock while loading: nothing dims, remote stays locked until load finishes.
+            if (state.isStartupDataReady && state.isLoadingContent) {
+                val lockInteraction = remember { MutableInteractionSource() }
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .testTag("remote_lock_layer")
+                        .focusable()
+                        .clickable(
+                            interactionSource = lockInteraction,
+                            indication = null,
+                            onClick = {},
+                        ),
+                )
+            }
+
+            // Visible timeout / error / refresh status toast when unlocked
+            val toastMsg = state.syncStatus?.let { tr(it.resId, *it.args.toTypedArray()) }
+            if (state.isStartupDataReady && !state.isLoadingContent && !toastMsg.isNullOrBlank() && state.activeTab != NavTab.SETTINGS) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomStart)
+                        .windowInsetsPadding(WindowInsets.safeDrawing)
+                        .padding(start = 88.dp, bottom = 20.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(TvSurface.copy(alpha = 0.94f))
+                        .border(1.dp, Color(0x66E11D2E), RoundedCornerShape(10.dp))
+                        .padding(horizontal = 14.dp, vertical = 8.dp)
+                        .testTag("load_status_toast"),
+                ) {
+                    Text(
+                        text = toastMsg,
+                        style = MaterialTheme.typography.labelMedium.copy(
+                            color = TvTextPrimary,
+                            fontSize = 12.sp,
+                        ),
+                    )
+                }
             }
         }
 
-        // Opening splash ALWAYS plays its full 4 seconds while playlists, channels & guide load behind it.
-        // Never cut short when data finishes early; no skip and no prompt.
-        // After the 4s the app is revealed even if data is still loading: no full-screen loader,
-        // each list shows its own small rotating plus while it fills.
-        AnimatedVisibility(
-            visible = !splashAnimationFinished,
-            enter = fadeIn(tween(100)),
-            exit = fadeOut(tween(300)),
-        ) {
+        // The intro is the opening screen and plays in full: four seconds, no skip key,
+        // and the app is revealed behind it whether or not the lists have finished loading.
+        if (!splashAnimationFinished) {
             TvPlusSplashScreen(onAnimationComplete = { splashAnimationFinished = true })
         }
     }
