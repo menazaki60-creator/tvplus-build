@@ -183,6 +183,57 @@ jobs:
             tail -12 guidepage.txt || true
             adb shell uiautomator dump /sdcard/guide.xml || true
             adb pull /sdcard/guide.xml guide.xml || true
+            # Foreground gate: every screenshot below must be the app, not the launcher.
+            adb shell dumpsys window | grep -E "mCurrentFocus|mFocusedApp" > focus.txt || true
+            cat focus.txt
+            echo "=== zap: open a channel, then hammer channel changes ==="
+            adb shell input keyevent 23; sleep 5
+            adb shell screencap -p /sdcard/playing.png
+            adb pull /sdcard/playing.png playing.png || true
+            for i in $(seq 20); do adb shell input keyevent 20; sleep 0.4; done
+            for i in $(seq 20); do adb shell input keyevent 19; sleep 0.4; done
+            adb shell input keyevent 21; sleep 2
+            adb shell input keyevent 21; sleep 2
+            adb shell input keyevent 22; sleep 2
+            adb shell input keyevent 22; sleep 2
+            for i in $(seq 30); do adb shell input keyevent 20; done
+            sleep 4
+            adb shell screencap -p /sdcard/zap_after.png
+            adb pull /sdcard/zap_after.png zap_after.png || true
+            adb shell pidof com.tvplus.player > alive.txt || echo "NOT RUNNING" >> alive.txt
+            cat alive.txt
+            adb logcat -d -b crash > crash.txt || true
+            adb shell run-as com.tvplus.player cat files/crashes.json > crashfile.json 2>/dev/null || true
+            adb logcat -d > logcat.txt || true
+            echo "=== crash buffer ==="
+            cat crash.txt || true
+            echo "=== app crash file ==="
+            cat crashfile.json || true
+            adb shell dumpsys window | grep -E "mCurrentFocus|mFocusedApp" >> focus.txt || true
+            cat focus.txt
+            echo "=== settings focus: rail to Settings, fourth row, activate ==="
+            adb shell input keyevent 4; sleep 2
+            adb shell input keyevent 21; sleep 1
+            adb shell input keyevent 21; sleep 1
+            adb shell input keyevent 20; sleep 0.6
+            adb shell input keyevent 20; sleep 0.6
+            adb shell input keyevent 20; sleep 0.6
+            adb shell input keyevent 20; sleep 0.6
+            adb shell input keyevent 20; sleep 0.6
+            adb shell input keyevent 23; sleep 4
+            adb shell dumpsys window | grep -E "mCurrentFocus|mFocusedApp" >> focus.txt || true
+            adb shell screencap -p /sdcard/settings_a.png
+            adb pull /sdcard/settings_a.png settings_a.png || true
+            adb shell input keyevent 20; sleep 0.6
+            adb shell input keyevent 20; sleep 0.6
+            adb shell input keyevent 20; sleep 1.2
+            adb shell screencap -p /sdcard/settings_b.png
+            adb pull /sdcard/settings_b.png settings_b.png || true
+            adb shell input keyevent 23; sleep 3
+            adb shell screencap -p /sdcard/settings_c.png
+            adb pull /sdcard/settings_c.png settings_c.png || true
+            adb shell dumpsys window | grep -E "mCurrentFocus|mFocusedApp" >> focus.txt || true
+            cat focus.txt
             adb shell screencap -p /sdcard/shot2.png
             adb pull /sdcard/shot2.png shot2.png
             echo "=== frame stats after scrolling ==="
@@ -250,14 +301,16 @@ jobs:
         if: always()
         run: |
           mkdir -p docs/record
-          for f in guide_r1.png guide_r50.png guide_r500.png shot1.png shot2.png tvperf.txt firstframe.txt guidepage.txt; do
+          for f in guide_r1.png guide_r50.png guide_r500.png shot1.png shot2.png tvperf.txt firstframe.txt guidepage.txt focus.txt crash.txt crashfile.json alive.txt playing.png zap_after.png settings_a.png settings_b.png settings_c.png; do
             [ -f "$f" ] && cp "$f" "docs/record/$f" || true
           done
           git config user.name "tvplus-ci"
           git config user.email "tvplus-ci@users.noreply.github.com"
           git add docs/record
           git commit -m "record: emulator stills from run ${{ github.run_number }} [skip ci]" || echo "nothing to commit"
-          git push || echo "push skipped"
+          # Its own branch: a push to main loses the race with normal commits.
+          git checkout -B evidence
+          git push -f origin evidence || echo "push skipped"
 
       - name: Publish the recording to a release
         if: always()
