@@ -8,6 +8,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.keyframes
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeOut
@@ -1402,10 +1403,18 @@ private fun TrackPickerDialog(
 @Composable
 private fun BufferingPlus(modifier: Modifier = Modifier) {
     val transition = rememberInfiniteTransition(label = "buffering_plus")
+    // His plus: 720 degrees over the first two thirds of a three second loop, then it holds.
     val angle by transition.animateFloat(
         initialValue = 0f,
-        targetValue = 360f,
-        animationSpec = infiniteRepeatable(tween(durationMillis = 900, easing = LinearEasing)),
+        targetValue = 720f,
+        animationSpec = infiniteRepeatable(
+            animation = keyframes {
+                durationMillis = 3000
+                0f at 0 using LinearEasing
+                720f at 2000 using LinearEasing
+                720f at 3000
+            },
+        ),
         label = "buffering_plus_angle",
     )
     Box(
