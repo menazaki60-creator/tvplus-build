@@ -82,7 +82,39 @@ jobs:
             exit 0
           fi
           gh release view latest >/dev/null 2>&1 || gh release create latest --title "TV+ latest debug build" --notes "Automated debug build from main."
-          gh release upload latest out/*.apk --clobber
+
+          # The friendly link is the URL he has saved, so it must never go dark. Upload the new
+          # APK under a versioned name first (the old app-debug.apk stays downloadable), then swap
+          # the name across. A failed upload therefore leaves the previous build in place.
+          gh release upload latest "out/app-debug.apk#app-debug-${GITHUB_RUN_NUMBER}.apk" --clobber
+          new_id=$(gh api "repos/${GITHUB_REPOSITORY}/releases/tags/latest" \
+            --jq ".assets[] | select(.name==\"app-debug-${GITHUB_RUN_NUMBER}.apk\") | .id" | head -n1)
+          if [ -z "$new_id" ]; then
+            echo "New APK asset missing after upload; leaving the old asset untouched."
+            exit 1
+          fi
+          old_id=$(gh api "repos/${GITHUB_REPOSITORY}/releases/tags/latest" \
+            --jq '.assets[] | select(.name=="app-debug.apk") | .id' | head -n1)
+          if [ -n "$old_id" ]; then
+            gh api -X DELETE "repos/${GITHUB_REPOSITORY}/releases/assets/${old_id}" >/dev/null
+          fi
+          gh api -X PATCH "repos/${GITHUB_REPOSITORY}/releases/assets/${new_id}" -f name=app-debug.apk >/dev/null
+
+          # Any older versioned copies on this release are dead weight.
+          gh api "repos/${GITHUB_REPOSITORY}/releases/tags/latest" \
+            --jq '.assets[] | select(.name|test("^app-debug-[0-9]+\\.apk$")) | .id' |
+          while read -r stale; do
+            [ -n "$stale" ] && gh api -X DELETE "repos/${GITHUB_REPOSITORY}/releases/assets/${stale}" >/dev/null || true
+          done
+
+          # Prove the friendly link works before calling this run green.
+          code=$(curl -s -o /dev/null -w '%{http_code}' -L --retry 5 --retry-delay 3 \
+            "https://github.com/${GITHUB_REPOSITORY}/releases/download/latest/app-debug.apk")
+          echo "friendly link status: $code"
+          if [ "$code" != "200" ]; then
+            echo "The friendly link is not serving the APK."
+            exit 1
+          fi
 
   renders:
     runs-on: ubuntu-latest
@@ -134,5 +166,6 @@ jobs:
             echo "No render changes"
           else
             git commit -m "chore: update 1344x756 TV canvas renders"
-            git push
+            git pull --rebase --autostash origin main || true
+            git push || echo "renders push skipped: main moved during the run"
           fi
