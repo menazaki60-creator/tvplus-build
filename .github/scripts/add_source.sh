@@ -6,7 +6,9 @@
 set -u
 URL="${PLAYLIST_URL:-}"
 shot() { adb shell screencap -p "/sdcard/$1.png" >/dev/null 2>&1; adb pull "/sdcard/$1.png" "$1.png" >/dev/null 2>&1; }
-tap() { adb shell input tap "$1" "$2"; sleep 0.8; adb shell input keyevent 23; sleep "${3:-1.5}"; }
+# A tap on this TV UI only moves focus the first time; the second tap on the same row
+# activates it. Tapping twice is what a person does with a mouse and it is what works here.
+tap() { adb shell input tap "$1" "$2"; sleep 0.7; adb shell input tap "$1" "$2"; sleep "${3:-1.8}"; }
 key() { adb shell input keyevent "$1"; sleep "${2:-0.6}"; }
 
 if [ -z "$URL" ]; then
