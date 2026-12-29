@@ -70,9 +70,9 @@ fun IconRail(
     onSelectTab: (NavTab) -> Unit,
     onOpenSearch: () -> Unit,
     modifier: Modifier = Modifier,
-    // Settings.dc.html draws the rail 180 wide inside a 1344 artboard, so the caller passes the
-    // same fraction of whatever canvas it has.
-    railWidth: Dp = 180.dp,
+    // Wide enough for the longest label at the real font size. The design's 180px is measured on
+    // a 1344 artboard and does not survive being applied to a 1920 canvas: the labels clipped.
+    railWidth: Dp = 339.dp,
 ) {
     BoxWithConstraints(
         modifier = modifier
@@ -94,10 +94,8 @@ fun IconRail(
             else -> 16.dp
         }
         val topBtnSize: Dp = if (isCompact) 34.dp else 40.dp
-        // The design's rail rows are 52 tall with a 12 gap on a 180 rail: keep that ratio.
-        val designScale = maxWidth.value / 180f
-        val itemHeight: Dp = (52f * designScale).dp
-        val itemGap: Dp = (12f * designScale).dp
+        val itemHeight: Dp = if (isUltraCompact) 40.dp else 43.dp
+        val itemGap: Dp = if (isUltraCompact) 6.dp else 20.dp // 43 + 20 = 63dp pitch
         val dividerGap: Dp = if (isCompact) 5.dp else 12.dp
 
         Column(
