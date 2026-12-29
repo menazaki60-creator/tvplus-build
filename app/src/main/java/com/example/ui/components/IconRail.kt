@@ -74,7 +74,7 @@ fun IconRail(
 ) {
     BoxWithConstraints(
         modifier = modifier
-            .width(180.dp)
+            .width(339.dp)
             .fillMaxHeight()
             .testTag("icon_rail_container")
             .tvPanelCanvas(
@@ -92,8 +92,8 @@ fun IconRail(
             else -> 16.dp
         }
         val topBtnSize: Dp = if (isCompact) 34.dp else 40.dp
-        val itemHeight: Dp = if (isUltraCompact) 44.dp else 52.dp
-        val itemGap: Dp = if (isUltraCompact) 8.dp else 12.dp // 52 + 12 = 64dp exact pitch
+        val itemHeight: Dp = if (isUltraCompact) 40.dp else 43.dp
+        val itemGap: Dp = if (isUltraCompact) 6.dp else 20.dp // 43 + 20 = 63dp exact pitch (TiviMate measurement)
         val dividerGap: Dp = if (isCompact) 5.dp else 12.dp
 
         Column(
