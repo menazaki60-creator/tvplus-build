@@ -279,21 +279,21 @@ private fun RailNavItem(
                 borderColor = borderColor,
                 borderWidth = if (focused) 1.5.dp else 1.dp,
             )
-            .padding(horizontal = 12.dp),
+            .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Icon(
             imageVector = icon,
             contentDescription = null,
             tint = if (active) Color.White else accentColor,
-            modifier = Modifier.size(20.dp),
+            modifier = Modifier.size(30.dp),
         )
         Text(
             text = navLabel,
             style = MaterialTheme.typography.titleSmall.copy(
-                fontSize = 14.sp,
-                lineHeight = 16.sp,
+                fontSize = 20.sp,
+                lineHeight = 24.sp,
                 fontWeight = if (active || focused) FontWeight.SemiBold else FontWeight.Medium,
                 color = if (active) Color.White else if (focused) TvTextPrimary else TvTextSecondary,
                 platformStyle = PlatformTextStyle(includeFontPadding = false),
