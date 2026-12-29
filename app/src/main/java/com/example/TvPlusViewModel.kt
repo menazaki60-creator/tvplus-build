@@ -958,9 +958,15 @@ class TvPlusViewModel(application: Application) : AndroidViewModel(application) 
             _uiState.update {
                 it.copy(updateStatus = it.updateStatus.copy(statusKey = "downloading", statusMessage = "Downloading 0%"))
             }
-            repo.downloadUpdateApk(status.apkUrl, status.latestVersion) { pct ->
+            repo.downloadUpdateApk(status.apkUrl, status.latestVersion) { pct, bytesRead, total ->
+                val label = if (pct >= 0) {
+                    "Downloading $pct%"
+                } else {
+                    // The server sent no length; show what has arrived instead of a stuck 0%.
+                    "Downloading ${bytesRead / (1024 * 1024)} MB"
+                }
                 _uiState.update {
-                    it.copy(updateStatus = it.updateStatus.copy(statusMessage = "Downloading $pct%"))
+                    it.copy(updateStatus = it.updateStatus.copy(statusMessage = label))
                 }
             }.fold(
                 onSuccess = { file ->
