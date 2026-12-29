@@ -1,0 +1,12 @@
+{
+  "v": 1,
+  "note": "Hand-curated logos. Keys are normalised channel names; these win over the generated index and are never rewritten by it.",
+  "logos": {
+    "lbc": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cf/LBCI.webp/330px-LBCI.webp.png",
+    "aljadeed": "https://thumb.wikimedia.org/wikipedia/en/thumb/1/17/Al_Jadeed.PNG/330px-Al_Jadeed.PNG",
+    "mtvlebanon": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7a/MTV_%28Lebanon%29_Logo.svg/330px-MTV_%28Lebanon%29_Logo.svg.png",
+    "future": "https://thumb.wikimedia.org/wikipedia/en/thumb/b/bc/Future_tv_logo_2012.jpg/330px-Future_tv_logo_2012.jpg",
+    "teleliban": "https://upload.wikimedia.org/wikipedia/ar/e/e2/Tele_liban222.jpg",
+    "mtv": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7a/MTV_%28Lebanon%29_Logo.svg/330px-MTV_%28Lebanon%29_Logo.svg.png"
+  }
+}
