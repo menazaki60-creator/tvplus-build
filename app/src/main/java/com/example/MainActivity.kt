@@ -150,10 +150,10 @@ fun TvPlusApp(viewModel: TvPlusViewModel) {
         viewModel.activeProgrammeFor(currentChannel)
     }
 
-    // Auto-clear transient status/error toast after 4s once unlocked
+    // Auto-clear transient status/error toast after a couple of seconds once unlocked
     LaunchedEffect(state.syncStatus, state.isLoadingContent) {
         if (!state.isLoadingContent && state.syncStatus != null) {
-            delay(4_000L)
+            delay(2_500L)
             viewModel.dismissSyncStatus()
         }
     }
@@ -439,9 +439,11 @@ fun TvPlusApp(viewModel: TvPlusViewModel) {
             if (state.isStartupDataReady && !state.isLoadingContent && !toastMsg.isNullOrBlank() && state.activeTab != NavTab.SETTINGS) {
                 Box(
                     modifier = Modifier
-                        .align(Alignment.BottomStart)
+                        // Top centre: the bottom-left corner is the Settings row, and a toast
+                        // parked on top of it hid the way into Settings.
+                        .align(Alignment.TopCenter)
                         .windowInsetsPadding(WindowInsets.safeDrawing)
-                        .padding(start = 88.dp, bottom = 20.dp)
+                        .padding(top = 64.dp)
                         .clip(RoundedCornerShape(10.dp))
                         .background(TvSurface.copy(alpha = 0.94f))
                         .border(1.dp, Color(0x66E11D2E), RoundedCornerShape(10.dp))
