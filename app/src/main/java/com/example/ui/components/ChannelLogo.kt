@@ -84,14 +84,27 @@ fun ChannelLogoBadge(
     modifier: Modifier = Modifier,
     width: Dp = 44.dp,
     height: Dp = 26.dp,
+    allowWikiLookup: Boolean = false,
 ) {
     val context = LocalContext.current
     val density = LocalDensity.current
     val imageLoader = remember(context) { LogoImageLoader.get(context) }
     // One fetch for the whole app; the library caches itself on disk for a week.
     LaunchedEffect(Unit) { LogoLibrary.ensureLoaded(context) }
-    val logoUrl = remember(channel.logoUrl, channel.rawName, useRuntimeLogoLibrary, LogoLibrary.version) {
-        LogoResolver.resolveUrl(channel, useRuntimeLogoLibrary)
+    val logoUrl = remember(
+        channel.logoUrl,
+        channel.rawName,
+        useRuntimeLogoLibrary,
+        LogoLibrary.version,
+        LogoLibrary.wikiRevision,
+    ) {
+        LogoResolver.resolveUrl(channel, useRuntimeLogoLibrary) ?: LogoLibrary.peekWiki(channel.rawName)
+    }
+    // A channel no source lists still gets a logo when its Wikipedia article has one.
+    LaunchedEffect(allowWikiLookup, channel.rawName, logoUrl) {
+        if (allowWikiLookup && logoUrl == null) {
+            LogoLibrary.ensureWikiLogo(context, channel.rawName)
+        }
     }
     val monogram = remember(channel.rawName) { LogoResolver.monogram(channel) }
     val tint = remember(channel.group) {
