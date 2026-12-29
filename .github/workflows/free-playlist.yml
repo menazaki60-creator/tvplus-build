@@ -1,0 +1,57 @@
+name: Refresh the free playlist copy
+
+# The app no longer starts at GitHub Pages: it asks a CDN copy of this file first. This keeps
+# that copy fresh without ever letting a bad fetch replace a good file.
+on:
+  schedule:
+    - cron: '17 3 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: free-playlist
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Fetch the free playlist
+        run: |
+          set -euo pipefail
+          mkdir -p docs
+          curl -fsSL --retry 3 --retry-delay 5 -A 'TVPlus/1.0 (Android TV)' \
+            -o /tmp/free.m3u https://iptv-org.github.io/iptv/index.m3u
+          newsize=$(stat -c%s /tmp/free.m3u)
+          newlines=$(grep -c '^#EXTINF' /tmp/free.m3u || true)
+          echo "fetched bytes=$newsize extinf=$newlines"
+          if [ "$newlines" -lt 5000 ]; then
+            echo "refusing: fewer than 5000 channels"
+            exit 1
+          fi
+          if [ -f docs/free.m3u ]; then
+            oldsize=$(stat -c%s docs/free.m3u)
+            echo "previous bytes=$oldsize"
+            if [ "$newsize" -lt $((oldsize / 2)) ]; then
+              echo "refusing: smaller than half the previous file"
+              exit 1
+            fi
+          fi
+          cp /tmp/free.m3u docs/free.m3u
+
+      - name: Commit the new copy
+        run: |
+          git config user.name "TV+ playlist bot"
+          git config user.email "tvplus-bot@users.noreply.github.com"
+          git add docs/free.m3u
+          if git diff --cached --quiet; then
+            echo "the playlist has not changed"
+            exit 0
+          fi
+          git commit -m "Refresh the free playlist copy [skip ci]"
+          git push
