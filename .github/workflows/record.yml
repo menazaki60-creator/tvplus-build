@@ -154,35 +154,35 @@ jobs:
             adb shell pkill -INT screenrecord || true
             sleep 4
             adb pull /sdcard/rec.mp4 rec.mp4
-            # Guide paging: back out to the grid, go to the top row, then walk down past row seven
-            # and confirm the window moved instead of focus dead-ending.
+            # Guide paging: back out to the grid, go to the top row, then walk the list down
+            # 50 rows and 500 rows so the screenshots prove focus and the window both moved.
             adb shell input keyevent 4; sleep 1
             adb shell input keyevent 4; sleep 1
             adb logcat -c || true
-            adb shell input keyevent 19; sleep 0.4
-            adb shell input keyevent 19; sleep 0.4
-            adb shell input keyevent 19; sleep 0.4
-            adb shell input keyevent 19; sleep 0.4
-            adb shell input keyevent 19; sleep 0.4
-            adb shell input keyevent 19; sleep 0.4
-            adb shell input keyevent 19; sleep 0.4
+            adb shell input keyevent 19; sleep 0.3
+            adb shell input keyevent 19; sleep 0.3
+            adb shell input keyevent 19; sleep 0.3
+            adb shell input keyevent 19; sleep 0.3
+            adb shell input keyevent 19; sleep 0.3
+            adb shell input keyevent 19; sleep 0.3
+            adb shell input keyevent 19; sleep 0.3
+            adb shell input keyevent 19; sleep 0.3
+            adb shell input keyevent 19; sleep 0.3
+            adb shell input keyevent 19; sleep 0.3
+            adb shell input keyevent 19; sleep 0.3
             adb shell input keyevent 19; sleep 0.8
-            adb shell screencap -p /sdcard/guide_a.png
-            adb pull /sdcard/guide_a.png guide_a.png
-            adb shell input keyevent 20; sleep 0.8
-            adb shell input keyevent 20; sleep 0.8
-            adb shell input keyevent 20; sleep 0.8
-            adb shell input keyevent 20; sleep 0.8
-            adb shell input keyevent 20; sleep 0.8
-            adb shell input keyevent 20; sleep 0.8
-            adb shell input keyevent 20; sleep 0.8
-            adb shell input keyevent 20; sleep 0.8
-            adb shell input keyevent 20; sleep 0.8
-            adb shell input keyevent 20; sleep 0.8
-            adb shell screencap -p /sdcard/guide_b.png
-            adb pull /sdcard/guide_b.png guide_b.png
+            adb shell screencap -p /sdcard/guide_r1.png
+            adb pull /sdcard/guide_r1.png guide_r1.png
+            for i in $(seq 50); do adb shell input keyevent 20; done; sleep 2
+            adb shell screencap -p /sdcard/guide_r50.png
+            adb pull /sdcard/guide_r50.png guide_r50.png
+            for i in $(seq 450); do adb shell input keyevent 20; done; sleep 2
+            adb shell screencap -p /sdcard/guide_r500.png
+            adb pull /sdcard/guide_r500.png guide_r500.png
             adb logcat -d -s TVPERF:I | grep "guide page" > guidepage.txt || true
-            cat guidepage.txt || true
+            tail -12 guidepage.txt || true
+            adb shell uiautomator dump /sdcard/guide.xml || true
+            adb pull /sdcard/guide.xml guide.xml || true
             adb shell screencap -p /sdcard/shot2.png
             adb pull /sdcard/shot2.png shot2.png
             echo "=== frame stats after scrolling ==="
@@ -236,9 +236,11 @@ jobs:
             i12.png
             shot1.png
             shot2.png
-            guide_a.png
-            guide_b.png
+            guide_r1.png
+            guide_r50.png
+            guide_r500.png
             guidepage.txt
+            guide.xml
             p0*.png
             s0*.png
             s1*.png
@@ -265,9 +267,11 @@ jobs:
             gfxinfo.txt
             shot1.png
             shot2.png
-            guide_a.png
-            guide_b.png
+            guide_r1.png
+            guide_r50.png
+            guide_r500.png
             guidepage.txt
+            guide.xml
             p0*.png
             s0*.png
             s1*.png
