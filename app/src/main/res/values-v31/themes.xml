@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Android 12+ draws its own splash over the starting window. Left alone it paints a white
+         card with the launcher icon for as long as the first frame takes. Here it is the intro's
+         background with no icon at all, so the system splash is a black frame that the app's own
+         intro replaces immediately. -->
+    <style name="Theme.MyApplication" parent="android:Theme.DeviceDefault.NoActionBar">
+        <item name="android:windowBackground">@color/intro_background</item>
+        <item name="android:colorBackground">@color/intro_background</item>
+        <item name="android:statusBarColor">@color/intro_background</item>
+        <item name="android:navigationBarColor">@color/intro_background</item>
+        <item name="android:windowSplashScreenBackground">@color/intro_background</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_splash_blank</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">@color/intro_background</item>
+        <item name="android:windowSplashScreenAnimationDuration">0</item>
+    </style>
+</resources>
