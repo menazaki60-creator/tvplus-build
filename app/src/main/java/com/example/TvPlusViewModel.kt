@@ -169,7 +169,7 @@ class TvPlusViewModel(application: Application) : AndroidViewModel(application) 
                     nowMs = System.currentTimeMillis(),
                 )
             }
-            loadBundledPlaylistIfNeeded()
+            if (openingFinished) loadBundledPlaylistIfNeeded()
         }
 
         // Observe persisted settings without blocking startup
@@ -680,6 +680,20 @@ class TvPlusViewModel(application: Application) : AndroidViewModel(application) 
 
     fun dismissSyncStatus() {
         _uiState.update { it.copy(syncStatus = null, syncStatusMessage = null) }
+    }
+
+    /** Set when the opening animation has handed over; the playlist load waits for it. */
+    private var openingFinished = false
+
+    /**
+     * Called once the opening animation ends. The eleven-thousand-row fetch and parse run from
+     * here rather than during the intro, so they do not compete with it for the CPU on a small
+     * device and the intro is not starved of its first frames.
+     */
+    fun onOpeningAnimationFinished() {
+        if (openingFinished) return
+        openingFinished = true
+        loadBundledPlaylistIfNeeded()
     }
 
     /**
