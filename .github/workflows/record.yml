@@ -81,9 +81,41 @@ jobs:
             adb wait-for-device
             adb shell settings put global window_animation_scale 0 || true
             adb install -r app/build/outputs/apk/debug/app-debug.apk
+            adb shell am force-stop com.tvplus.player || true
+            sleep 2
             adb logcat -c || true
             adb shell dumpsys gfxinfo com.tvplus.player reset || true
-            adb shell am start -W -n com.tvplus.player/com.example.MainActivity
+            # Cold start captured from before launch, so the intro is the opening of the record.
+            adb shell "screenrecord --time-limit 12 --size 1280x720 --bit-rate 6000000 /sdcard/intro.mp4 > /dev/null 2>&1 &"
+            sleep 1
+            adb shell am start -n com.tvplus.player/com.example.MainActivity
+            adb shell screencap -p /sdcard/i01.png; adb pull /sdcard/i01.png i01.png
+            sleep 0.5
+            adb shell screencap -p /sdcard/i02.png; adb pull /sdcard/i02.png i02.png
+            sleep 0.5
+            adb shell screencap -p /sdcard/i03.png; adb pull /sdcard/i03.png i03.png
+            sleep 0.5
+            adb shell screencap -p /sdcard/i04.png; adb pull /sdcard/i04.png i04.png
+            sleep 0.5
+            adb shell screencap -p /sdcard/i05.png; adb pull /sdcard/i05.png i05.png
+            sleep 0.5
+            adb shell screencap -p /sdcard/i06.png; adb pull /sdcard/i06.png i06.png
+            sleep 0.5
+            adb shell screencap -p /sdcard/i07.png; adb pull /sdcard/i07.png i07.png
+            sleep 0.5
+            adb shell screencap -p /sdcard/i08.png; adb pull /sdcard/i08.png i08.png
+            sleep 0.5
+            adb shell screencap -p /sdcard/i09.png; adb pull /sdcard/i09.png i09.png
+            sleep 0.5
+            adb shell screencap -p /sdcard/i10.png; adb pull /sdcard/i10.png i10.png
+            sleep 0.5
+            adb shell screencap -p /sdcard/i11.png; adb pull /sdcard/i11.png i11.png
+            sleep 0.5
+            adb shell screencap -p /sdcard/i12.png; adb pull /sdcard/i12.png i12.png
+            sleep 4
+            adb shell pkill -INT screenrecord || true
+            sleep 2
+            adb pull /sdcard/intro.mp4 intro.mp4 || true
             # The bundled source is the real free playlist. Wait for it to download and parse so the
             # video is the line, not the ten-channel offline list.
             sleep 80
@@ -136,6 +168,19 @@ jobs:
             ui.xml
             rec.mp4
             rec_fast.mp4
+            intro.mp4
+            i01.png
+            i02.png
+            i03.png
+            i04.png
+            i05.png
+            i06.png
+            i07.png
+            i08.png
+            i09.png
+            i10.png
+            i11.png
+            i12.png
             shot1.png
             shot2.png
             p0*.png
@@ -151,6 +196,9 @@ jobs:
           name: App recording ${{ github.run_number }}
           body: Real emulator run of the debug APK, free playlist over the network.
           files: |
+            intro.mp4
+            i0*.png
+            i1*.png
             rec_fast.mp4
             rec.mp4
             rec_fast.mp4
