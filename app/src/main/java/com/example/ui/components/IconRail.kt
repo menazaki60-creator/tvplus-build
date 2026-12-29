@@ -95,7 +95,7 @@ fun IconRail(
         }
         val topBtnSize: Dp = if (isCompact) 34.dp else 40.dp
         // The design's rail rows are 52 tall with a 12 gap on a 180 rail: keep that ratio.
-        val designScale = maxWidth / 180f
+        val designScale = maxWidth.value / 180f
         val itemHeight: Dp = (52f * designScale).dp
         val itemGap: Dp = (12f * designScale).dp
         val dividerGap: Dp = if (isCompact) 5.dp else 12.dp
