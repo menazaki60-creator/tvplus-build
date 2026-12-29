@@ -1,0 +1,151 @@
+name: Zap stress and cold launch
+
+# One emulator run that does two jobs: it hammers channel changes looking for the crash he
+# reported on 1.0.208, and it records a cold launch so the opening can be watched frame by frame.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: zap-stress
+  cancel-in-progress: false
+
+jobs:
+  zap:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Generate debug keystore
+        run: |
+          if [ ! -f debug.keystore ] && [ -f debug.keystore.b64 ]; then
+            base64 -d debug.keystore.b64 > debug.keystore
+          fi
+          if [ -d app ] && [ ! -f app/debug.keystore ]; then cp debug.keystore app/debug.keystore; fi
+
+      - name: Stamp the build number
+        run: |
+          sed -i "s/versionCode = 1$/versionCode = $((1000 + GITHUB_RUN_NUMBER))/" app/build.gradle.kts
+          sed -i "s/versionName = \"1.0.0\"/versionName = \"1.0.${GITHUB_RUN_NUMBER}\"/" app/build.gradle.kts
+          grep -n "versionCode\|versionName" app/build.gradle.kts
+
+      - name: Build the debug APK
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:assembleDebug --no-daemon
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Boot the emulator, zap channels, record the cold launch
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: tv_1080p
+          disable-animations: false
+          emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -camera-back none
+          script: |
+            set -x
+            adb wait-for-device
+            adb shell settings put global window_animation_scale 1 || true
+            adb shell settings put global transition_animation_scale 1 || true
+            adb shell settings put global animator_duration_scale 1 || true
+            adb install -r app/build/outputs/apk/debug/app-debug.apk
+            adb shell am force-stop com.tvplus.player || true
+            sleep 2
+            adb logcat -c || true
+            adb logcat -b crash -c || true
+            adb shell "screenrecord --time-limit 9 --size 1280x720 --bit-rate 6000000 /sdcard/cold.mp4 > /dev/null 2>&1 &"
+            sleep 1
+            adb shell am start -n com.tvplus.player/com.example.MainActivity
+            sleep 10
+            adb shell pkill -INT screenrecord || true
+            sleep 2
+            adb pull /sdcard/cold.mp4 cold.mp4 || true
+            adb shell screencap -p /sdcard/after_intro.png
+            adb pull /sdcard/after_intro.png after_intro.png || true
+            echo "=== wait for the list ==="
+            sleep 70
+            adb shell screencap -p /sdcard/list_ready.png
+            adb pull /sdcard/list_ready.png list_ready.png || true
+            echo "=== open a channel ==="
+            adb shell input keyevent 23
+            sleep 6
+            adb shell screencap -p /sdcard/playing.png
+            adb pull /sdcard/playing.png playing.png || true
+            echo "=== zap down 20 ==="
+            for i in $(seq 20); do adb shell input keyevent 20; sleep 0.4; done
+            echo "=== zap up 20 ==="
+            for i in $(seq 20); do adb shell input keyevent 19; sleep 0.4; done
+            echo "=== left (list overlay) then back ==="
+            adb shell input keyevent 21; sleep 2
+            adb shell input keyevent 4; sleep 2
+            echo "=== right (options) then back ==="
+            adb shell input keyevent 22; sleep 2
+            adb shell input keyevent 4; sleep 2
+            echo "=== fast zap 30 ==="
+            for i in $(seq 30); do adb shell input keyevent 20; done
+            sleep 4
+            adb shell screencap -p /sdcard/zap_after.png
+            adb pull /sdcard/zap_after.png zap_after.png || true
+            adb shell pidof com.tvplus.player > alive.txt || echo "NOT RUNNING" >> alive.txt
+            cat alive.txt
+            adb logcat -d -b crash > crash.txt || true
+            adb logcat -d > logcat.txt || true
+            echo "=== crash buffer ==="
+            cat crash.txt || true
+            adb shell dumpsys activity processes | grep -i "com.tvplus.player" > procs.txt || true
+
+      - name: Install ffmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+
+      - name: Frames from the cold launch, every half second
+        run: |
+          for t in 0.0 0.5 1.0 1.5 2.0 2.5 3.0 3.5 4.0 4.5 5.0 5.5 6.0; do
+            [ -f cold.mp4 ] && ffmpeg -y -v error -ss "$t" -i cold.mp4 -frames:v 1 "cold_t_$t.png" || true
+          done
+          ls -l cold_t_*.png 2>/dev/null || echo "no frames"
+
+      - name: Publish the evidence into the repo
+        if: always()
+        run: |
+          mkdir -p docs/record/zap
+          for f in crash.txt logcat.txt alive.txt procs.txt zap_after.png playing.png list_ready.png after_intro.png cold_t_0.0.png cold_t_0.5.png cold_t_1.0.png cold_t_1.5.png cold_t_2.0.png cold_t_2.5.png cold_t_3.0.png cold_t_3.5.png cold_t_4.0.png cold_t_4.5.png cold_t_5.0.png; do
+            [ -f "$f" ] && cp "$f" "docs/record/zap/$f" || true
+          done
+          git config user.name "tvplus-ci"
+          git config user.email "tvplus-ci@users.noreply.github.com"
+          git add docs/record/zap || true
+          git commit -m "zap: emulator evidence from run ${{ github.run_number }} [skip ci]" || echo "nothing to commit"
+          git push || echo "push skipped"
+
+      - name: Keep the artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: zap-evidence
+          path: |
+            crash.txt
+            logcat.txt
+            alive.txt
+            cold.mp4
+            cold_t_*.png
+            zap_after.png
+            playing.png
+            list_ready.png
