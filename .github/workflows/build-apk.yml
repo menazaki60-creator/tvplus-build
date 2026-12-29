@@ -86,7 +86,8 @@ jobs:
           # The friendly link is the URL he has saved, so it must never go dark. Upload the new
           # APK under a versioned name first (the old app-debug.apk stays downloadable), then swap
           # the name across. A failed upload therefore leaves the previous build in place.
-          gh release upload latest "out/app-debug.apk#app-debug-${GITHUB_RUN_NUMBER}.apk" --clobber
+          cp out/app-debug.apk "out/app-debug-${GITHUB_RUN_NUMBER}.apk"
+          gh release upload latest "out/app-debug-${GITHUB_RUN_NUMBER}.apk" --clobber
           new_id=$(gh api "repos/${GITHUB_REPOSITORY}/releases/tags/latest" \
             --jq ".assets[] | select(.name==\"app-debug-${GITHUB_RUN_NUMBER}.apk\") | .id" | head -n1)
           if [ -z "$new_id" ]; then
