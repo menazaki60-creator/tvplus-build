@@ -66,6 +66,15 @@ jobs:
       - name: Refresh the logo index
         if: ${{ !contains(github.event.head_commit.message, 'refresh the logo index') }}
         run: |
+          # Verifying every logo URL takes minutes, so the index is rebuilt weekly, not per build.
+          if [ -f docs/logos/index.json ]; then
+            age_days=$(( ( $(date +%s) - $(git log -1 --format=%ct -- docs/logos/index.json) ) / 86400 ))
+            echo "logo index age: ${age_days} days"
+            if [ "$age_days" -lt 7 ]; then
+              echo "logo index is fresh; skipping the rebuild"
+              exit 0
+            fi
+          fi
           python3 docs/logos/build-index.py docs/logos/index.json
           git config user.name "tvplus-ci"
           git config user.email "tvplus-ci@users.noreply.github.com"
