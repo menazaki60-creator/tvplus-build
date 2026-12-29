@@ -22,6 +22,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.NavigateNext
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AutoAwesome
@@ -140,6 +141,7 @@ fun SettingsScreen(
     modifier: Modifier = Modifier,
 ) {
     var selectedRowId by remember { mutableStateOf("playlists") }
+    var settingsPage by remember { mutableStateOf<String?>(null) }
     var showPlaylistsDialog by remember { mutableStateOf(openPlaylistsOnEnter) }
     var showHiddenDialog by remember { mutableStateOf(false) }
     var showCrashDialog by remember { mutableStateOf(false) }
@@ -318,7 +320,109 @@ fun SettingsScreen(
                         .testTag("settings_rows_container"),
                     verticalArrangement = Arrangement.spacedBy(rowGap),
                 ) {
-                SettingsRowChevron(
+                when (settingsPage) {
+                    null -> {
+                        SettingsRowChevron(
+                            id = "page_playlists",
+                            icon = Icons.AutoMirrored.Rounded.PlaylistPlay,
+                            title = tr(R.string.settings_playlists_title),
+                            subtitle = tr(R.string.settings_playlists_sub, playlists.size),
+                            showSubtitle = showSubtitles,
+                            rowPadV = rowPadV,
+                            iconBoxSize = rowIconBox,
+                            iconSize = rowIconSize,
+                            titleSize = titleFontSize,
+                            isFocusedOrSelected = settingsPage == "playlists",
+                            onFocus = {},
+                            onClick = { settingsPage = "playlists" },
+                        )
+                        SettingsRowChevron(
+                            id = "page_playback",
+                            icon = Icons.Rounded.SkipNext,
+                            title = tr(R.string.settings_playback_title),
+                            subtitle = tr(R.string.settings_playback_sub),
+                            showSubtitle = showSubtitles,
+                            rowPadV = rowPadV,
+                            iconBoxSize = rowIconBox,
+                            iconSize = rowIconSize,
+                            titleSize = titleFontSize,
+                            isFocusedOrSelected = settingsPage == "playback",
+                            onFocus = {},
+                            onClick = { settingsPage = "playback" },
+                        )
+                        SettingsRowChevron(
+                            id = "page_appearance",
+                            icon = Icons.Rounded.Palette,
+                            title = tr(R.string.settings_appearance_title),
+                            subtitle = tr(R.string.settings_appearance_sub),
+                            showSubtitle = showSubtitles,
+                            rowPadV = rowPadV,
+                            iconBoxSize = rowIconBox,
+                            iconSize = rowIconSize,
+                            titleSize = titleFontSize,
+                            isFocusedOrSelected = settingsPage == "appearance",
+                            onFocus = {},
+                            onClick = { settingsPage = "appearance" },
+                        )
+                        SettingsRowChevron(
+                            id = "page_parental",
+                            icon = Icons.Rounded.VisibilityOff,
+                            title = tr(R.string.settings_parental_title),
+                            subtitle = tr(R.string.settings_parental_sub),
+                            showSubtitle = showSubtitles,
+                            rowPadV = rowPadV,
+                            iconBoxSize = rowIconBox,
+                            iconSize = rowIconSize,
+                            titleSize = titleFontSize,
+                            isFocusedOrSelected = settingsPage == "parental",
+                            onFocus = {},
+                            onClick = { settingsPage = "parental" },
+                        )
+                        SettingsRowChevron(
+                            id = "page_updates",
+                            icon = Icons.Rounded.SystemUpdate,
+                            title = tr(R.string.settings_updates_title),
+                            subtitle = tr(R.string.settings_updates_sub),
+                            showSubtitle = showSubtitles,
+                            rowPadV = rowPadV,
+                            iconBoxSize = rowIconBox,
+                            iconSize = rowIconSize,
+                            titleSize = titleFontSize,
+                            isFocusedOrSelected = settingsPage == "updates",
+                            onFocus = {},
+                            onClick = { settingsPage = "updates" },
+                        )
+                        SettingsRowChevron(
+                            id = "page_about",
+                            icon = Icons.Rounded.AutoAwesome,
+                            title = tr(R.string.settings_about_title),
+                            subtitle = tr(R.string.settings_about_sub),
+                            showSubtitle = showSubtitles,
+                            rowPadV = rowPadV,
+                            iconBoxSize = rowIconBox,
+                            iconSize = rowIconSize,
+                            titleSize = titleFontSize,
+                            isFocusedOrSelected = settingsPage == "about",
+                            onFocus = {},
+                            onClick = { settingsPage = "about" },
+                        )
+                    }
+                    "playlists" -> {
+                        SettingsRowChevron(
+                            id = "page_back",
+                            icon = Icons.AutoMirrored.Rounded.ArrowBack,
+                            title = tr(R.string.settings_back),
+                            subtitle = "",
+                            showSubtitle = false,
+                            rowPadV = rowPadV,
+                            iconBoxSize = rowIconBox,
+                            iconSize = rowIconSize,
+                            titleSize = titleFontSize,
+                            isFocusedOrSelected = false,
+                            onFocus = {},
+                            onClick = { settingsPage = null },
+                        )
+SettingsRowChevron(
                     id = "playlists",
                     icon = Icons.AutoMirrored.Rounded.PlaylistPlay,
                     title = tr(R.string.settings_playlists_title),
@@ -332,72 +436,23 @@ fun SettingsScreen(
                     onFocus = { selectedRowId = "playlists" },
                     onClick = { showPlaylistsDialog = true },
                 )
-                SettingsRowChevron(
-                    id = "hidden",
-                    icon = Icons.Rounded.VisibilityOff,
-                    title = tr(R.string.settings_hidden_title),
-                    subtitle = tr(R.string.settings_hidden_sub, settings.hiddenGroups.size, settings.hiddenChannelIds.size),
-                    showSubtitle = showSubtitles,
-                    rowPadV = rowPadV,
-                    iconBoxSize = rowIconBox,
-                    iconSize = rowIconSize,
-                    titleSize = titleFontSize,
-                    isFocusedOrSelected = selectedRowId == "hidden",
-                    onFocus = { selectedRowId = "hidden" },
-                    onClick = { showHiddenDialog = true },
-                )
-                SettingsRowToggle(
-                    id = "logos",
-                    icon = Icons.Rounded.Image,
-                    title = tr(R.string.settings_logos_title),
-                    subtitle = tr(R.string.settings_logos_sub),
-                    checked = settings.useRuntimeLogoLibrary,
-                    showSubtitle = showSubtitles,
-                    rowPadV = rowPadV,
-                    iconBoxSize = rowIconBox,
-                    iconSize = rowIconSize,
-                    titleSize = titleFontSize,
-                    toggleWidth = toggleW,
-                    toggleHeight = toggleH,
-                    isFocusedOrSelected = selectedRowId == "logos",
-                    onFocus = { selectedRowId = "logos" },
-                    onCheckedChange = onToggleRuntimeLogos,
-                )
-                SettingsRowToggle(
-                    id = "clean_names",
-                    icon = Icons.Rounded.AutoAwesome,
-                    title = tr(R.string.settings_clean_names_title),
-                    subtitle = tr(R.string.settings_clean_names_sub),
-                    checked = settings.cleanChannelNames,
-                    showSubtitle = showSubtitles,
-                    rowPadV = rowPadV,
-                    iconBoxSize = rowIconBox,
-                    iconSize = rowIconSize,
-                    titleSize = titleFontSize,
-                    toggleWidth = toggleW,
-                    toggleHeight = toggleH,
-                    isFocusedOrSelected = selectedRowId == "clean_names",
-                    onFocus = { selectedRowId = "clean_names" },
-                    onCheckedChange = onToggleCleanNames,
-                )
-                SettingsRowToggle(
-                    id = "epg",
-                    icon = Icons.Rounded.Schedule,
-                    title = tr(R.string.settings_epg_title),
-                    subtitle = tr(R.string.settings_epg_sub),
-                    checked = settings.epgEnabled,
-                    showSubtitle = showSubtitles,
-                    rowPadV = rowPadV,
-                    iconBoxSize = rowIconBox,
-                    iconSize = rowIconSize,
-                    titleSize = titleFontSize,
-                    toggleWidth = toggleW,
-                    toggleHeight = toggleH,
-                    isFocusedOrSelected = selectedRowId == "epg",
-                    onFocus = { selectedRowId = "epg" },
-                    onCheckedChange = onToggleEpg,
-                )
-                SettingsRowToggle(
+                    }
+                    "playback" -> {
+                        SettingsRowChevron(
+                            id = "page_back",
+                            icon = Icons.AutoMirrored.Rounded.ArrowBack,
+                            title = tr(R.string.settings_back),
+                            subtitle = "",
+                            showSubtitle = false,
+                            rowPadV = rowPadV,
+                            iconBoxSize = rowIconBox,
+                            iconSize = rowIconSize,
+                            titleSize = titleFontSize,
+                            isFocusedOrSelected = false,
+                            onFocus = {},
+                            onClick = { settingsPage = null },
+                        )
+SettingsRowToggle(
                     id = "autoplay",
                     icon = Icons.Rounded.SkipNext,
                     title = tr(R.string.settings_autoplay_title),
@@ -414,7 +469,163 @@ fun SettingsScreen(
                     onFocus = { selectedRowId = "autoplay" },
                     onCheckedChange = onToggleAutoplay,
                 )
-                SettingsRowToggle(
+SettingsRowToggle(
+                    id = "epg",
+                    icon = Icons.Rounded.Schedule,
+                    title = tr(R.string.settings_epg_title),
+                    subtitle = tr(R.string.settings_epg_sub),
+                    checked = settings.epgEnabled,
+                    showSubtitle = showSubtitles,
+                    rowPadV = rowPadV,
+                    iconBoxSize = rowIconBox,
+                    iconSize = rowIconSize,
+                    titleSize = titleFontSize,
+                    toggleWidth = toggleW,
+                    toggleHeight = toggleH,
+                    isFocusedOrSelected = selectedRowId == "epg",
+                    onFocus = { selectedRowId = "epg" },
+                    onCheckedChange = onToggleEpg,
+                )
+                    }
+                    "appearance" -> {
+                        SettingsRowChevron(
+                            id = "page_back",
+                            icon = Icons.AutoMirrored.Rounded.ArrowBack,
+                            title = tr(R.string.settings_back),
+                            subtitle = "",
+                            showSubtitle = false,
+                            rowPadV = rowPadV,
+                            iconBoxSize = rowIconBox,
+                            iconSize = rowIconSize,
+                            titleSize = titleFontSize,
+                            isFocusedOrSelected = false,
+                            onFocus = {},
+                            onClick = { settingsPage = null },
+                        )
+SettingsRowChevron(
+                    id = "theme",
+                    icon = Icons.Rounded.Palette,
+                    title = tr(R.string.settings_theme_title),
+                    subtitle = tr(R.string.settings_theme_sub),
+                    showSubtitle = showSubtitles,
+                    rowPadV = rowPadV,
+                    iconBoxSize = rowIconBox,
+                    iconSize = rowIconSize,
+                    titleSize = titleFontSize,
+                    isFocusedOrSelected = selectedRowId == "theme",
+                    onFocus = { selectedRowId = "theme" },
+                    onClick = onOpenThemeSettings,
+                )
+SettingsRowChevron(
+                    id = "language",
+                    icon = Icons.Rounded.Language,
+                    title = tr(R.string.settings_language_title),
+                    subtitle = tr(R.string.settings_language_sub, localizedLanguageName(settings.languageCode)),
+                    trailingValue = localizedLanguageName(settings.languageCode),
+                    showSubtitle = showSubtitles,
+                    rowPadV = rowPadV,
+                    iconBoxSize = rowIconBox,
+                    iconSize = rowIconSize,
+                    titleSize = titleFontSize,
+                    isFocusedOrSelected = selectedRowId == "language",
+                    onFocus = { selectedRowId = "language" },
+                    onClick = { showLanguageDialog = true },
+                )
+SettingsRowToggle(
+                    id = "logos",
+                    icon = Icons.Rounded.Image,
+                    title = tr(R.string.settings_logos_title),
+                    subtitle = tr(R.string.settings_logos_sub),
+                    checked = settings.useRuntimeLogoLibrary,
+                    showSubtitle = showSubtitles,
+                    rowPadV = rowPadV,
+                    iconBoxSize = rowIconBox,
+                    iconSize = rowIconSize,
+                    titleSize = titleFontSize,
+                    toggleWidth = toggleW,
+                    toggleHeight = toggleH,
+                    isFocusedOrSelected = selectedRowId == "logos",
+                    onFocus = { selectedRowId = "logos" },
+                    onCheckedChange = onToggleRuntimeLogos,
+                )
+SettingsRowToggle(
+                    id = "clean_names",
+                    icon = Icons.Rounded.AutoAwesome,
+                    title = tr(R.string.settings_clean_names_title),
+                    subtitle = tr(R.string.settings_clean_names_sub),
+                    checked = settings.cleanChannelNames,
+                    showSubtitle = showSubtitles,
+                    rowPadV = rowPadV,
+                    iconBoxSize = rowIconBox,
+                    iconSize = rowIconSize,
+                    titleSize = titleFontSize,
+                    toggleWidth = toggleW,
+                    toggleHeight = toggleH,
+                    isFocusedOrSelected = selectedRowId == "clean_names",
+                    onFocus = { selectedRowId = "clean_names" },
+                    onCheckedChange = onToggleCleanNames,
+                )
+                    }
+                    "parental" -> {
+                        SettingsRowChevron(
+                            id = "page_back",
+                            icon = Icons.AutoMirrored.Rounded.ArrowBack,
+                            title = tr(R.string.settings_back),
+                            subtitle = "",
+                            showSubtitle = false,
+                            rowPadV = rowPadV,
+                            iconBoxSize = rowIconBox,
+                            iconSize = rowIconSize,
+                            titleSize = titleFontSize,
+                            isFocusedOrSelected = false,
+                            onFocus = {},
+                            onClick = { settingsPage = null },
+                        )
+SettingsRowChevron(
+                    id = "hidden",
+                    icon = Icons.Rounded.VisibilityOff,
+                    title = tr(R.string.settings_hidden_title),
+                    subtitle = tr(R.string.settings_hidden_sub, settings.hiddenGroups.size, settings.hiddenChannelIds.size),
+                    showSubtitle = showSubtitles,
+                    rowPadV = rowPadV,
+                    iconBoxSize = rowIconBox,
+                    iconSize = rowIconSize,
+                    titleSize = titleFontSize,
+                    isFocusedOrSelected = selectedRowId == "hidden",
+                    onFocus = { selectedRowId = "hidden" },
+                    onClick = { showHiddenDialog = true },
+                )
+                    }
+                    "updates" -> {
+                        SettingsRowChevron(
+                            id = "page_back",
+                            icon = Icons.AutoMirrored.Rounded.ArrowBack,
+                            title = tr(R.string.settings_back),
+                            subtitle = "",
+                            showSubtitle = false,
+                            rowPadV = rowPadV,
+                            iconBoxSize = rowIconBox,
+                            iconSize = rowIconSize,
+                            titleSize = titleFontSize,
+                            isFocusedOrSelected = false,
+                            onFocus = {},
+                            onClick = { settingsPage = null },
+                        )
+SettingsRowChevron(
+                    id = "update",
+                    icon = Icons.Rounded.SystemUpdate,
+                    title = tr(R.string.settings_update_title),
+                    subtitle = localizedUpdateMessage(updateStatus),
+                    showSubtitle = showSubtitles,
+                    rowPadV = rowPadV,
+                    iconBoxSize = rowIconBox,
+                    iconSize = rowIconSize,
+                    titleSize = titleFontSize,
+                    isFocusedOrSelected = selectedRowId == "update",
+                    onFocus = { selectedRowId = "update" },
+                    onClick = onCheckForUpdates,
+                )
+SettingsRowToggle(
                     id = "crash",
                     icon = Icons.Rounded.BugReport,
                     title = tr(R.string.settings_crash_title),
@@ -432,50 +643,23 @@ fun SettingsScreen(
                     onCheckedChange = onToggleCrashReporting,
                     onRowClick = { showCrashDialog = true },
                 )
-                SettingsRowChevron(
-                    id = "update",
-                    icon = Icons.Rounded.SystemUpdate,
-                    title = tr(R.string.settings_update_title),
-                    subtitle = localizedUpdateMessage(updateStatus),
-                    showSubtitle = showSubtitles,
-                    rowPadV = rowPadV,
-                    iconBoxSize = rowIconBox,
-                    iconSize = rowIconSize,
-                    titleSize = titleFontSize,
-                    isFocusedOrSelected = selectedRowId == "update",
-                    onFocus = { selectedRowId = "update" },
-                    onClick = onCheckForUpdates,
-                )
-                SettingsRowChevron(
-                    id = "theme",
-                    icon = Icons.Rounded.Palette,
-                    title = tr(R.string.settings_theme_title),
-                    subtitle = tr(R.string.settings_theme_sub),
-                    showSubtitle = showSubtitles,
-                    rowPadV = rowPadV,
-                    iconBoxSize = rowIconBox,
-                    iconSize = rowIconSize,
-                    titleSize = titleFontSize,
-                    isFocusedOrSelected = selectedRowId == "theme",
-                    onFocus = { selectedRowId = "theme" },
-                    onClick = onOpenThemeSettings,
-                )
-                SettingsRowChevron(
-                    id = "language",
-                    icon = Icons.Rounded.Language,
-                    title = tr(R.string.settings_language_title),
-                    subtitle = tr(R.string.settings_language_sub, localizedLanguageName(settings.languageCode)),
-                    trailingValue = localizedLanguageName(settings.languageCode),
-                    showSubtitle = showSubtitles,
-                    rowPadV = rowPadV,
-                    iconBoxSize = rowIconBox,
-                    iconSize = rowIconSize,
-                    titleSize = titleFontSize,
-                    isFocusedOrSelected = selectedRowId == "language",
-                    onFocus = { selectedRowId = "language" },
-                    onClick = { showLanguageDialog = true },
-                )
-                SettingsRowChevron(
+                    }
+                    "about" -> {
+                        SettingsRowChevron(
+                            id = "page_back",
+                            icon = Icons.AutoMirrored.Rounded.ArrowBack,
+                            title = tr(R.string.settings_back),
+                            subtitle = "",
+                            showSubtitle = false,
+                            rowPadV = rowPadV,
+                            iconBoxSize = rowIconBox,
+                            iconSize = rowIconSize,
+                            titleSize = titleFontSize,
+                            isFocusedOrSelected = false,
+                            onFocus = {},
+                            onClick = { settingsPage = null },
+                        )
+SettingsRowChevron(
                     id = "intro",
                     icon = Icons.Rounded.LiveTv,
                     title = tr(R.string.settings_intro_title),
@@ -489,6 +673,8 @@ fun SettingsScreen(
                     onFocus = { selectedRowId = "intro" },
                     onClick = onOpenIntro,
                 )
+                    }
+                }
             }
             }
         }
