@@ -340,9 +340,11 @@ class TvRepository(private val context: Context) {
                         .put("timestampMs", System.currentTimeMillis())
                         .put("threadName", thread.name)
                         .put("message", throwable.message ?: throwable.javaClass.simpleName)
-                        .put("stackTrace", sw.toString().take(2000))
+                        .put("stackTrace", sw.toString().take(8000))
                 )
                 crashFile.writeText(existing.toString())
+                // Also into logcat under our own tag, so a crash survives a trimmed crash buffer.
+                android.util.Log.e("TVPERF", "uncaught on " + thread.name, throwable)
             }
             previous?.uncaughtException(thread, throwable)
         }
