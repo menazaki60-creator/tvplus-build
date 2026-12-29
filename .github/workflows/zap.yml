@@ -104,6 +104,26 @@ jobs:
             sleep 4
             adb shell screencap -p /sdcard/zap_after.png
             adb pull /sdcard/zap_after.png zap_after.png || true
+            echo "=== settings focus: to the fourth row, activate, screenshot ==="
+            adb shell input keyevent 4; sleep 2
+            adb shell input keyevent 4; sleep 2
+            adb shell input keyevent 20; sleep 0.6
+            adb shell input keyevent 20; sleep 0.6
+            adb shell input keyevent 20; sleep 0.6
+            adb shell input keyevent 23; sleep 4
+            adb shell screencap -p /sdcard/settings_a.png
+            adb pull /sdcard/settings_a.png settings_a.png || true
+            adb shell input keyevent 20; sleep 0.6
+            adb shell input keyevent 20; sleep 0.6
+            adb shell input keyevent 20; sleep 1.2
+            adb shell screencap -p /sdcard/settings_b.png
+            adb pull /sdcard/settings_b.png settings_b.png || true
+            adb shell input keyevent 23; sleep 3
+            adb shell screencap -p /sdcard/settings_c.png
+            adb pull /sdcard/settings_c.png settings_c.png || true
+            adb shell input keyevent 4; sleep 2
+            adb shell screencap -p /sdcard/settings_d.png
+            adb pull /sdcard/settings_d.png settings_d.png || true
             adb shell pidof com.tvplus.player > alive.txt || echo "NOT RUNNING" >> alive.txt
             cat alive.txt
             adb logcat -d -b crash > crash.txt || true
@@ -126,7 +146,7 @@ jobs:
         if: always()
         run: |
           mkdir -p docs/record/zap
-          for f in crash.txt logcat.txt alive.txt procs.txt zap_after.png playing.png list_ready.png after_intro.png cold_t_0.0.png cold_t_0.5.png cold_t_1.0.png cold_t_1.5.png cold_t_2.0.png cold_t_2.5.png cold_t_3.0.png cold_t_3.5.png cold_t_4.0.png cold_t_4.5.png cold_t_5.0.png; do
+          for f in crash.txt logcat.txt alive.txt procs.txt zap_after.png playing.png list_ready.png after_intro.png settings_a.png settings_b.png settings_c.png settings_d.png cold_t_0.0.png cold_t_0.5.png cold_t_1.0.png cold_t_1.5.png cold_t_2.0.png cold_t_2.5.png cold_t_3.0.png cold_t_3.5.png cold_t_4.0.png cold_t_4.5.png cold_t_5.0.png; do
             [ -f "$f" ] && cp "$f" "docs/record/zap/$f" || true
           done
           git config user.name "tvplus-ci"
