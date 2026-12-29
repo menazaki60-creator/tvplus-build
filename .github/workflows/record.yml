@@ -23,6 +23,10 @@ jobs:
   record:
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    env:
+      # A playlist URL with credentials, if one is configured as a repository secret.
+      # It is never written to a file, echoed or committed; the app's own dialog receives it.
+      PLAYLIST_URL: ${{ secrets.PLAYLIST_URL }}
     steps:
       - name: Check out
         uses: actions/checkout@v4
@@ -74,7 +78,29 @@ jobs:
             adb shell am start -W -n com.tvplus.player/com.example.MainActivity
             # The bundled source is the real free playlist: give it time to download and parse
             # before anything is captured, so the recording is the line, not the offline demo.
-            sleep 75
+            sleep 45
+            # If a URL secret is configured, add it through the app's own Add M3U dialog, exactly
+            # as a person would with the remote. Nothing here preloads or hardcodes a source.
+            if [ -n "$PLAYLIST_URL" ]; then
+              step() { adb shell screencap -p /sdcard/$1.png; adb pull /sdcard/$1.png $1.png; }
+              # rail -> Settings
+              for i in 1 2 3 4 5; do adb shell input keyevent 20; sleep 0.4; done
+              adb shell input keyevent 23; sleep 2; step s10_settings
+              # first row is Playlists
+              adb shell input keyevent 23; sleep 2; step s11_playlists
+              # walk down to the Add M3U row
+              for i in 1 2 3; do adb shell input keyevent 20; sleep 0.4; done
+              step s12_addrow
+              adb shell input keyevent 23; sleep 2; step s13_dialog
+              # name field is first: type a short label, then the URL field
+              adb shell input text 'Trial'
+              adb shell input keyevent 20; sleep 0.5
+              adb shell "input text '$PLAYLIST_URL'"
+              sleep 1; step s14_typed
+              adb shell input keyevent 61; sleep 0.5
+              adb shell input keyevent 23; sleep 25; step s15_added
+            fi
+            sleep 45
             adb shell screencap -p /sdcard/shot1.png
             adb pull /sdcard/shot1.png shot1.png
             # screenrecord runs on the device, in its own process, so this adb call returns at once
@@ -108,6 +134,7 @@ jobs:
             rec.mp4
             shot1.png
             shot2.png
+            s1*.png
           if-no-files-found: error
 
       - name: Publish the recording to a release
@@ -121,3 +148,4 @@ jobs:
             rec.mp4
             shot1.png
             shot2.png
+            s1*.png
