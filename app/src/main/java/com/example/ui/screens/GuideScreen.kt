@@ -726,8 +726,10 @@ private fun GuideChannelRow(
                             .padding(horizontal = 10.dp),
                         contentAlignment = Alignment.CenterStart,
                     ) {
+                        // No programme data for this channel: say so plainly. A cell that reads
+                        // "Live - <channel name>" looks like a programme and is not one.
                         Text(
-                            text = tr(R.string.live_channel_format, displayTitle),
+                            text = tr(R.string.guide_no_programme_data),
                             style = MaterialTheme.typography.labelSmall.copy(
                                 color = TvTextMuted,
                                 fontSize = if (isCompact) 9.5.sp else 11.sp,
