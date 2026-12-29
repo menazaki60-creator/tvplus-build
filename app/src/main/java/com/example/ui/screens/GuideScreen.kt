@@ -26,13 +26,22 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -133,8 +142,55 @@ fun GuideScreen(
     // Without the player band the guide has the whole height, so it shows more channels
     // at the ~50px row pitch instead of stretching seven rows.
     val guideRowCount = if (showPlayerBand) VISIBLE_GUIDE_ROWS else VISIBLE_GUIDE_ROWS + 5
-    val visibleChannels = remember(channels, guideRowCount) {
-        channels.take(guideRowCount)
+
+    // The grid is a fixed set of rows, so the window follows the focused channel instead of
+    // the list being cut at the seventh entry. Without this the remote could never reach
+    // channel eight, let alone channel eleven thousand.
+    var windowStart by remember(channels.size, guideRowCount) { mutableIntStateOf(0) }
+    val visibleChannels = remember(channels, guideRowCount, windowStart) {
+        if (channels.size <= guideRowCount) channels
+        else channels.subList(windowStart, (windowStart + guideRowCount).coerceAtMost(channels.size))
+    }
+    val rowFocusRequesters = remember { mutableMapOf<String, FocusRequester>() }
+    var moveFocusOnPurpose by remember { mutableStateOf(false) }
+
+    LaunchedEffect(channels, focusedChannelId, guideRowCount) {
+        val idx = channels.indexOfFirst { it.id == focusedChannelId }
+        if (idx >= 0) {
+            val lastStart = (channels.size - guideRowCount).coerceAtLeast(0)
+            val next = when {
+                idx < windowStart -> idx
+                idx >= windowStart + guideRowCount -> idx - guideRowCount + 1
+                else -> windowStart
+            }.coerceIn(0, lastStart)
+            if (next != windowStart) windowStart = next
+        }
+    }
+
+    // Focus only moves here after a key press, so the initial composition does not steal it.
+    LaunchedEffect(focusedChannelId, windowStart, moveFocusOnPurpose) {
+        if (!moveFocusOnPurpose) return@LaunchedEffect
+        // The new row is composed a frame or two after the window moves, so give it a few
+        // frames before giving up on placing focus.
+        repeat(5) {
+            val target = focusedChannelId?.let { rowFocusRequesters[it] }
+            if (target != null && runCatching { target.requestFocus() }.isSuccess) {
+                moveFocusOnPurpose = false
+                return@LaunchedEffect
+            }
+            withFrameNanos { }
+        }
+        moveFocusOnPurpose = false
+    }
+
+    fun stepChannel(delta: Int): Boolean {
+        val idx = channels.indexOfFirst { it.id == focusedChannelId }
+        if (idx < 0) return false
+        val next = idx + delta
+        if (next < 0 || next >= channels.size) return false
+        moveFocusOnPurpose = true
+        onFocusChannel(channels[next])
+        return true
     }
 
     // Live preview player for the band. One stream only: released as soon as this screen leaves
@@ -414,7 +470,21 @@ fun GuideScreen(
                                 .clipToBounds(),
                         ) {
                             Column(
-                                modifier = Modifier.fillMaxSize(),
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .onPreviewKeyEvent { event ->
+                                        if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                                        val idx = channels.indexOfFirst { it.id == focusedChannelId }
+                                        val firstVisible = windowStart
+                                        val lastVisible = windowStart + visibleChannels.size - 1
+                                        when {
+                                            // At the bottom row there is nothing below to focus, so the
+                                            // window pages down and focus keeps its row.
+                                            event.key == Key.DirectionDown && idx == lastVisible -> stepChannel(1)
+                                            event.key == Key.DirectionUp && idx == firstVisible -> stepChannel(-1)
+                                            else -> false
+                                        }
+                                    },
                                 verticalArrangement = Arrangement.spacedBy(rowGap),
                             ) {
                                 visibleChannels.forEach { ch ->
@@ -425,6 +495,7 @@ fun GuideScreen(
                                     }
                                     GuideChannelRow(
                                         channel = ch,
+                                        focusRequester = rowFocusRequesters.getOrPut(ch.id) { FocusRequester() },
                                         programmes = chProgs,
                                         isSelected = isSelectedCh,
                                         cleanChannelNames = settings.cleanChannelNames,
@@ -613,6 +684,7 @@ private fun GuideGroupsStrip(
 @Composable
 private fun GuideChannelRow(
     channel: Channel,
+    focusRequester: FocusRequester? = null,
     programmes: List<Programme>,
     isSelected: Boolean,
     cleanChannelNames: Boolean,
@@ -648,6 +720,7 @@ private fun GuideChannelRow(
                 .width(channelColWidth)
                 .fillMaxHeight()
                 .testTag("guide_channel_${channel.number}")
+                .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
                 .tvInteractive(
                     focused = rowFocused,
                     focusScale = 1.015f,
