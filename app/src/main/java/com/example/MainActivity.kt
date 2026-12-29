@@ -359,6 +359,7 @@ fun TvPlusApp(viewModel: TvPlusViewModel) {
                                 onUnhideGroup = viewModel::unhideGroup,
                                 onUnhideChannel = viewModel::unhideChannel,
                                 onCheckForUpdates = viewModel::checkForUpdates,
+                            onInstallUpdate = viewModel::downloadAndInstallUpdate,
                                 onClearCrashReports = viewModel::clearCrashReports,
                                 onOpenIntro = { viewModel.setShowIntro(true) },
                                 onOpenThemeSettings = { viewModel.setShowThemeSettings(true) },
