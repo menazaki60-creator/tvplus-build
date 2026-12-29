@@ -246,6 +246,19 @@ jobs:
             s1*.png
           if-no-files-found: warn
 
+      - name: Publish the stills into the repo so they can be read back
+        if: always()
+        run: |
+          mkdir -p docs/record
+          for f in guide_r1.png guide_r50.png guide_r500.png shot1.png shot2.png tvperf.txt firstframe.txt guidepage.txt; do
+            [ -f "$f" ] && cp "$f" "docs/record/$f" || true
+          done
+          git config user.name "tvplus-ci"
+          git config user.email "tvplus-ci@users.noreply.github.com"
+          git add docs/record
+          git commit -m "record: emulator stills from run ${{ github.run_number }} [skip ci]" || echo "nothing to commit"
+          git push || echo "push skipped"
+
       - name: Publish the recording to a release
         if: always()
         uses: softprops/action-gh-release@v2
