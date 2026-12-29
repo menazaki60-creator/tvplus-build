@@ -111,6 +111,12 @@ jobs:
             adb pull /sdcard/shot2.png shot2.png
             ls -l rec.mp4 shot1.png shot2.png
 
+      - name: Cut the dead time so the demo reads as movement
+        run: |
+          ffmpeg -y -i rec.mp4 -filter:v "setpts=PTS/1.8,fps=30" -an -movflags +faststart rec_fast.mp4
+          ffprobe -v error -show_entries format=duration,size -show_entries stream=width,height -of default=noprint_wrappers=1 rec_fast.mp4
+          ls -l rec.mp4 rec_fast.mp4
+
       - name: Keep the recording
         if: always()
         uses: actions/upload-artifact@v4
@@ -119,6 +125,7 @@ jobs:
           path: |
             ui.xml
             rec.mp4
+            rec_fast.mp4
             shot1.png
             shot2.png
             p0*.png
@@ -134,7 +141,9 @@ jobs:
           name: App recording ${{ github.run_number }}
           body: Real emulator run of the debug APK, free playlist over the network.
           files: |
+            rec_fast.mp4
             rec.mp4
+            rec_fast.mp4
             shot1.png
             shot2.png
             p0*.png
