@@ -70,6 +70,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.LogoRefreshState
 import com.example.R
 import com.example.data.AppLanguage
 import com.example.data.AppSettings
@@ -135,6 +136,9 @@ fun SettingsScreen(
     onClearCrashReports: () -> Unit,
     onOpenIntro: () -> Unit,
     onOpenThemeSettings: () -> Unit = {},
+    logoRefresh: LogoRefreshState = LogoRefreshState(),
+    onRefreshLogos: () -> Unit = {},
+    initialPage: String? = null,
     onSelectLanguage: (String) -> Unit = {},
     openPlaylistsOnEnter: Boolean = false,
     onConsumedOpenPlaylists: () -> Unit = {},
@@ -142,7 +146,7 @@ fun SettingsScreen(
     modifier: Modifier = Modifier,
 ) {
     var selectedRowId by remember { mutableStateOf("playlists") }
-    var settingsPage by remember { mutableStateOf<String?>(null) }
+    var settingsPage by remember { mutableStateOf<String?>(initialPage) }
     var showPlaylistsDialog by remember { mutableStateOf(openPlaylistsOnEnter) }
     var showHiddenDialog by remember { mutableStateOf(false) }
     var showCrashDialog by remember { mutableStateOf(false) }
@@ -627,6 +631,20 @@ SettingsRowChevron(
                     onClick = {
                         if (updateStatus.apkUrl.isNotBlank() && !updateStatus.checking) onInstallUpdate() else onCheckForUpdates()
                     },
+                )
+SettingsRowChevron(
+                    id = "logo_refresh",
+                    icon = Icons.Rounded.Refresh,
+                    title = tr(R.string.settings_logo_refresh_title),
+                    subtitle = logoSubtitle(logoRefresh),
+                    showSubtitle = showSubtitles,
+                    rowPadV = rowPadV,
+                    iconBoxSize = rowIconBox,
+                    iconSize = rowIconSize,
+                    titleSize = titleFontSize,
+                    isFocusedOrSelected = selectedRowId == "logo_refresh",
+                    onFocus = { selectedRowId = "logo_refresh" },
+                    onClick = { if (!logoRefresh.running) onRefreshLogos() },
                 )
 SettingsRowToggle(
                     id = "crash",
@@ -1314,4 +1332,14 @@ private fun LanguagePickerDialog(
             TextButton(onClick = onDismiss) { Text(tr(R.string.close), color = TvCyan) }
         },
     )
+}
+
+/** What the logo row says under its title: the count it holds, progress, or the last result. */
+private fun logoSubtitle(state: LogoRefreshState): String = when {
+    state.running -> "Refreshing the logo file..."
+    state.message.isNotEmpty() && state.dateLabel.isNotEmpty() -> "${state.message} - ${state.dateLabel}"
+    state.message.isNotEmpty() -> state.message
+    state.keys > 0 && state.dateLabel.isNotEmpty() -> "${state.keys} logos - ${state.dateLabel}"
+    state.keys > 0 -> "${state.keys} logos"
+    else -> "Fetch the latest logo file"
 }
