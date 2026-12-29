@@ -131,6 +131,7 @@ fun SettingsScreen(
     onUnhideGroup: (String) -> Unit,
     onUnhideChannel: (String) -> Unit,
     onCheckForUpdates: () -> Unit,
+    onInstallUpdate: () -> Unit = {},
     onClearCrashReports: () -> Unit,
     onOpenIntro: () -> Unit,
     onOpenThemeSettings: () -> Unit = {},
@@ -623,7 +624,9 @@ SettingsRowChevron(
                     titleSize = titleFontSize,
                     isFocusedOrSelected = selectedRowId == "update",
                     onFocus = { selectedRowId = "update" },
-                    onClick = onCheckForUpdates,
+                    onClick = {
+                        if (updateStatus.apkUrl.isNotBlank() && !updateStatus.checking) onInstallUpdate() else onCheckForUpdates()
+                    },
                 )
 SettingsRowToggle(
                     id = "crash",
