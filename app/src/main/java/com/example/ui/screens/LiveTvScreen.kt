@@ -671,7 +671,7 @@ fun LiveTvScreen(
             ) {
                 currentChannel?.let { ch ->
                     Text(
-                        text = NameCleaner.displayName(ch.rawName, cleanChannelNames),
+                        text = NameCleaner.displayName(ch.rawName, settings.cleanChannelNames),
                         style = MaterialTheme.typography.titleMedium.copy(
                             color = TvTextPrimary,
                             fontWeight = FontWeight.SemiBold,
