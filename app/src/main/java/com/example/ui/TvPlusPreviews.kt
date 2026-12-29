@@ -36,7 +36,7 @@ fun TvPlusGuidePreview() {
                 Modifier.fillMaxSize().padding(12.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                IconRail(NavTab.GUIDE, {}, {}, {})
+                IconRail(NavTab.GUIDE, {}, {})
                 GuideScreen(
                     channels = BundledPlaylist.channels,
                     epgByMatchKey = epg,
@@ -71,7 +71,7 @@ fun TvPlusLiveTvPreview() {
                 Modifier.fillMaxSize().padding(12.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                IconRail(NavTab.LIVE_TV, {}, {}, {})
+                IconRail(NavTab.LIVE_TV, {}, {})
                 LiveTvScreen(
                     exoPlayer = null,
                     channels = BundledPlaylist.channels,
@@ -111,7 +111,7 @@ fun TvPlusMoviesPreview() {
                 Modifier.fillMaxSize().padding(12.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                IconRail(NavTab.MOVIES, {}, {}, {})
+                IconRail(NavTab.MOVIES, {}, {})
                 VodScreen(
                     pageTitle = "Movies",
                     items = BundledPlaylist.movies,
@@ -137,7 +137,7 @@ fun TvPlusSeriesPreview() {
                 Modifier.fillMaxSize().padding(12.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                IconRail(NavTab.SERIES, {}, {}, {})
+                IconRail(NavTab.SERIES, {}, {})
                 VodScreen(
                     pageTitle = "Series",
                     items = BundledPlaylist.series,
@@ -163,7 +163,7 @@ fun TvPlusSettingsPreview() {
                 Modifier.fillMaxSize().padding(12.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                IconRail(NavTab.SETTINGS, {}, {}, {})
+                IconRail(NavTab.SETTINGS, {}, {})
                 SettingsScreen(
                     settings = AppSettings(),
                     playlists = listOf(BundledPlaylist.defaultSource),
