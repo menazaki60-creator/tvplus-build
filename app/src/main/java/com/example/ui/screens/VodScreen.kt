@@ -51,7 +51,7 @@ import com.example.ui.theme.TvSurface
 import com.example.ui.theme.TvTextPrimary
 
 private val VOD_CATEGORIES = listOf("Trending", "Sci-Fi", "Action", "Drama", "4K HDR")
-private const val VOD_GRID_COLS = 6
+private const val VOD_GRID_COLS = 5
 private const val VOD_GRID_ROWS = 2
 private val VOD_POSTER_WIDTH = 166.dp
 private val VOD_POSTER_HEIGHT = 250.dp
