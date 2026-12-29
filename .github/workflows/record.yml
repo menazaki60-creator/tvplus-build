@@ -308,12 +308,14 @@ jobs:
           git config user.email "tvplus-ci@users.noreply.github.com"
           git add docs/record
           git commit -m "record: emulator stills from run ${{ github.run_number }} [skip ci]" || echo "nothing to commit"
-          # Its own branch: a push to main loses the race with normal commits.
-          git checkout -B evidence
-          git push -f origin evidence || echo "push skipped"
+          # Its own branch, separate from the build job's evidence branch: a force-push from
+          # another workflow would wipe these stills (that is exactly what happened on run 34).
+          git checkout -B record-evidence
+          git push -f origin record-evidence || echo "push skipped"
 
       - name: Publish the recording to a release
         if: always()
+        continue-on-error: true
         uses: softprops/action-gh-release@v2
         with:
           fail_on_unmatched_files: false
