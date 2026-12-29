@@ -452,7 +452,7 @@ class TvPlusCanvasRenderTest {
         val introRow = composeRule.onNodeWithTag("settings_row_intro").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
         assertTrue("Expected brand right <= title left", brand.right <= title.left + 1f)
         assertTrue("Expected brand right <= version left", brand.right <= version.left + 1f)
-        assertTrue("Expected title bottom <= version top", title.bottom <= version.top + 1f)
+        assertTrue("Expected title right <= version left", title.right <= version.left + 1f)
         assertTrue("Expected last row inside card bottom", introRow.bottom <= card.bottom + 1f)
         assertTrue("Expected card inside 756px height", card.bottom <= 756f)
     }
