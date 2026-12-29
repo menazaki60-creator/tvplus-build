@@ -16,6 +16,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.dp
@@ -218,6 +219,38 @@ class TvPlusCanvasRenderTest {
         val preview = composeRule.onNodeWithTag("guide_preview_card").fetchSemanticsNode().boundsInRoot
         val lastChip = composeRule.onNodeWithTag("chip_movies").fetchSemanticsNode().boundsInRoot
         assertTrue("Expected Movies chip inside preview width", lastChip.right <= preview.right + 1f)
+        (1..7).forEach { num ->
+            composeRule.onNodeWithTag("guide_channel_$num").assertIsDisplayed()
+        }
+    }
+
+    @Test
+    fun `render guide tab without the player band at 1344x756`() {
+        composeRule.setContent {
+            TvCanvasFrame(tab = NavTab.GUIDE, theme = ThemePresets.CRIMSON_DARK) {
+                GuideScreen(
+                    channels = BundledPlaylist.channels,
+                    epgByMatchKey = BundledPlaylist.generateLocalEpg(fixedNowMs).groupBy { it.channelMatchKey },
+                    selectedCategory = "All Channels",
+                    focusedChannelId = BundledPlaylist.channels.first().id,
+                    settings = AppSettings(theme = ThemePresets.CRIMSON_DARK),
+                    weather = WeatherSnapshot(),
+                    nowMs = fixedNowMs,
+                    showOptionsMenu = false,
+                    onSelectCategory = {},
+                    onFocusChannel = {},
+                    onWatchChannel = {},
+                    onToggleOptionsMenu = {},
+                    onToggleFavorite = {},
+                    onOpenMultiView = {},
+                    onOpenSettings = {},
+                    showPlayerBand = false,
+                )
+            }
+        }
+        saveTvCanvasPng("guide_no_band_crimson_dark_1344x756")
+        // The Guide tab is browse-ahead: no player band, and the EPG gets the full height.
+        assertEquals(0, composeRule.onAllNodes(hasTestTag("guide_preview_card")).fetchSemanticsNodes().size)
         (1..7).forEach { num ->
             composeRule.onNodeWithTag("guide_channel_$num").assertIsDisplayed()
         }
