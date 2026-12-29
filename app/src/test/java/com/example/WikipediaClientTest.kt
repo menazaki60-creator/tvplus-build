@@ -8,14 +8,12 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * The Wikipedia panel cannot be seen in the offline render harness, so the
  * parsing and title selection are pinned here instead.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class WikipediaClientTest {
 
     @Test
