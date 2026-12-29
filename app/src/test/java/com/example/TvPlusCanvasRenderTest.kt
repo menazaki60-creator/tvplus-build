@@ -348,16 +348,16 @@ class TvPlusCanvasRenderTest {
         saveTvCanvasPng("movies_crimson_dark_1344x756")
         assertEquals(0, composeRule.onAllNodes(hasScrollAction()).fetchSemanticsNodes().size)
         val contentBounds = composeRule.onNodeWithTag("tv_content_area").fetchSemanticsNode().boundsInRoot
-        assertEquals(391f, contentBounds.left, 1f)
+        assertEquals(232f, contentBounds.left, 1f)
 
         // Rail geometry: 180w, 52h items at 64px pitch, solid #E11D2E on active item
         val railBounds = composeRule.onNodeWithTag("icon_rail_container").fetchSemanticsNode().boundsInRoot
-        assertEquals(339f, railBounds.width, 1f)
+        assertEquals(180f, railBounds.width, 1f)
         val navTags = listOf("rail_tab_live_tv", "rail_tab_guide", "rail_tab_movies", "rail_tab_series")
         val navBounds = navTags.map { composeRule.onNodeWithTag(it).fetchSemanticsNode().boundsInRoot }
-        navBounds.forEach { b -> assertEquals(43f, b.height, 1f) }
+        navBounds.forEach { b -> assertEquals(52f, b.height, 1f) }
         for (i in 0 until navBounds.size - 1) {
-            assertEquals("Expected 63px rail pitch", 63f, navBounds[i + 1].top - navBounds[i].top, 1f)
+            assertEquals("Expected 64px rail pitch", 64f, navBounds[i + 1].top - navBounds[i].top, 1f)
         }
 
         // Exact 2x5 166x250 poster geometry: 16px gaps from the grid origin; y = 76, 354
