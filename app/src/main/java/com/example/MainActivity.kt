@@ -216,6 +216,7 @@ fun TvPlusApp(viewModel: TvPlusViewModel) {
                             isMuted = state.playback.isMuted,
                             recordingChannelIds = state.recordingChannelIds,
                             isLoading = state.isLoadingContent,
+                            showPlayerBand = false,
                         )
 
                         NavTab.LIVE_TV -> if (!state.isLivePlayerOpen) {
@@ -234,17 +235,19 @@ fun TvPlusApp(viewModel: TvPlusViewModel) {
                                         ch.id !in state.settings.hiddenChannelIds
                                 }
                             }
-                            LiveChannelBrowserScreen(
-                                allChannels = liveAllChannels,
+                            GuideScreen(
+                                channels = visibleChannels,
                                 epgByMatchKey = state.epgByMatchKey,
-                                selectedGroup = state.selectedLiveGroup,
+                                selectedCategory = state.selectedCategory,
                                 focusedChannelId = state.focusedChannelId,
                                 settings = state.settings,
                                 weather = state.weather,
                                 nowMs = state.nowMs,
-                                onSelectGroup = viewModel::selectLiveGroup,
+                                showOptionsMenu = state.showGuideOptions,
+                                onSelectCategory = viewModel::selectCategory,
                                 onFocusChannel = viewModel::focusChannel,
-                                onPlayChannel = viewModel::playChannel,
+                                onWatchChannel = viewModel::playChannel,
+                                onToggleOptionsMenu = viewModel::setShowGuideOptions,
                                 onToggleFavorite = viewModel::toggleFavorite,
                                 onToggleRecord = viewModel::toggleRecordChannel,
                                 onToggleMute = viewModel::toggleMute,
@@ -257,6 +260,7 @@ fun TvPlusApp(viewModel: TvPlusViewModel) {
                                 isMuted = state.playback.isMuted,
                                 recordingChannelIds = state.recordingChannelIds,
                                 isLoading = state.isLoadingContent,
+                                showPlayerBand = true,
                             )
                         } else {
                             val enabledIds = remember(state.playlists) {
