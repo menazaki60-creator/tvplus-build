@@ -656,7 +656,9 @@ fun LiveTvScreen(
         val errDisplay = playback.errorMsg?.let { tr(it.resId, *it.args.toTypedArray()) }
             ?: playback.errorMessage
         errDisplay?.let { err ->
-            Box(
+            // A dead stream names the channel that failed and offers the way back, instead of
+            // a spinner that never ends or a bare line of text.
+            Column(
                 modifier = Modifier
                     .align(Alignment.Center)
                     .tvPanelCanvas(
@@ -664,12 +666,44 @@ fun LiveTvScreen(
                         fillColor = TvPanelDark,
                         borderColor = TvLiveRed.copy(alpha = 0.7f),
                     )
-                    .padding(horizontal = 20.dp, vertical = 14.dp),
+                    .padding(horizontal = 22.dp, vertical = 16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
+                currentChannel?.let { ch ->
+                    Text(
+                        text = NameCleaner.displayName(ch.rawName, cleanChannelNames),
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            color = TvTextPrimary,
+                            fontWeight = FontWeight.SemiBold,
+                        ),
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                }
                 Text(
                     text = err,
-                    style = MaterialTheme.typography.titleSmall.copy(color = TvTextPrimary),
+                    style = MaterialTheme.typography.bodySmall.copy(color = TvTextSecondary),
                 )
+                Spacer(modifier = Modifier.height(12.dp))
+                Box(
+                    modifier = Modifier
+                        .testTag("player_retry_button")
+                        .tvInteractive(
+                            focused = false,
+                            focusScale = 1.02f,
+                            onClick = onRestartPlayback,
+                        )
+                        .tvPanelCanvas(
+                            cornerRadius = 10.dp,
+                            fillColor = TvAccentFillSubtle,
+                            borderColor = TvLiveRed.copy(alpha = 0.55f),
+                        )
+                        .padding(horizontal = 18.dp, vertical = 8.dp),
+                ) {
+                    Text(
+                        text = tr(R.string.action_retry),
+                        style = MaterialTheme.typography.labelLarge.copy(color = TvTextPrimary),
+                    )
+                }
             }
         }
 
