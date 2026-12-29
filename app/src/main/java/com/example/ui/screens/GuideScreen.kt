@@ -120,8 +120,11 @@ fun GuideScreen(
     showPlayerBand: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
-    val visibleChannels = remember(channels) {
-        channels.take(VISIBLE_GUIDE_ROWS)
+    // Without the player band the guide has the whole height, so it shows more channels
+    // at the ~50px row pitch instead of stretching seven rows.
+    val guideRowCount = if (showPlayerBand) VISIBLE_GUIDE_ROWS else VISIBLE_GUIDE_ROWS + 5
+    val visibleChannels = remember(channels, guideRowCount) {
+        channels.take(guideRowCount)
     }
     val activeChannel = remember(visibleChannels, focusedChannelId) {
         visibleChannels.firstOrNull { it.id == focusedChannelId } ?: visibleChannels.firstOrNull()
@@ -254,7 +257,7 @@ fun GuideScreen(
                                 .testTag("guide_skeleton_grid"),
                             verticalArrangement = Arrangement.spacedBy(skelGap),
                         ) {
-                            repeat(VISIBLE_GUIDE_ROWS) { rowIdx ->
+                            repeat(guideRowCount) { rowIdx ->
                                 Row(
                                     modifier = Modifier
                                         .weight(1f)
@@ -291,8 +294,8 @@ fun GuideScreen(
                         val rowGap: Dp = if (isCompactHeight) 2.dp else 4.dp
                         val colGap: Dp = 8.dp
                         // Reserve one more gap than the rows need: the last row was being clipped by the panel edge
-                        val availRowsHeight = (innerMaxH - rulerHeight - (rowGap * VISIBLE_GUIDE_ROWS) - 2.dp).coerceAtLeast(140.dp)
-                        val gridRowHeight: Dp = availRowsHeight / VISIBLE_GUIDE_ROWS.toFloat()
+                        val availRowsHeight = (innerMaxH - rulerHeight - (rowGap * guideRowCount) - 2.dp).coerceAtLeast(140.dp)
+                        val gridRowHeight: Dp = availRowsHeight / guideRowCount.toFloat()
 
                         val timelineViewportW = (innerMaxW - channelColWidth - colGap).coerceAtLeast(300.dp)
                     val slotWidthDp: Dp = timelineViewportW / TIMELINE_SLOT_COUNT.toFloat()
