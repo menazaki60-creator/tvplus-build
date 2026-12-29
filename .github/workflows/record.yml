@@ -158,6 +158,14 @@ jobs:
       - name: Install ffmpeg
         run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg && ffmpeg -version | head -1
 
+      - name: Frames from the cold launch, one every half second
+        run: |
+          mkdir -p intro_frames
+          for t in 0.0 0.5 1.0 1.5 2.0 2.5 3.0 3.5 4.0 4.5 5.0 5.5 6.0 6.5 7.0 7.5 8.0 8.5 9.0 9.5 10.0; do
+            ffmpeg -y -v error -ss "$t" -i intro.mp4 -frames:v 1 "intro_frames/f_$t.png" || true
+          done
+          ls -l intro_frames
+
       - name: Cut the dead time so the demo reads as movement
         run: |
           ffmpeg -y -ss 3 -i rec.mp4 -filter:v "setpts=PTS/1.8,fps=30" -an -movflags +faststart rec_fast.mp4
@@ -174,6 +182,7 @@ jobs:
             rec.mp4
             rec_fast.mp4
             intro.mp4
+            intro_frames/*
             tvperf.txt
             firstframe.txt
             meminfo.txt
@@ -206,6 +215,7 @@ jobs:
           body: Real emulator run of the debug APK, free playlist over the network.
           files: |
             intro.mp4
+            intro_frames/*
             i0*.png
             i1*.png
             rec_fast.mp4
