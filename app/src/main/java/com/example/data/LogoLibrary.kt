@@ -142,6 +142,90 @@ object LogoLibrary {
         Unit
     }
 
+    /** What one press of "Refresh logos" produced, so Settings can show it in place. */
+    data class RefreshOutcome(
+        val ok: Boolean,
+        val keys: Int,
+        val dateLabel: String,
+        val error: String,
+    )
+
+    /** When the copy on this device was last written, as the row shows it. */
+    fun cachedInfo(context: Context): Pair<Int, String> {
+        val file = File(context.filesDir, INDEX_FILE)
+        if (!file.exists()) return 0 to ""
+        return index.size to dateLabel(file.lastModified())
+    }
+
+    private fun dateLabel(ms: Long): String {
+        if (ms <= 0L) return ""
+        val cal = java.util.Calendar.getInstance().apply { timeInMillis = ms }
+        val months = arrayOf("Jan", "Feb", "Mar", "Apr", "May", "Jun",
+            "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+        return "${cal.get(java.util.Calendar.DAY_OF_MONTH)} ${months[cal.get(java.util.Calendar.MONTH)]}"
+    }
+
+    /**
+     * Fetches both files again, on demand, and only replaces the cached copies once the new
+     * index parses and carries at least one key. A failure leaves the device exactly as it
+     * was, so a press can never strip him of the logos he already has.
+     */
+    suspend fun refreshNow(context: Context): RefreshOutcome = withContext(Dispatchers.IO) {
+        val indexBody = fetch(INDEX_URL)
+            ?: return@withContext RefreshOutcome(false, index.size, "", "Could not reach the logo index")
+        val overridesBody = fetch(OVERRIDES_URL)
+            ?: return@withContext RefreshOutcome(false, index.size, "", "Could not reach the overrides file")
+        val fresh = parseIndex(indexBody)
+        if (fresh == null) {
+            return@withContext RefreshOutcome(false, index.size, "", "The new logo index did not parse")
+        }
+        if (fresh.isEmpty()) {
+            return@withContext RefreshOutcome(false, index.size, "", "The new logo index came back empty")
+        }
+        val dir = context.filesDir
+        writeAtomically(File(dir, INDEX_FILE), indexBody)
+        writeAtomically(File(dir, OVERRIDES_FILE), overridesBody)
+        index.clear()
+        index.putAll(fresh)
+        overrides.clear()
+        overrides.putAll(parseOverrides(overridesBody))
+        version++
+        RefreshOutcome(true, fresh.size, dateLabel(System.currentTimeMillis()), "")
+    }
+
+    private fun writeAtomically(target: File, body: String) {
+        val temp = File(target.parentFile, target.name + ".new")
+        runCatching {
+            temp.writeText(body)
+            if (target.exists()) target.delete()
+            if (!temp.renameTo(target)) target.writeText(body)
+        }.onFailure { temp.delete() }
+    }
+
+    private fun parseIndex(body: String): HashMap<String, String>? = runCatching {
+        val logos = JSONObject(body).optJSONObject("logos") ?: return@runCatching null
+        val map = HashMap<String, String>(40_000)
+        val keys = logos.keys()
+        while (keys.hasNext()) {
+            val k = keys.next()
+            val v = logos.optString(k)
+            if (v.startsWith("https://")) map[k] = v
+        }
+        map
+    }.getOrNull()
+
+    private fun parseOverrides(body: String): Map<String, String> = runCatching {
+        val logos = JSONObject(body).optJSONObject("logos") ?: return@runCatching emptyMap()
+        val map = HashMap<String, String>()
+        val keys = logos.keys()
+        while (keys.hasNext()) {
+            val k = keys.next()
+            val v = logos.optString(k)
+            if (v.startsWith("https://")) map[normalise(k)] = v
+        }
+        map
+    }.getOrDefault(emptyMap())
+
     /** Same rules as the generator: strip decoration, not meaning. */
     fun normalise(raw: String): String {
         var s = raw.lowercase()
