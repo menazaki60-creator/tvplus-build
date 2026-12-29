@@ -490,6 +490,11 @@ fun GuideScreen(
                                             // window pages down and focus keeps its row.
                                             event.key == Key.DirectionDown && idx == lastVisible -> stepChannel(1)
                                             event.key == Key.DirectionUp && idx == firstVisible -> stepChannel(-1)
+                                            // Channel up/down on the remote jumps a whole screen.
+                                            event.key == Key.PageDown || event.key == Key.ChannelDown ->
+                                                stepChannel(guideRowCount)
+                                            event.key == Key.PageUp || event.key == Key.ChannelUp ->
+                                                stepChannel(-guideRowCount)
                                             else -> false
                                         }
                                     },
