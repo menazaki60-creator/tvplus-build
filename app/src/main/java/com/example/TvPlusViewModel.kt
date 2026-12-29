@@ -130,6 +130,9 @@ class TvPlusViewModel(application: Application) : AndroidViewModel(application) 
         },
     )
 
+    /** One bundled fetch per process, whichever of the intro or the start-up path gets there first. */
+    private var bundledLoadStarted = false
+
     init {
         repo.installCrashReporter()
 
@@ -158,7 +161,9 @@ class TvPlusViewModel(application: Application) : AndroidViewModel(application) 
             val firstChannel = cachedChannels.firstOrNull()
             _uiState.update { state ->
                 state.copy(
-                    showIntro = cachedPlaylists.isEmpty(),
+                    // The opening plays on every cold launch. It used to be gated on an empty
+                    // cache, which never happened because the bundled source always exists.
+                    showIntro = true,
                     playlists = cachedPlaylists,
                     allChannels = cachedChannels,
                     epgByMatchKey = epgMap,
@@ -169,7 +174,9 @@ class TvPlusViewModel(application: Application) : AndroidViewModel(application) 
                     nowMs = System.currentTimeMillis(),
                 )
             }
-            if (openingFinished) loadBundledPlaylistIfNeeded()
+            // The fetch and parse run during the four-second opening, off the main thread, so the
+            // list is ready when the intro hands over. The intro keeps its fixed four seconds.
+            loadBundledPlaylistIfNeeded()
         }
 
         // Observe persisted settings without blocking startup
@@ -316,6 +323,8 @@ class TvPlusViewModel(application: Application) : AndroidViewModel(application) 
                 showIntro = false,
                 showGuideOptions = false,
                 playback = it.playback.copy(
+                    // His spec: choosing a channel takes the whole screen, no rail, no grid.
+                    isFullscreen = true,
                     errorMessage = null,
                     errorMsg = null,
                     hopStatusMessage = if (resetHops) null else it.playback.hopStatusMessage,
@@ -704,18 +713,21 @@ class TvPlusViewModel(application: Application) : AndroidViewModel(application) 
      * shows a line instead of the ten-channel offline demo.
      */
     private fun loadBundledPlaylistIfNeeded() {
+        if (bundledLoadStarted) return
         val state = _uiState.value
         val source = state.playlists.firstOrNull { it.id == BundledPlaylist.PLAYLIST_ID && it.enabled }
             ?: return
         val hasRealChannels = state.allChannels.count { it.playlistId == source.id } > BundledPlaylist.channels.size
         val stale = System.currentTimeMillis() - source.lastUpdatedMs > 24L * 60L * 60L * 1000L
         if (hasRealChannels && !stale) return
-        viewModelScope.launch {
-            _uiState.update { it.copy(isLoadingContent = true) }
+        bundledLoadStarted = true
+        // No loading lock: the guide already draws its skeleton, and the remote has to work while
+        // the list is on its way instead of being swallowed by a full-screen blocker.
+        viewModelScope.launch(Dispatchers.IO) {
             runCatching { refreshPlaylistChannels(source) }
-            _uiState.update { it.copy(isLoadingContent = false) }
         }
     }
+
 
     fun refreshAllPlaylists() {
         runLockedRefresh(
