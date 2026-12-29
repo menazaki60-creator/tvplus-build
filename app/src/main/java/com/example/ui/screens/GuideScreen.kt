@@ -2,6 +2,9 @@ package com.example.ui.screens
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -48,6 +51,8 @@ import com.example.data.Programme
 import com.example.data.WeatherSnapshot
 import com.example.ui.components.ChannelLogoBadge
 import com.example.ui.components.FittedCategoryChipRow
+import com.example.ui.components.categoryAccentColor
+import com.example.ui.i18n.localizedCategoryLabel
 import com.example.ui.components.OptionsMenuPanel
 import com.example.ui.components.PreviewCard
 import com.example.ui.components.TopStatusBar
@@ -154,41 +159,30 @@ fun GuideScreen(
         }
         val topGap = if (isCompactHeight) 4.dp else 8.dp
 
-        Column(
+        Row(
             modifier = Modifier.fillMaxSize(),
-            verticalArrangement = Arrangement.spacedBy(topGap),
+            horizontalArrangement = Arrangement.spacedBy(if (isCompactHeight) 6.dp else 10.dp),
         ) {
+            // TiviMate groups strip: narrow vertical column of groups with counts, right of the rail
+            GuideGroupsStrip(
+                channels = channels,
+                selectedCategory = selectedCategory,
+                onSelect = onSelectCategory,
+                modifier = Modifier.fillMaxHeight(),
+            )
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight(),
+                verticalArrangement = Arrangement.spacedBy(topGap),
+            ) {
             // Header area (full brightness always — nothing dims during loading)
             Column(
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(topGap),
             ) {
                 if (isWide) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalAlignment = Alignment.Top,
-                    ) {
-                        Column(
-                            modifier = Modifier.weight(0.43f),
-                            verticalArrangement = Arrangement.spacedBy(if (isCompactHeight) 4.dp else 8.dp),
-                        ) {
-                            TopStatusBar(weather = weather, compactMode = isCompactHeight)
-                        }
-                        Column(
-                            modifier = Modifier.weight(0.57f),
-                            verticalArrangement = Arrangement.spacedBy(if (isCompactHeight) 3.dp else 6.dp),
-                            horizontalAlignment = Alignment.End,
-                        ) {
-                            FittedCategoryChipRow(
-                                categories = GUIDE_CATEGORIES,
-                                selectedCategory = selectedCategory,
-                                onSelect = onSelectCategory,
-                                compact = isCompactHeight,
-                                modifier = Modifier.fillMaxWidth(),
-                            )
-                        }
-                    }
+                    TopStatusBar(weather = weather, compactMode = isCompactHeight)
                     // TiviMate shape: the player band and its info panel span the content width,
                     // with the EPG and its ruler underneath.
                     if (activeChannel != null) {
@@ -486,6 +480,72 @@ fun GuideScreen(
                         }
                     },
                     modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp),
+                )
+            }
+            }
+        }
+    }
+}
+
+@Composable
+private fun GuideGroupsStrip(
+    channels: List<Channel>,
+    selectedCategory: String,
+    onSelect: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier
+            .width(132.dp)
+            .testTag("guide_groups_strip")
+            .tvPanelCanvas(
+                cornerRadius = 14.dp,
+                fillColor = if (TvIsLightTheme) TvPanelDark else TvPanelDark.copy(alpha = 0.72f),
+                borderColor = TvBorderMuted,
+            )
+            .padding(6.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        GUIDE_CATEGORIES.forEach { cat ->
+            val count = if (cat == "All Channels") channels.size
+            else channels.count { it.group.equals(cat, ignoreCase = true) }
+            val active = cat == selectedCategory
+            val accent = categoryAccentColor(cat)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(46.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(if (active) accent.copy(alpha = 0.22f) else Color.Transparent)
+                    .clickable { onSelect(cat) }
+                    .padding(horizontal = 9.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(6.dp)
+                        .clip(CircleShape)
+                        .background(accent),
+                )
+                Text(
+                    text = localizedCategoryLabel(cat),
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.labelMedium.copy(
+                        fontSize = 11.sp,
+                        color = if (active) TvTextPrimary else TvTextSecondary,
+                        platformStyle = PlatformTextStyle(includeFontPadding = false),
+                    ),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = count.toString(),
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontSize = 10.sp,
+                        color = if (active) accent else TvTextMuted,
+                        platformStyle = PlatformTextStyle(includeFontPadding = false),
+                    ),
                 )
             }
         }
