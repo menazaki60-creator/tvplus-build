@@ -257,28 +257,23 @@ class ExampleRobolectricTest {
         )
         assertEquals(0, composeRule.onAllNodes(hasScrollAction()).fetchSemanticsNodes().size)
         listOf(
-            "playlists",
-            "hidden",
-            "logos",
-            "clean_names",
-            "epg",
-            "autoplay",
-            "crash",
-            "update",
-            "theme",
-            "language",
-            "intro",
+            "page_playlists",
+            "page_playback",
+            "page_appearance",
+            "page_parental",
+            "page_updates",
+            "page_about",
         ).forEach { id ->
             composeRule.onNodeWithTag("settings_row_$id").assertIsDisplayed()
         }
         composeRule.onNodeWithTag("settings_header_title").assertTextEquals("Settings")
-        composeRule.onNodeWithText("Clean Channel Names").assertIsDisplayed()
-        composeRule.onNodeWithText("Theme & Colours").assertIsDisplayed()
-        composeRule.onNodeWithText("Language").assertIsDisplayed()
-        composeRule.onNodeWithText("Replay Setup Intro").assertIsDisplayed()
+        composeRule.onNodeWithText("Playback").assertIsDisplayed()
+        composeRule.onNodeWithText("Appearance").assertIsDisplayed()
 
         // Language switching: Arabic -> RTL (rail moves to RIGHT edge, header is Arabic)
         try {
+            composeRule.onNodeWithTag("settings_row_page_appearance").performClick()
+            composeRule.waitForIdle()
             composeRule.onNodeWithTag("settings_row_language").performClick()
             composeRule.waitForIdle()
             composeRule.onNodeWithTag("language_picker_dialog").assertIsDisplayed()
@@ -385,6 +380,10 @@ class ExampleRobolectricTest {
         composeRule.waitForIdle()
 
         // Replay Setup Intro -> step through all 7 slides -> verify zero bleed-through & multi-view thumbnails
+        composeRule.onNodeWithTag("settings_row_page_back").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("settings_row_page_about").performClick()
+        composeRule.waitForIdle()
         composeRule.onNodeWithTag("settings_row_intro").performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("setup_intro_screen").assertIsDisplayed()
