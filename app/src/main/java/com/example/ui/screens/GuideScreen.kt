@@ -23,6 +23,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -35,6 +37,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -55,6 +58,8 @@ import com.example.ui.components.categoryAccentColor
 import com.example.ui.i18n.localizedCategoryLabel
 import com.example.ui.components.OptionsMenuPanel
 import com.example.ui.components.PreviewCard
+import androidx.media3.common.MediaItem
+import androidx.media3.exoplayer.ExoPlayer
 import com.example.ui.components.TopStatusBar
 import com.example.ui.components.TvMarkCrimson
 import com.example.ui.components.TvPlusListLoader
@@ -118,6 +123,8 @@ fun GuideScreen(
     isLoading: Boolean = false,
     // Live TV shows the player band; Guide is browse-ahead and keeps the EPG without it.
     showPlayerBand: Boolean = true,
+    // Play the focused channel live in the band. Off by default so tests and previews stay inert.
+    showLivePreview: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     // Without the player band the guide has the whole height, so it shows more channels
@@ -125,6 +132,21 @@ fun GuideScreen(
     val guideRowCount = if (showPlayerBand) VISIBLE_GUIDE_ROWS else VISIBLE_GUIDE_ROWS + 5
     val visibleChannels = remember(channels, guideRowCount) {
         channels.take(guideRowCount)
+    }
+
+    // Live preview player for the band. One stream only: released as soon as this screen leaves
+    // composition, so opening a channel fullscreen can never leave two streams audible.
+    val previewContext = LocalContext.current
+    val previewPlayer = remember(showLivePreview) {
+        if (!showLivePreview) null else runCatching { ExoPlayer.Builder(previewContext).build() }.getOrNull()
+    }
+    DisposableEffect(previewPlayer) {
+        onDispose {
+            runCatching {
+                previewPlayer?.stop()
+                previewPlayer?.release()
+            }
+        }
     }
     val activeChannel = remember(visibleChannels, focusedChannelId) {
         visibleChannels.firstOrNull { it.id == focusedChannelId } ?: visibleChannels.firstOrNull()
@@ -138,6 +160,28 @@ fun GuideScreen(
         activeChannelProgs.firstOrNull { nowMs >= it.startMs && nowMs < it.endMs }
             ?: activeChannelProgs.lastOrNull { it.startMs <= nowMs }
             ?: activeChannelProgs.firstOrNull()
+    }
+
+    val previewChannel = remember(channels, focusedChannelId, showPlayerBand) {
+        if (!showPlayerBand) null
+        else channels.firstOrNull { it.id == focusedChannelId } ?: channels.firstOrNull()
+    }
+    LaunchedEffect(previewPlayer, previewChannel?.id, previewChannel?.streamUrl) {
+        val player = previewPlayer ?: return@LaunchedEffect
+        val url = previewChannel?.streamUrl.orEmpty()
+        if (url.isBlank()) {
+            runCatching {
+                player.stop()
+                player.clearMediaItems()
+            }
+            return@LaunchedEffect
+        }
+        runCatching {
+            player.volume = 1f
+            player.playWhenReady = true
+            player.setMediaItem(MediaItem.fromUri(url))
+            player.prepare()
+        }
     }
 
     // Anchor timeline window starting 1 half-hour before current half-hour (matches reference 8:30 PM .. 11:00 PM)
@@ -199,6 +243,7 @@ fun GuideScreen(
                             useRuntimeLogoLibrary = settings.useRuntimeLogoLibrary,
                             onWatchClick = { onWatchChannel(activeChannel) },
                             cardHeight = previewCardHeight,
+                            previewPlayer = previewPlayer,
                             modifier = Modifier.fillMaxWidth(),
                         )
                     }
@@ -220,6 +265,7 @@ fun GuideScreen(
                             useRuntimeLogoLibrary = settings.useRuntimeLogoLibrary,
                             onWatchClick = { onWatchChannel(activeChannel) },
                             cardHeight = 124.dp,
+                            previewPlayer = previewPlayer,
                         )
                     }
                 }
