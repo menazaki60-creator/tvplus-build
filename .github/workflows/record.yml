@@ -81,12 +81,20 @@ jobs:
             adb wait-for-device
             adb shell settings put global window_animation_scale 0 || true
             adb install -r app/build/outputs/apk/debug/app-debug.apk
+            adb logcat -c || true
+            adb shell dumpsys gfxinfo com.tvplus.player reset || true
             adb shell am start -W -n com.tvplus.player/com.example.MainActivity
             # The bundled source is the real free playlist. Wait for it to download and parse so the
             # video is the line, not the ten-channel offline list.
             sleep 80
             adb shell screencap -p /sdcard/shot1.png
             adb pull /sdcard/shot1.png shot1.png
+            echo "=== TVPERF (playlist fetch, parse, apply) ==="
+            adb logcat -d -s TVPERF:I | tail -40
+            echo "=== Activity first frame ==="
+            adb logcat -d | grep -iE "Displayed com.tvplus.player|Fully drawn" | tail -5
+            echo "=== memory after the list is loaded ==="
+            adb shell dumpsys meminfo com.tvplus.player | head -25
             # A demo of someone using the app with the remote: no dialogs, no taps.
             adb shell "screenrecord --time-limit 45 --size 1280x720 --bit-rate 6000000 /sdcard/rec.mp4 > /dev/null 2>&1 &"
             sleep 4
@@ -109,6 +117,8 @@ jobs:
             adb pull /sdcard/rec.mp4 rec.mp4
             adb shell screencap -p /sdcard/shot2.png
             adb pull /sdcard/shot2.png shot2.png
+            echo "=== frame stats after scrolling ==="
+            adb shell dumpsys gfxinfo com.tvplus.player | grep -A6 -iE "Total frames rendered|Janky frames" | head -20
             ls -l rec.mp4 shot1.png shot2.png
 
       - name: Cut the dead time so the demo reads as movement
