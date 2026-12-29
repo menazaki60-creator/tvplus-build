@@ -63,6 +63,21 @@ jobs:
           path: out/*.apk
           if-no-files-found: error
 
+      - name: Refresh the logo index
+        if: ${{ !contains(github.event.head_commit.message, 'refresh the logo index') }}
+        run: |
+          python3 docs/logos/build-index.py docs/logos/index.json
+          git config user.name "tvplus-ci"
+          git config user.email "tvplus-ci@users.noreply.github.com"
+          git add docs/logos/index.json docs/logos/overrides.json
+          if git diff --cached --quiet; then
+            echo "logo index unchanged"
+          else
+            git commit -m "chore: refresh the logo index"
+            git pull --rebase --autostash origin main || true
+            git push || echo "index push skipped: main moved during the run"
+          fi
+
       - name: Publish to GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
