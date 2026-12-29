@@ -176,13 +176,13 @@ data class CrashReport(
     val stackTrace: String,
 )
 
-@Immutable
 /**
  * What the Settings header shows: the build's own version and code, from BuildConfig. It used to
  * show a hardcoded "1.0.0" until an update check happened to overwrite it.
  */
 val APP_VERSION_LABEL: String = BuildConfig.VERSION_NAME + " (" + BuildConfig.VERSION_CODE + ")"
 
+@Immutable
 data class UpdateCheckResult(
     val checking: Boolean = false,
     val currentVersion: String = APP_VERSION_LABEL,
