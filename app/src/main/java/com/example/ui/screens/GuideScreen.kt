@@ -499,7 +499,7 @@ private fun GuideGroupsStrip(
 ) {
     Column(
         modifier = modifier
-            .width(165.dp)
+            .width(172.dp)
             .testTag("guide_groups_strip")
             .tvPanelCanvas(
                 cornerRadius = 14.dp,
@@ -536,7 +536,7 @@ private fun GuideGroupsStrip(
                     text = localizedCategoryLabel(cat),
                     modifier = Modifier.weight(1f),
                     style = MaterialTheme.typography.labelMedium.copy(
-                        fontSize = 11.sp,
+                        fontSize = 10.sp,
                         color = if (active) TvTextPrimary else TvTextSecondary,
                         platformStyle = PlatformTextStyle(includeFontPadding = false),
                     ),
