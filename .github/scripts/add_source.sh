@@ -6,7 +6,7 @@
 set -u
 URL="${PLAYLIST_URL:-}"
 shot() { adb shell screencap -p "/sdcard/$1.png" >/dev/null 2>&1; adb pull "/sdcard/$1.png" "$1.png" >/dev/null 2>&1; }
-tap() { adb shell input tap "$1" "$2"; sleep "${3:-1.5}"; }
+tap() { adb shell input tap "$1" "$2"; sleep 0.8; adb shell input keyevent 23; sleep "${3:-1.5}"; }
 key() { adb shell input keyevent "$1"; sleep "${2:-0.6}"; }
 
 if [ -z "$URL" ]; then
