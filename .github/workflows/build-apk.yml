@@ -83,16 +83,12 @@ jobs:
       - name: Show test failures
         if: always()
         run: |
-          echo "===== WHAT WENT WRONG ====="
-          grep -A 30 "What went wrong" gradle-render.log || true
-          echo "===== LAST 70 LINES ====="
-          tail -70 gradle-render.log || true
-          for f in $(find app/build/test-results -name '*.xml' 2>/dev/null); do
-            if grep -q '<failure' "$f"; then
-              echo "=== $f"
-              sed -n '/<failure/,/<\/failure>/p' "$f" | head -40
-            fi
-          done
+          echo "===== TEST RESULT FILES ====="
+          find app/build -name '*.xml' -path '*test-results*' 2>/dev/null | head -20
+          echo "===== SUITES ====="
+          grep -h -o '<testsuite name="[^"]*" tests="[0-9]*" skipped="[0-9]*" failures="[0-9]*" errors="[0-9]*"' $(find app/build -name '*.xml' -path '*test-results*' 2>/dev/null) 2>/dev/null | head -10
+          echo "===== FAILURE MESSAGES ====="
+          grep -h -A 2 '<failure' $(find app/build -name '*.xml' -path '*test-results*' 2>/dev/null) 2>/dev/null | cut -c1-400 | head -50
 
       - name: Commit the renders to docs/renders
         run: |
