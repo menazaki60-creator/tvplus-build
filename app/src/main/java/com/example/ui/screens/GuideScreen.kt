@@ -116,6 +116,8 @@ fun GuideScreen(
     isMuted: Boolean = false,
     recordingChannelIds: Set<String> = emptySet(),
     isLoading: Boolean = false,
+    // Live TV shows the player band; Guide is browse-ahead and keeps the EPG without it.
+    showPlayerBand: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
     val visibleChannels = remember(channels) {
@@ -185,7 +187,7 @@ fun GuideScreen(
                     TopStatusBar(weather = weather, compactMode = isCompactHeight)
                     // TiviMate shape: the player band and its info panel span the content width,
                     // with the EPG and its ruler underneath.
-                    if (activeChannel != null) {
+                    if (activeChannel != null && showPlayerBand) {
                         PreviewCard(
                             channel = activeChannel,
                             programme = activeProgramme,
@@ -206,7 +208,7 @@ fun GuideScreen(
                         compact = true,
                         modifier = Modifier.fillMaxWidth(),
                     )
-                    if (activeChannel != null) {
+                    if (activeChannel != null && showPlayerBand) {
                         PreviewCard(
                             channel = activeChannel,
                             programme = activeProgramme,
