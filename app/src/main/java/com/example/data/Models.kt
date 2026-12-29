@@ -1,5 +1,7 @@
 package com.example.data
 
+import com.example.BuildConfig
+
 import androidx.compose.runtime.Immutable
 
 enum class NavTab(val label: String) {
@@ -175,9 +177,15 @@ data class CrashReport(
 )
 
 @Immutable
+/**
+ * What the Settings header shows: the build's own version and code, from BuildConfig. It used to
+ * show a hardcoded "1.0.0" until an update check happened to overwrite it.
+ */
+val APP_VERSION_LABEL: String = BuildConfig.VERSION_NAME + " (" + BuildConfig.VERSION_CODE + ")"
+
 data class UpdateCheckResult(
     val checking: Boolean = false,
-    val currentVersion: String = "1.0.0",
+    val currentVersion: String = APP_VERSION_LABEL,
     val latestVersion: String = "1.0.0",
     val hasUpdate: Boolean = false,
     val statusKey: String = "tap",
