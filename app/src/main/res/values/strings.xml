@@ -261,4 +261,5 @@
     <string name="settings_updates_sub">Check for updates and crash reports</string>
     <string name="settings_about_title">About</string>
     <string name="settings_about_sub">Version, setup intro</string>
+    <string name="settings_logo_refresh_title">Refresh logos</string>
 </resources>
