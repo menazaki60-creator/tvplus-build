@@ -82,7 +82,9 @@ fun ChannelLogoBadge(
     channel: Channel,
     useRuntimeLogoLibrary: Boolean,
     modifier: Modifier = Modifier,
-    width: Dp = 44.dp,
+    // The logo assets are 512x256, so the slot is a 2:1 rectangle: a wide mark reads at its
+    // own proportions instead of being squeezed into a square.
+    width: Dp = 52.dp,
     height: Dp = 26.dp,
     allowWikiLookup: Boolean = false,
 ) {
@@ -121,11 +123,9 @@ fun ChannelLogoBadge(
     val heightPx = with(density) { height.roundToPx().coerceAtLeast(1) }
 
     Box(
-        modifier = modifier
-            .size(width = width, height = height)
-            .clip(RoundedCornerShape(6.dp))
-            .background(TvPillSurface)
-            .border(0.75.dp, tint.copy(alpha = 0.45f), RoundedCornerShape(6.dp)),
+        // No container: the mark sits alone on the row background, and the monogram is plain
+        // letters. A box around a logo reads as a tile; the row already gives it a place.
+        modifier = modifier.size(width = width, height = height),
         contentAlignment = Alignment.Center,
     ) {
         if (logoUrl != null) {
@@ -150,9 +150,7 @@ fun ChannelLogoBadge(
                 imageLoader = imageLoader,
                 contentDescription = "${channel.rawName} logo",
                 contentScale = ContentScale.Fit,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = 3.dp, vertical = 2.dp),
+                modifier = Modifier.fillMaxSize(),
                 loading = { MonogramText(monogram, tint) },
                 error = { MonogramText(monogram, tint) },
             )
