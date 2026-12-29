@@ -115,6 +115,7 @@ jobs:
             ls -l rec.mp4 shot1.png shot2.png
 
       - name: Keep the recording
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: app-recording
@@ -124,10 +125,10 @@ jobs:
             shot1.png
             shot2.png
             s1*.png
-          if-no-files-found: error
+          if-no-files-found: warn
 
       - name: Publish the recording to a release
-        if: success()
+        if: always()
         uses: softprops/action-gh-release@v2
         with:
           tag_name: record-${{ github.run_number }}
