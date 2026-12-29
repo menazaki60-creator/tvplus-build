@@ -23,6 +23,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.ui.PlayerView
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
@@ -69,6 +72,8 @@ fun PreviewCard(
     onWatchClick: () -> Unit,
     modifier: Modifier = Modifier,
     cardHeight: Dp = 140.dp,
+    // Live muted preview of the focused channel. Null keeps the bundled artwork.
+    previewPlayer: ExoPlayer? = null,
 ) {
     var focused by remember { mutableStateOf(false) }
     val isCompact = cardHeight <= 132.dp
@@ -114,7 +119,9 @@ fun PreviewCard(
         horizontalArrangement = Arrangement.spacedBy(if (isCompact) 10.dp else 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        // Left video thumbnail with inset LIVE badge
+        // Live video of the focused channel. No artwork, no placeholder picture:
+        // when there is no stream the band is just the information panel.
+        if (previewPlayer != null) {
         Box(
             modifier = Modifier
                 .fillMaxHeight()
@@ -122,12 +129,14 @@ fun PreviewCard(
                 .clip(RoundedCornerShape(10.dp))
                 .border(1.dp, TvBorderSubtle, RoundedCornerShape(10.dp)),
         ) {
-            AsyncImage(
-                model = thumbRes,
-                contentDescription = programme?.title ?: displayChannelName,
-                placeholder = previewPainter,
-                error = previewPainter,
-                contentScale = ContentScale.Crop,
+            AndroidView(
+                factory = { ctx ->
+                    PlayerView(ctx).apply {
+                        useController = false
+                        player = previewPlayer
+                        setShutterBackgroundColor(android.graphics.Color.TRANSPARENT)
+                    }
+                },
                 modifier = Modifier.fillMaxSize(),
             )
             Row(
@@ -159,6 +168,7 @@ fun PreviewCard(
                     softWrap = false,
                 )
             }
+        }
         }
 
         // Right metadata column — balanced vertical fit so TV-PG & Dolby 5.1 are never clipped
