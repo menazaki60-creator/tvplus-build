@@ -1,6 +1,8 @@
 package com.example
 
 import android.app.Application
+import android.content.Intent
+import androidx.core.content.FileProvider
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.media3.common.C
@@ -32,6 +34,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import java.io.File
 import java.util.UUID
 
 data class TvUiState(
@@ -744,6 +747,50 @@ class TvPlusViewModel(application: Application) : AndroidViewModel(application) 
             _uiState.update { it.copy(updateStatus = it.updateStatus.copy(checking = true)) }
             val result = repo.checkForUpdates()
             _uiState.update { it.copy(updateStatus = result) }
+        }
+    }
+
+    /** Downloads the release APK and hands it to the system installer. */
+    fun downloadAndInstallUpdate() {
+        val status = _uiState.value.updateStatus
+        if (status.apkUrl.isBlank() || status.statusKey == "downloading") return
+        viewModelScope.launch {
+            _uiState.update {
+                it.copy(updateStatus = it.updateStatus.copy(statusKey = "downloading", statusMessage = "Downloading 0%"))
+            }
+            repo.downloadUpdateApk(status.apkUrl, status.latestVersion) { pct ->
+                _uiState.update {
+                    it.copy(updateStatus = it.updateStatus.copy(statusMessage = "Downloading $pct%"))
+                }
+            }.fold(
+                onSuccess = { file ->
+                    _uiState.update {
+                        it.copy(updateStatus = it.updateStatus.copy(statusKey = "ready", statusMessage = "Opening the installer"))
+                    }
+                    installApk(file)
+                },
+                onFailure = { error ->
+                    _uiState.update {
+                        it.copy(updateStatus = it.updateStatus.copy(statusKey = "error", statusMessage = "Download failed: ${error.message ?: "unknown error"}"))
+                    }
+                },
+            )
+        }
+    }
+
+    private fun installApk(file: File) {
+        val ctx = getApplication<Application>()
+        runCatching {
+            val uri = FileProvider.getUriForFile(ctx, "${ctx.packageName}.fileprovider", file)
+            val intent = Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(uri, "application/vnd.android.package-archive")
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            ctx.startActivity(intent)
+        }.onFailure {
+            _uiState.update { state ->
+                state.copy(updateStatus = state.updateStatus.copy(statusKey = "error", statusMessage = "Could not open the installer"))
+            }
         }
     }
 
