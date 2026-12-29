@@ -169,6 +169,7 @@ class TvPlusViewModel(application: Application) : AndroidViewModel(application) 
                     nowMs = System.currentTimeMillis(),
                 )
             }
+            loadBundledPlaylistIfNeeded()
         }
 
         // Observe persisted settings without blocking startup
@@ -681,21 +682,55 @@ class TvPlusViewModel(application: Application) : AndroidViewModel(application) 
         _uiState.update { it.copy(syncStatus = null, syncStatusMessage = null) }
     }
 
+    /**
+     * The bundled free source is a real playlist on a real URL: eleven thousand channels, its own
+     * groups, its own tvg-id and tvg-logo. Fetch it once on a cold or stale start so the guide
+     * shows a line instead of the ten-channel offline demo.
+     */
+    private fun loadBundledPlaylistIfNeeded() {
+        val state = _uiState.value
+        val source = state.playlists.firstOrNull { it.id == BundledPlaylist.PLAYLIST_ID && it.enabled }
+            ?: return
+        val hasRealChannels = state.allChannels.count { it.playlistId == source.id } > BundledPlaylist.channels.size
+        val stale = System.currentTimeMillis() - source.lastUpdatedMs > 24L * 60L * 60L * 1000L
+        if (hasRealChannels && !stale) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoadingContent = true) }
+            runCatching { refreshPlaylistChannels(source) }
+            _uiState.update { it.copy(isLoadingContent = false) }
+        }
+    }
+
     fun refreshAllPlaylists() {
         runLockedRefresh(
             initialMessage = LocalizedMessage(R.string.msg_refreshing_all),
             legacyMessage = "Refreshing playlists & EPG...",
         ) {
+            // The bundled free source is a real playlist on a real URL, not a hardcoded list,
+            // so it is fetched like any other. Its ten-channel list is only the offline fallback.
             _uiState.value.playlists.filter { it.enabled }.forEach { src ->
-                if (src.type != PlaylistType.BUNDLED) refreshPlaylistChannels(src)
+                refreshPlaylistChannels(src)
             }
             refreshEpgInternal()
         }
     }
 
     private suspend fun refreshPlaylistChannels(source: PlaylistSource) = withContext(Dispatchers.IO) {
+        var offlineDemo = false
         val fetched: Result<List<Channel>> = when (source.type) {
-            PlaylistType.BUNDLED -> Result.success(BundledPlaylist.channels)
+            PlaylistType.BUNDLED -> PlaylistParsers.fetchText(source.url).map { text ->
+                PlaylistParsers.parseM3u(text, source.id, startChannelNumber = 1)
+            }.mapCatching { list ->
+                if (list.isEmpty()) error("the free playlist came back empty")
+                list
+            }.recoverCatching {
+                // No network: keep what is on the device, and say so plainly in the source name.
+                val cached = repo.loadCachedChannelsSync().filter { it.playlistId == source.id }
+                if (cached.isNotEmpty()) cached else {
+                    offlineDemo = true
+                    BundledPlaylist.channels
+                }
+            }
             PlaylistType.M3U -> PlaylistParsers.fetchText(source.url).map { text ->
                 PlaylistParsers.parseM3u(text, source.id, startChannelNumber = _uiState.value.allChannels.size + 1)
             }
@@ -705,7 +740,20 @@ class TvPlusViewModel(application: Application) : AndroidViewModel(application) 
             onSuccess = { list ->
                 val merged = _uiState.value.allChannels.filterNot { it.playlistId == source.id } + list
                 val updatedPlaylists = _uiState.value.playlists.map {
-                    if (it.id == source.id) it.copy(channelCount = list.size, lastUpdatedMs = System.currentTimeMillis()) else it
+                    when {
+                        it.id != source.id -> it
+                        offlineDemo -> it.copy(
+                            name = "TV+ Free Live (offline demo)",
+                            channelCount = list.size,
+                            lastUpdatedMs = System.currentTimeMillis(),
+                        )
+                        it.type == PlaylistType.BUNDLED -> it.copy(
+                            name = "TV+ Free Live",
+                            channelCount = list.size,
+                            lastUpdatedMs = System.currentTimeMillis(),
+                        )
+                        else -> it.copy(channelCount = list.size, lastUpdatedMs = System.currentTimeMillis())
+                    }
                 }
                 repo.saveCachedChannels(merged)
                 repo.savePlaylists(updatedPlaylists)
