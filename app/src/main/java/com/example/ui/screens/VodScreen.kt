@@ -274,8 +274,8 @@ private fun VodPosterCard(
 ) {
     var focused by remember { mutableStateOf(false) }
     val active = isSelected || focused
-    val posterRes = item.posterRes.takeIf { it != 0 } ?: R.drawable.img_card_neon_drift
-    val previewPainter = if (LocalInspectionMode.current) painterResource(posterRes) else null
+    // Only the playlist's own artwork. No borrowed or stock image, ever.
+    val posterUrl = item.posterUrl
     val shape = RoundedCornerShape(VOD_POSTER_RADIUS)
 
     Box(
@@ -302,14 +302,14 @@ private fun VodPosterCard(
                 shape = shape,
             ),
     ) {
-        AsyncImage(
-            model = posterRes,
-            contentDescription = item.title,
-            placeholder = previewPainter,
-            error = previewPainter,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxSize(),
-        )
+        if (posterUrl.isNotBlank()) {
+            AsyncImage(
+                model = posterUrl,
+                contentDescription = item.title,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
         val narrowCard = cardWidth < 120.dp
         Column(
             modifier = Modifier
