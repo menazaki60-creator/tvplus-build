@@ -12,6 +12,8 @@ import com.example.data.Channel
 import com.example.data.CrashReport
 import com.example.data.LocalizedMessage
 import com.example.data.NameCleaner
+import com.example.ui.components.LogoImageLoader
+import com.example.data.LogoLibrary
 import com.example.data.NavTab
 import com.example.data.PlaybackUiState
 import com.example.data.PlaylistParsers
@@ -37,12 +39,21 @@ import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 import java.util.UUID
 
+/** One press of "Refresh logos" in Settings: idle, running, then the count or the error. */
+data class LogoRefreshState(
+    val running: Boolean = false,
+    val keys: Int = 0,
+    val dateLabel: String = "",
+    val message: String = "",
+)
+
 data class TvUiState(
     val activeTab: NavTab = NavTab.GUIDE,
     val showIntro: Boolean = false,
     val openPlaylistsOnEnter: Boolean = false,
     val showThemeSettings: Boolean = false,
     val showSearch: Boolean = false,
+    val logoRefresh: LogoRefreshState = LogoRefreshState(),
     val showGuideOptions: Boolean = false,
     val playlists: List<PlaylistSource> = emptyList(),
     val allChannels: List<Channel> = emptyList(),
@@ -121,6 +132,14 @@ class TvPlusViewModel(application: Application) : AndroidViewModel(application) 
 
     init {
         repo.installCrashReporter()
+
+        // The logo row shows what this device already holds before anyone presses it.
+        runCatching {
+            val (keys, date) = LogoLibrary.cachedInfo(getApplication())
+            if (keys > 0) {
+                _uiState.update { it.copy(logoRefresh = it.logoRefresh.copy(keys = keys, dateLabel = date)) }
+            }
+        }
 
         // Load playlists, channel list, EPG, and crash logs asynchronously while splash animates
         viewModelScope.launch {
@@ -739,6 +758,39 @@ class TvPlusViewModel(application: Application) : AndroidViewModel(application) 
                     LocalizedMessage(R.string.msg_epg_synced, listOf(remoteProgs.size))
                 },
             )
+        }
+    }
+
+    /**
+     * One press in Settings: fetch the logo index and the overrides again, swap them in only
+     * if they parse and are not empty, drop the cached logo images, and report the new count
+     * in the same row. Never leaves him with no library: on any failure the old files stay.
+     */
+    fun refreshLogos() {
+        if (_uiState.value.logoRefresh.running) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(logoRefresh = it.logoRefresh.copy(running = true, message = "")) }
+            val ctx = getApplication<Application>()
+            val outcome = LogoLibrary.refreshNow(ctx)
+            if (outcome.ok) {
+                runCatching { LogoImageLoader.get(ctx).memoryCache?.clear() }
+                runCatching { LogoImageLoader.get(ctx).diskCache?.clear() }
+            }
+            val message = if (outcome.ok) {
+                "${outcome.keys} logos loaded"
+            } else {
+                outcome.error
+            }
+            _uiState.update {
+                it.copy(
+                    logoRefresh = LogoRefreshState(
+                        running = false,
+                        keys = outcome.keys,
+                        dateLabel = outcome.dateLabel,
+                        message = message,
+                    )
+                )
+            }
         }
     }
 
