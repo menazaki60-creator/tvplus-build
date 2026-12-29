@@ -1,9 +1,15 @@
 package com.example.ui.screens
 
+import android.view.View
 import android.view.ViewGroup
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -57,6 +63,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -84,6 +91,7 @@ import com.example.data.NameCleaner
 import com.example.data.PlaybackUiState
 import com.example.data.Programme
 import com.example.data.TrackOption
+import com.example.ui.components.TvMarkCrimson
 import com.example.ui.components.ChannelLogoBadge
 import com.example.ui.components.OptionMenuItem
 import com.example.ui.components.OptionsMenuPanel
@@ -450,6 +458,9 @@ fun LiveTvScreen(
                         },
                         update = { view ->
                             if (view.player !== exoPlayer) view.player = exoPlayer
+                            // A SurfaceView is its own layer: while it is connecting it would paint
+                            // black over the brand plus. Hide it until the player has a picture.
+                            view.visibility = if (playback.isBuffering) View.INVISIBLE else View.VISIBLE
                         },
                         modifier = Modifier.fillMaxSize(),
                     )
@@ -611,14 +622,12 @@ fun LiveTvScreen(
             }
         }
 
-        // Buffering spinner
+        // Buffering: the brand plus turning over the picture, gone the moment a frame renders.
         if (playback.isBuffering && !playback.isMultiView) {
-            CircularProgressIndicator(
-                color = TvCyan,
-                strokeWidth = 3.dp,
+            BufferingPlus(
                 modifier = Modifier
-                    .size(42.dp)
-                    .align(Alignment.Center),
+                    .align(Alignment.Center)
+                    .testTag("player_buffering_plus"),
             )
         }
 
@@ -1329,4 +1338,40 @@ private fun TrackPickerDialog(
             TextButton(onClick = onDismiss) { Text(tr(R.string.close), color = TvCyan) }
         },
     )
+}
+
+/**
+ * The Settings.dc.html plus, turning while the player connects. It is drawn in the app's crimson
+ * rather than the system spinner, and it is the only thing on screen until the first frame lands.
+ */
+@Composable
+private fun BufferingPlus(modifier: Modifier = Modifier) {
+    val transition = rememberInfiniteTransition(label = "buffering_plus")
+    val angle by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 360f,
+        animationSpec = infiniteRepeatable(tween(durationMillis = 900, easing = LinearEasing)),
+        label = "buffering_plus_angle",
+    )
+    Box(
+        modifier = modifier
+            .size(64.dp)
+            .graphicsLayer { rotationZ = angle },
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            modifier = Modifier
+                .width(64.dp)
+                .height(14.dp)
+                .clip(RoundedCornerShape(7.dp))
+                .background(TvMarkCrimson),
+        )
+        Box(
+            modifier = Modifier
+                .width(14.dp)
+                .height(64.dp)
+                .clip(RoundedCornerShape(7.dp))
+                .background(TvMarkCrimson),
+        )
+    }
 }
