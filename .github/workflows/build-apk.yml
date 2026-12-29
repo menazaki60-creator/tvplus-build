@@ -52,7 +52,21 @@ jobs:
           grep -n "versionCode\|versionName" app/build.gradle.kts
 
       - name: Build debug APK
-        run: ./gradlew assembleDebug --no-daemon --stacktrace
+        run: |
+          set +e
+          ./gradlew assembleDebug --no-daemon --stacktrace 2>&1 | tee build.log
+          status=${PIPESTATUS[0]}
+          if [ "$status" -ne 0 ]; then
+            # Write the compiler errors into the repo so they can be read back without log access.
+            mkdir -p docs/record
+            grep -E "^e: |^w: .*error|error:" build.log | head -40 > docs/record/build-error.txt || true
+            git config user.name "tvplus-ci"
+            git config user.email "tvplus-ci@users.noreply.github.com"
+            git add docs/record/build-error.txt || true
+            git commit -m "ci: record the compiler error [skip ci]" || true
+            git push || true
+          fi
+          exit "$status"
 
       - name: Collect APK
         run: |
