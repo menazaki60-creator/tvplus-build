@@ -12,7 +12,14 @@ wrong logo is worse than the channel's initials:
   4. the logo file name must share a word with the channel name, unless the file name
      is generic; this is what rejects "MTV Lebanon -> Murr_tv.png"
   5. every URL must answer 200 with an image right now, so a dead link never ships
-  6. docs/logos/curated.json wins over all of it, and is never rewritten here
+  6. a key on DENY is removed by hand after an audit proved it points at the wrong
+     channel, and no source may put it back
+  7. docs/logos/curated.json wins over all of it, and is never rewritten here
+
+A second, gap-filling source (tv-logo/tv-logos) is merged after the catalogue: it only
+adds names the catalogue does not have, it drops a name whose files disagree, it drops a
+name whose country disagrees with the catalogue channel of the same name, and every URL
+is probed like the rest.
 
 Run: python3 docs/logos/build-index.py docs/logos/index.json
 """
@@ -28,8 +35,16 @@ import urllib.parse
 import urllib.request
 
 API = 'https://iptv-org.github.io/api/'
+TVLOGOS_TREE = 'https://api.github.com/repos/tv-logo/tv-logos/git/trees/main?recursive=1'
+TVLOGOS_RAW = 'https://raw.githubusercontent.com/tv-logo/tv-logos/main/'
 UA = {'User-Agent': 'TVPlus/1.0 (+https://github.com/menazaki60-creator/tvplus-build)'}
 FORMATS = {'PNG', 'JPEG', 'JPG', 'SVG', 'GIF', 'WEBP'}
+
+# Keys the audit proved wrong. Each one is a channel name whose logo belonged to a
+# different channel; add to this list as the audit finds more, never guess a key in.
+DENY = {
+    'osn',   # osnmedia.ru, a Russian channel: not OSN (Orbit Showtime Network)
+}
 
 # Hosts that block hotlinking, expire, or serve a placeholder.
 BLOCKED_HOSTS = {
@@ -91,7 +106,26 @@ def probe(url, tries=3, pause=0.0):
     return False
 
 
-def build(channels, logos):
+def confirm_alive(candidates, workers=16):
+    """Every URL has to answer with an image right now; failures get a paced second pass."""
+    items = list(candidates.items())
+    with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as pool:
+        first = list(pool.map(lambda kv: probe(kv[1]), items))
+    confirmed = {k: u for (k, u), ok in zip(items, first) if ok}
+    retry = [kv for kv, ok in zip(items, first) if not ok]
+
+    def paced(kv):
+        return probe(kv[1], tries=3, pause=0.35)
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+        second = list(pool.map(paced, retry))
+    recovered = {k: u for (k, u), ok in zip(retry, second) if ok}
+    confirmed.update(recovered)
+    return confirmed, len(retry) - len(recovered), len(recovered)
+
+
+def catalogue(channels, logos):
+    """iptv-org: every channel behind a name must agree on logo and country."""
     by_channel = collections.defaultdict(list)
     for entry in logos:
         url = entry.get('url', '')
@@ -106,7 +140,7 @@ def build(channels, logos):
         if not urls:
             continue
         key = norm(channel['name'])
-        if len(key) < 4:   # a bare three-letter brand is too easy to mis-hit
+        if not key or key in DENY:
             continue
         candidates[key]['urls'].add(sorted(urls)[0])
         candidates[key]['countries'].add(channel.get('country') or '')
@@ -126,32 +160,59 @@ def build(channels, logos):
             continue
         kept[key] = url
 
-    # A dead link is not a logo: prove every one of them answers with an image.
-    # First pass runs wide, second pass is paced for whatever the first pass could not
-    # confirm, so a rate-limited host is not mistaken for a dead logo.
-    items = list(kept.items())
-    with concurrent.futures.ThreadPoolExecutor(max_workers=16) as pool:
-        first = list(pool.map(lambda kv: probe(kv[1]), items))
-    confirmed = {k: u for (k, u), ok in zip(items, first) if ok}
-    retry = [kv for kv, ok in zip(items, first) if not ok]
+    confirmed, dead, recovered = confirm_alive(kept)
+    dropped['dead or non-image'] += dead
+    dropped['recovered on a paced retry'] += recovered
+    return confirmed, dropped
 
-    def paced(kv):
-        return probe(kv[1], tries=3, pause=0.35)
 
-    with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
-        second = list(pool.map(paced, retry))
-    recovered = {k: u for (k, u), ok in zip(retry, second) if ok}
-    confirmed.update(recovered)
+def tvlogos(have, country_of_key):
+    """tv-logo/tv-logos: fills the gaps the catalogue leaves.
 
-    dropped['dead or non-image'] += len(kept) - len(confirmed)
-    dropped['recovered on a paced retry'] += len(recovered)
+    The file name is the channel name, so there is no name/file check to make; the
+    guards that matter are that one name never has two different files, that the file's
+    country code agrees with the catalogue channel of the same name, and that the image
+    answers right now.
+    """
+    tree = fetch_json(TVLOGOS_TREE)
+    groups = collections.defaultdict(lambda: {'urls': set(), 'ccs': set()})
+    for node in tree.get('tree', []):
+        path = node.get('path', '')
+        if node.get('type') != 'blob' or not path.startswith('countries/'):
+            continue
+        if not path.lower().endswith(('.png', '.svg', '.jpg', '.jpeg', '.webp')):
+            continue
+        stem = path.rsplit('/', 1)[-1].rsplit('.', 1)[0]
+        m = re.search(r'-([a-z]{2})$', stem)
+        slug = stem[:m.start()] if m else stem
+        key = norm(slug)
+        if not key or key in DENY or key in have:
+            continue
+        groups[key]['urls'].add(TVLOGOS_RAW + urllib.parse.quote(path))
+        if m:
+            groups[key]['ccs'].add(m.group(1))
+
+    kept, dropped = {}, collections.Counter()
+    for key, info in groups.items():
+        if len(info['urls']) != 1:
+            dropped['ambiguous file name'] += 1
+            continue
+        known = country_of_key.get(key)
+        if known and info['ccs'] and not (info['ccs'] & known):
+            dropped['country conflict with the catalogue'] += 1
+            continue
+        kept[key] = next(iter(info['urls']))
+
+    confirmed, dead, recovered = confirm_alive(kept, workers=8)
+    dropped['dead or non-image'] += dead
+    dropped['recovered on a paced retry'] += recovered
     return confirmed, dropped
 
 
 def main(out_path):
     channels = fetch_json(API + 'channels.json')
     logos = fetch_json(API + 'logos.json')
-    live, dropped = build(channels, logos)
+    live, dropped = catalogue(channels, logos)
 
     curated_path = os.path.join(os.path.dirname(out_path) or '.', 'curated.json')
     curated = {}
@@ -159,12 +220,23 @@ def main(out_path):
         with open(curated_path, encoding='utf-8') as f:
             curated = json.load(f).get('logos', {})
 
-    merged = dict(live)
+    country_of_key = collections.defaultdict(set)
+    for channel in channels:
+        key = norm(channel['name'])
+        if key and channel.get('country'):
+            country_of_key[key].add(channel['country'])
+
+    extra, extra_dropped = tvlogos(set(live) | set(curated), country_of_key)
+
+    merged = dict(extra)            # the gap filler, weakest
+    merged.update(live)             # the audited catalogue wins over it
     merged.update(curated)          # hand-curated always wins
+    for key in DENY:                # and nothing may bring a denied key back
+        merged.pop(key, None)
 
     doc = {
         'v': 4,
-        'source': 'https://github.com/iptv-org/api',
+        'source': 'https://github.com/iptv-org/api + https://github.com/tv-logo/tv-logos',
         'note': ('normalised channel name -> logo url. Ambiguous names, country conflicts, '
                  'hotlink-blocking hosts, name/file mismatches and dead links are dropped on '
                  'purpose: the initials are better than a wrong or broken logo.'),
@@ -182,8 +254,10 @@ def main(out_path):
                                 'Checked before the index, so one line fixes a logo with no rebuild.'),
                        'logos': {}}, f, indent=2, ensure_ascii=False)
 
-    print(f'catalogue={len(channels)} kept={len(live)} curated={len(curated)} '
-          f'total={len(merged)} dropped={dict(dropped)}')
+    print(f'catalogue={len(channels)} kept={len(live)} tv-logos={len(extra)} '
+          f'curated={len(curated)} total={len(merged)} denied={sorted(DENY)}')
+    print(f'dropped (catalogue)={dict(dropped)}')
+    print(f'dropped (tv-logos)={dict(extra_dropped)}')
 
 
 if __name__ == '__main__':
