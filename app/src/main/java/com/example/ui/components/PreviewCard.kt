@@ -224,7 +224,9 @@ fun PreviewCard(
             }
 
             Text(
-                text = programme?.title ?: tr(R.string.live_stream_broadcast),
+                // No programme data means no title. The channel name is a fact; a made-up
+                // "Live Stream Broadcast" standing in for a programme is not.
+                text = programme?.title ?: NameCleaner.displayName(channel.rawName, cleanChannelNames),
                 style = MaterialTheme.typography.titleMedium.copy(
                     fontWeight = FontWeight.Bold,
                     fontSize = if (isCompact) 12.sp else 14.sp,
@@ -291,8 +293,10 @@ fun PreviewCard(
                 modifier = Modifier.fillMaxWidth(),
             )
 
-            Text(
-                text = description ?: tr(R.string.live_fallback_desc),
+            // The description is only drawn when the EPG actually has one. Filler copy that
+            // pretends to know what is on is worse than an empty space.
+            if (!description.isNullOrBlank()) Text(
+                text = description,
                 style = MaterialTheme.typography.bodySmall.copy(
                     color = TvTextSecondary,
                     fontSize = if (isCompact) 9.5.sp else 10.5.sp,
