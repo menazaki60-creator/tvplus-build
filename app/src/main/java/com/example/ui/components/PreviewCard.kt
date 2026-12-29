@@ -204,6 +204,9 @@ fun PreviewCard(
                     useRuntimeLogoLibrary = useRuntimeLogoLibrary,
                     width = if (isCompact) 34.dp else 42.dp,
                     height = if (isCompact) 16.dp else 18.dp,
+                    // Only the focused channel may ask Wikipedia, so the panel costs one
+                    // lookup per channel, not one per row.
+                    allowWikiLookup = true,
                 )
                 Text(
                     text = displayChannelName,
