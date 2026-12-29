@@ -26,9 +26,9 @@ object LogoLibrary {
     const val INDEX_URL = BASE + "index.json"
     const val OVERRIDES_URL = BASE + "overrides.json"
 
-    private const val INDEX_FILE = "logo_index.json"
-    private const val OVERRIDES_FILE = "logo_overrides.json"
-    private const val REFRESH_AFTER_MS = 7L * 24L * 60L * 60L * 1000L
+    private const val INDEX_FILE = "logo_index_v4.json"
+    private const val OVERRIDES_FILE = "logo_overrides_v4.json"
+    private const val REFRESH_AFTER_MS = 3L * 24L * 60L * 60L * 1000L
     private const val TIMEOUT_MS = 8000
 
     private val index = HashMap<String, String>(40_000)
