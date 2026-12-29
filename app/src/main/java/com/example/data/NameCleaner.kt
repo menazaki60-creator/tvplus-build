@@ -69,4 +69,11 @@ object NameCleaner {
             .replace("+", "")
         return matchStripRegex.replace(withoutQuality, "")
     }
+
+    /** Key for programmes indexed by the XMLTV channel id, which is what a tvg-id points at. */
+    fun epgIdKey(id: String): String = "id:" + id.trim().lowercase()
+
+    /** The best key for a channel: its tvg-id when it has one, otherwise its cleaned name. */
+    fun epgKeyFor(channel: Channel): String =
+        if (channel.tvgId.isNotBlank()) epgIdKey(channel.tvgId) else epgMatchKey(channel.rawName)
 }
