@@ -60,9 +60,12 @@ if [ -z "$URL" ]; then
   exit 0
 fi
 
-# rail -> Settings (the rail is the leftmost column; Settings is its last row)
-key 20 0.5; key 20 0.5; key 20 0.5; key 20 0.5; key 20 0.5
-key 23 2.0; shot s10_settings
+# rail -> Settings: tap the row by its text, never by counting key presses (the rail wraps,
+# so a count lands on the wrong tab). Everything below is the same idea.
+if ! tap_text "Settings"; then
+  dump; show; shot s09_stuck; echo "stopping: could not find the Settings row"; exit 0
+fi
+sleep 2.5; shot s10_settings
 # Settings -> Playlists
 if ! tap_text "Playlists"; then
   dump; show; shot s10b_stuck; echo "stopping: could not find the Playlists row"; exit 0
