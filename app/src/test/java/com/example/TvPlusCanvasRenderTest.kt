@@ -20,6 +20,7 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.dp
+import com.example.LogoRefreshState
 import com.example.data.AppSettings
 import com.example.data.BundledPlaylist
 import com.example.data.NavTab
@@ -491,6 +492,42 @@ class TvPlusCanvasRenderTest {
         assertTrue("Expected title right <= version left", title.right <= version.left + 1f)
         assertTrue("Expected last row inside card bottom", introRow.bottom <= card.bottom + 1f)
         assertTrue("Expected card inside 756px height", card.bottom <= 756f)
+    }
+
+    @Test
+    fun `render the updates page with the logo refresh row at 1344x756`() {
+        composeRule.setContent {
+            TvCanvasFrame(tab = NavTab.SETTINGS, theme = ThemePresets.CRIMSON_DARK) {
+                SettingsScreen(
+                    settings = AppSettings(theme = ThemePresets.CRIMSON_DARK),
+                    playlists = listOf(BundledPlaylist.defaultSource),
+                    allChannels = BundledPlaylist.channels,
+                    crashReports = emptyList(),
+                    updateStatus = UpdateCheckResult(currentVersion = com.example.BuildConfig.VERSION_NAME),
+                    syncStatusMessage = null,
+                    onToggleRuntimeLogos = {},
+                    onToggleCleanNames = {},
+                    onToggleEpg = {},
+                    onToggleCrashReporting = {},
+                    onToggleAutoplay = {},
+                    onAddM3uPlaylist = { _, _, _ -> },
+                    onAddXtreamPlaylist = { _, _, _, _ -> },
+                    onTogglePlaylistEnabled = { _, _ -> },
+                    onDeletePlaylist = {},
+                    onRefreshPlaylists = {},
+                    onUnhideGroup = {},
+                    onUnhideChannel = {},
+                    onCheckForUpdates = {},
+                    onClearCrashReports = {},
+                    onOpenIntro = {},
+                    logoRefresh = LogoRefreshState(keys = 5912, dateLabel = "29 Dec"),
+                    onRefreshLogos = {},
+                    initialPage = "updates",
+                )
+            }
+        }
+        saveTvCanvasPng("settings_updates_logo_refresh_1344x756")
+        composeRule.onNodeWithTag("settings_row_logo_refresh").assertIsDisplayed()
     }
 
     @Test
