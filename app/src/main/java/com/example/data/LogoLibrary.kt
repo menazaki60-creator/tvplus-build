@@ -73,6 +73,13 @@ object LogoLibrary {
         }
     }
 
+    /** Test seam: install a library without the network, exactly as a fetch would. */
+    fun installForTest(logos: Map<String, String>) {
+        index.clear()
+        index.putAll(logos)
+        version++
+    }
+
     /** Hand correction first, then the library, then nothing. */
     fun lookup(rawName: String): String? {
         val key = rawName.trim()
