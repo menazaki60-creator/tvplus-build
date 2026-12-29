@@ -127,6 +127,22 @@ fun TvPlusApp(viewModel: TvPlusViewModel) {
         }
     }
 
+    // Same visibility rules as the guide, minus the group filter: the group strip counts
+    // every enabled channel in each group, whatever group is selected.
+    val countChannels = remember(
+        state.allChannels,
+        state.playlists,
+        state.settings.hiddenGroups,
+        state.settings.hiddenChannelIds,
+    ) {
+        val enabledIds = state.playlists.filter { it.enabled }.map { it.id }.toSet()
+        state.allChannels.filter { ch ->
+            ch.playlistId in enabledIds &&
+                ch.group !in state.settings.hiddenGroups &&
+                ch.id !in state.settings.hiddenChannelIds
+        }
+    }
+
     val currentChannel = remember(state.allChannels, state.currentChannelId, visibleChannels) {
         state.allChannels.firstOrNull { it.id == state.currentChannelId } ?: visibleChannels.firstOrNull()
     }
@@ -198,6 +214,7 @@ fun TvPlusApp(viewModel: TvPlusViewModel) {
                     when (state.activeTab) {
                         NavTab.GUIDE -> GuideScreen(
                             channels = visibleChannels,
+                            countChannels = countChannels,
                             epgByMatchKey = state.epgByMatchKey,
                             selectedCategory = state.selectedCategory,
                             focusedChannelId = state.focusedChannelId,
@@ -243,6 +260,7 @@ fun TvPlusApp(viewModel: TvPlusViewModel) {
                             }
                             GuideScreen(
                                 channels = visibleChannels,
+                                countChannels = countChannels,
                                 epgByMatchKey = state.epgByMatchKey,
                                 selectedCategory = state.selectedCategory,
                                 focusedChannelId = state.focusedChannelId,
