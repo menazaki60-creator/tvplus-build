@@ -36,15 +36,107 @@ object PlaylistParsers {
         startChannelNumber: Int = 1,
     ): List<Channel> {
         val started = System.currentTimeMillis()
-        val n = content.length
-        val channels = ArrayList<Channel>(4096)
+        val cores = Runtime.getRuntime().availableProcessors().coerceIn(1, 4)
+        val ranges = if (content.length < 400_000 || cores == 1) {
+            listOf(0 to content.length)
+        } else {
+            splitIntoRanges(content, cores)
+        }
+        val parsed: List<List<Channel>> = if (ranges.size == 1) {
+            listOf(parseRange(content, ranges[0].first, ranges[0].second, playlistId))
+        } else {
+            val pool = java.util.concurrent.Executors.newFixedThreadPool(ranges.size)
+            try {
+                val futures = ranges.map { (from, to) ->
+                    pool.submit(java.util.concurrent.Callable { parseRange(content, from, to, playlistId) })
+                }
+                futures.map { it.get() }
+            } finally {
+                pool.shutdown()
+            }
+        }
+        val loopMs = System.currentTimeMillis() - started
+        val total = parsed.sumOf { it.size }
+        val channels = ArrayList<Channel>(total)
         var number = startChannelNumber
+        for (part in parsed) {
+            for (channel in part) {
+                channels.add(
+                    channel.copy(
+                        id = playlistId + "_" + number + "_" + channel.streamUrl.hashCode(),
+                        number = number,
+                        rawName = channel.rawName.ifEmpty { "Channel " + number },
+                    )
+                )
+                number++
+            }
+        }
+
+        // A logo URL shared by many channels is a category placeholder, not a channel logo.
+        // Blanking it lets the row show the real logo or honest initials instead of the same
+        // picture repeated down the whole list.
+        val logoUse = HashMap<String, Int>(1024)
+        for (k in channels.indices) {
+            val url = channels[k].logoUrl
+            if (url.isNotEmpty()) logoUse[url] = (logoUse[url] ?: 0) + 1
+        }
+        for (k in channels.indices) {
+            val url = channels[k].logoUrl
+            if (url.isNotEmpty() && (logoUse[url] ?: 0) > PLACEHOLDER_LOGO_MAX_REUSE) {
+                channels[k] = channels[k].copy(logoUrl = "")
+            }
+        }
+        android.util.Log.i(
+            "TVPERF",
+            "parseM3u rows=$total chunks=${ranges.size} cores=$cores loopMs=$loopMs totalMs=${System.currentTimeMillis() - started}",
+        )
+        return channels
+    }
+
+    /**
+     * Cut the text into [cores] ranges that start on a line boundary. A range never begins with a
+     * stream URL whose #EXTINF line sits in the previous range: the boundary is pulled back over
+     * that line so the row keeps its name, group and logo.
+     */
+    private fun splitIntoRanges(content: String, cores: Int): List<Pair<Int, Int>> {
+        val n = content.length
+        val cuts = ArrayList<Int>(cores + 1)
+        cuts.add(0)
+        for (k in 1 until cores) {
+            var cut = (n.toLong() * k / cores).toInt()
+            while (cut < n && content[cut - 1] != '\n') cut++
+            if (cut >= n) break
+            var lineStart = cut
+            var prevStart = cut - 1
+            while (prevStart > 0 && content[prevStart - 1] != '\n') prevStart--
+            if (prevStart > 0 && content.regionMatches(prevStart, "#EXTINF", 0, 7, ignoreCase = true)) {
+                lineStart = prevStart
+            }
+            cuts.add(lineStart)
+        }
+        cuts.add(n)
+        val ranges = ArrayList<Pair<Int, Int>>(cuts.size - 1)
+        for (k in 0 until cuts.size - 1) {
+            if (cuts[k] < cuts[k + 1]) ranges.add(cuts[k] to cuts[k + 1])
+        }
+        return ranges
+    }
+
+    /** Parses one [from, to) range. Numbers and ids are placeholders; the caller renumbers. */
+    private fun parseRange(
+        content: String,
+        from: Int,
+        to: Int,
+        playlistId: String,
+    ): List<Channel> {
+        val n = to
+        val channels = ArrayList<Channel>(2048)
         var metaStart = -1
         var metaEnd = -1
-        var i = 0
+        var i = from
         while (i < n) {
             var j = content.indexOf('\n', i)
-            if (j < 0) j = n
+            if (j < 0 || j > n) j = n
             var a = i
             var b = j
             while (a < b && content[a] <= ' ') a++
@@ -95,7 +187,7 @@ object PlaylistParsers {
                 }
                 if (comma >= 0) rawName = content.substring(comma + 1, metaEnd).trim()
             }
-            if (rawName.isEmpty()) rawName = tvgName.ifEmpty { "Channel $number" }
+            if (rawName.isEmpty()) rawName = tvgName
             if (group.isEmpty()) group = "Entertainment"
             val streamUrl = content.substring(a, b)
             val resolution = when {
@@ -106,8 +198,8 @@ object PlaylistParsers {
             }
             channels.add(
                 Channel(
-                    id = playlistId + "_" + number + "_" + streamUrl.hashCode(),
-                    number = number,
+                    id = "",
+                    number = 0,
                     rawName = rawName,
                     group = group,
                     streamUrl = streamUrl,
@@ -118,30 +210,9 @@ object PlaylistParsers {
                     tvgId = tvgId,
                 )
             )
-            number++
             metaStart = -1
             metaEnd = -1
         }
-        val loopMs = System.currentTimeMillis() - started
-
-        // A logo URL shared by many channels is a category placeholder, not a channel logo.
-        // Blanking it lets the row show the real logo or honest initials instead of the same
-        // picture repeated down the whole list.
-        val logoUse = HashMap<String, Int>(1024)
-        for (k in channels.indices) {
-            val url = channels[k].logoUrl
-            if (url.isNotEmpty()) logoUse[url] = (logoUse[url] ?: 0) + 1
-        }
-        for (k in channels.indices) {
-            val url = channels[k].logoUrl
-            if (url.isNotEmpty() && (logoUse[url] ?: 0) > PLACEHOLDER_LOGO_MAX_REUSE) {
-                channels[k] = channels[k].copy(logoUrl = "")
-            }
-        }
-        android.util.Log.i(
-            "TVPERF",
-            "parseM3u rows=${channels.size} loopMs=$loopMs placeholderMs=${System.currentTimeMillis() - started - loopMs}",
-        )
         return channels
     }
 
