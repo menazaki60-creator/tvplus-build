@@ -42,13 +42,24 @@ object PlaylistParsers {
         } else {
             splitIntoRanges(content, cores)
         }
+        // One cheap scan for the row count in each range, so every range can number its own
+        // channels directly instead of building them and copying them again afterwards.
+        val starts = ArrayList<Int>(ranges.size)
+        var next = startChannelNumber
+        for (range in ranges) {
+            starts.add(next)
+            next += countRows(content, range.first, range.second)
+        }
         val parsed: List<List<Channel>> = if (ranges.size == 1) {
-            listOf(parseRange(content, ranges[0].first, ranges[0].second, playlistId))
+            listOf(parseRange(content, ranges[0].first, ranges[0].second, playlistId, starts[0]))
         } else {
             val pool = java.util.concurrent.Executors.newFixedThreadPool(ranges.size)
             try {
-                val futures = ranges.map { (from, to) ->
-                    pool.submit(java.util.concurrent.Callable { parseRange(content, from, to, playlistId) })
+                val futures = ranges.mapIndexed { index, range ->
+                    val from = range.first
+                    val to = range.second
+                    val first = starts[index]
+                    pool.submit(java.util.concurrent.Callable { parseRange(content, from, to, playlistId, first) })
                 }
                 futures.map { it.get() }
             } finally {
@@ -58,19 +69,7 @@ object PlaylistParsers {
         val loopMs = System.currentTimeMillis() - started
         val total = parsed.sumOf { it.size }
         val channels = ArrayList<Channel>(total)
-        var number = startChannelNumber
-        for (part in parsed) {
-            for (channel in part) {
-                channels.add(
-                    channel.copy(
-                        id = playlistId + "_" + number + "_" + channel.streamUrl.hashCode(),
-                        number = number,
-                        rawName = channel.rawName.ifEmpty { "Channel " + number },
-                    )
-                )
-                number++
-            }
-        }
+        for (part in parsed) channels.addAll(part)
 
         // A logo URL shared by many channels is a category placeholder, not a channel logo.
         // Blanking it lets the row show the real logo or honest initials instead of the same
@@ -128,9 +127,11 @@ object PlaylistParsers {
         from: Int,
         to: Int,
         playlistId: String,
+        startNumber: Int,
     ): List<Channel> {
         val n = to
         val channels = ArrayList<Channel>(2048)
+        var number = startNumber
         var metaStart = -1
         var metaEnd = -1
         var i = from
@@ -187,7 +188,7 @@ object PlaylistParsers {
                 }
                 if (comma >= 0) rawName = content.substring(comma + 1, metaEnd).trim()
             }
-            if (rawName.isEmpty()) rawName = tvgName
+            if (rawName.isEmpty()) rawName = tvgName.ifEmpty { "Channel " + number }
             if (group.isEmpty()) group = "Entertainment"
             val streamUrl = content.substring(a, b)
             val resolution = when {
@@ -198,8 +199,8 @@ object PlaylistParsers {
             }
             channels.add(
                 Channel(
-                    id = "",
-                    number = 0,
+                    id = playlistId + "_" + number + "_" + streamUrl.hashCode(),
+                    number = number,
                     rawName = rawName,
                     group = group,
                     streamUrl = streamUrl,
@@ -210,10 +211,28 @@ object PlaylistParsers {
                     tvgId = tvgId,
                 )
             )
+            number++
             metaStart = -1
             metaEnd = -1
         }
         return channels
+    }
+
+    /** Counts the stream rows in one range without building anything. */
+    private fun countRows(content: String, from: Int, to: Int): Int {
+        var count = 0
+        var i = from
+        while (i < to) {
+            var j = content.indexOf('\n', i)
+            if (j < 0 || j > to) j = to
+            var a = i
+            var b = j
+            while (a < b && content[a] <= ' ') a++
+            while (b > a && content[b - 1] <= ' ') b--
+            if (a < b && content[a] != '#' && isStreamUrl(content, a, b)) count++
+            i = j + 1
+        }
+        return count
     }
 
     private fun isAttrNameChar(c: Char): Boolean =
