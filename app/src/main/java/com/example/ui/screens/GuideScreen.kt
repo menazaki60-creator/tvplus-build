@@ -288,7 +288,8 @@ fun GuideScreen(
                         val rulerHeight: Dp = if (isCompactHeight) 18.dp else 31.dp
                         val rowGap: Dp = if (isCompactHeight) 2.dp else 4.dp
                         val colGap: Dp = 8.dp
-                        val availRowsHeight = (innerMaxH - rulerHeight - (rowGap * (VISIBLE_GUIDE_ROWS - 1))).coerceAtLeast(140.dp)
+                        // Reserve one more gap than the rows need: the last row was being clipped by the panel edge
+                        val availRowsHeight = (innerMaxH - rulerHeight - (rowGap * VISIBLE_GUIDE_ROWS) - 2.dp).coerceAtLeast(140.dp)
                         val gridRowHeight: Dp = availRowsHeight / VISIBLE_GUIDE_ROWS.toFloat()
 
                         val timelineViewportW = (innerMaxW - channelColWidth - colGap).coerceAtLeast(300.dp)
@@ -496,7 +497,7 @@ private fun GuideGroupsStrip(
 ) {
     Column(
         modifier = modifier
-            .width(132.dp)
+            .width(152.dp)
             .testTag("guide_groups_strip")
             .tvPanelCanvas(
                 cornerRadius = 14.dp,
