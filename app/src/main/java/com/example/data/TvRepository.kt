@@ -482,7 +482,7 @@ class TvRepository(private val context: Context) {
                 val hasUpdate = bestNum >= 0 && compareSemver(bestVersion, current) > 0
                 UpdateCheckResult(
                     checking = false,
-                    currentVersion = current,
+                    currentVersion = APP_VERSION_LABEL,
                     latestVersion = if (bestNum >= 0) bestVersion else current,
                     hasUpdate = hasUpdate,
                     statusKey = if (hasUpdate) "available" else "current",
@@ -498,7 +498,7 @@ class TvRepository(private val context: Context) {
             onFailure = {
                 UpdateCheckResult(
                     checking = false,
-                    currentVersion = current,
+                    currentVersion = APP_VERSION_LABEL,
                     latestVersion = current,
                     hasUpdate = false,
                     statusKey = "unreachable",
