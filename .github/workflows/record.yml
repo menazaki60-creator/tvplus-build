@@ -72,24 +72,33 @@ jobs:
             adb shell settings put global window_animation_scale 0 || true
             adb install -r app/build/outputs/apk/debug/app-debug.apk
             adb shell am start -W -n com.tvplus.player/com.example.MainActivity
-            sleep 30
+            # The bundled source is the real free playlist: give it time to download and parse
+            # before anything is captured, so the recording is the line, not the offline demo.
+            sleep 75
             adb shell screencap -p /sdcard/shot1.png
             adb pull /sdcard/shot1.png shot1.png
-            adb shell screenrecord --time-limit 40 --size 1280x720 --bit-rate 6000000 /sdcard/rec.mp4 &
-            RECPID=$!
-            sleep 3
+            # screenrecord runs on the device, in its own process, so this adb call returns at once
+            # and the file is finalised by the device before the pull. A background adb client gets
+            # killed early and leaves an mp4 with no moov atom, which is unplayable.
+            adb shell "screenrecord --time-limit 45 --size 1280x720 --bit-rate 6000000 /sdcard/rec.mp4 > /dev/null 2>&1 &"
+            sleep 4
             for i in $(seq 1 6); do adb shell input keyevent 20; sleep 1; done
             adb shell input keyevent 22; sleep 2
             for i in $(seq 1 4); do adb shell input keyevent 22; sleep 1; done
             adb shell input keyevent 20; sleep 2
-            adb shell input keyevent 23; sleep 6
-            adb shell input keyevent 4; sleep 2
+            adb shell input keyevent 23; sleep 8
+            adb shell input keyevent 4; sleep 3
             adb shell input keyevent 20; sleep 1
-            adb shell input keyevent 20; sleep 1
             adb shell input keyevent 4; sleep 2
-            wait $RECPID || true
+            adb shell input keyevent 19; sleep 1
+            adb shell input keyevent 19; sleep 1
+            sleep 40
+            adb shell pkill -INT screenrecord || true
+            sleep 4
             adb pull /sdcard/rec.mp4 rec.mp4
-            ls -l rec.mp4 shot1.png
+            adb shell screencap -p /sdcard/shot2.png
+            adb pull /sdcard/shot2.png shot2.png
+            ls -l rec.mp4 shot1.png shot2.png
 
       - name: Keep the recording
         uses: actions/upload-artifact@v4
@@ -98,6 +107,7 @@ jobs:
           path: |
             rec.mp4
             shot1.png
+            shot2.png
           if-no-files-found: error
 
       - name: Publish the recording to a release
@@ -110,3 +120,4 @@ jobs:
           files: |
             rec.mp4
             shot1.png
+            shot2.png
