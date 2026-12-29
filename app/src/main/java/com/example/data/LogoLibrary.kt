@@ -38,6 +38,41 @@ object LogoLibrary {
     var version by mutableIntStateOf(0)
         private set
 
+    // Lead images resolved from Wikipedia at runtime, for channels no logo source lists.
+    private val wiki = HashMap<String, String>()
+    private val wikiMisses = HashSet<String>()
+    private val wikiInFlight = java.util.concurrent.atomic.AtomicInteger(0)
+
+    /** Bumped when a Wikipedia logo arrives so the badge recomposes. */
+    var wikiRevision by mutableIntStateOf(0)
+        private set
+
+    fun peekWiki(channelName: String): String? = wiki[channelName]
+
+    /**
+     * Last resort for a channel no catalogue covers: the lead image of its Wikipedia
+     * article, found the same way the information panel finds its description. Only a
+     * plain article with a real image is accepted; anything else is remembered as a miss
+     * so the app does not ask twice. At most two lookups run at once.
+     */
+    suspend fun ensureWikiLogo(context: Context, channelName: String) {
+        if (wiki.containsKey(channelName) || wikiMisses.contains(channelName)) return
+        if (wikiInFlight.get() >= 2) return
+        wikiInFlight.incrementAndGet()
+        try {
+            val info = withContext(Dispatchers.IO) { WikipediaClient.lookup(context, channelName) }
+            val url = info?.imageUrl
+            if (url != null && url.startsWith("https://")) {
+                wiki[channelName] = url
+                wikiRevision++
+            } else {
+                wikiMisses.add(channelName)
+            }
+        } finally {
+            wikiInFlight.decrementAndGet()
+        }
+    }
+
     /** Hand correction first, then the library, then nothing. */
     fun lookup(rawName: String): String? {
         val key = rawName.trim()
