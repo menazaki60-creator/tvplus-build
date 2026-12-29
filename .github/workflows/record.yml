@@ -149,6 +149,9 @@ jobs:
             adb shell dumpsys gfxinfo com.tvplus.player | grep -A6 -iE "Total frames rendered|Janky frames" | head -20
             ls -l rec.mp4 shot1.png shot2.png
 
+      - name: Install ffmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg && ffmpeg -version | head -1
+
       - name: Cut the dead time so the demo reads as movement
         run: |
           ffmpeg -y -i rec.mp4 -filter:v "setpts=PTS/1.8,fps=30" -an -movflags +faststart rec_fast.mp4
