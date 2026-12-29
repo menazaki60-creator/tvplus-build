@@ -208,7 +208,10 @@ fun TvPlusSplashScreen(
     val splashBg = if (TvIsLightTheme) TvBackground else TvMarkBackground
     val letterColor = inAppMarkLetterColor()
     val plusColor = TvMarkCrimson
-    val p = if (reducedMotion) 1f else animProgress.value
+    // At the 100% keyframe every part has faded out, so a device with animations turned off
+    // must not be handed p = 1 or the intro would be four seconds of black. It gets the
+    // assembled mark held still instead.
+    val p = if (reducedMotion) REDUCED_MOTION_HOLD else animProgress.value
 
     Box(
         modifier = modifier
@@ -310,6 +313,9 @@ fun TvPlusSplashScreen(
 }
 
 private const val SPLASH_MS = 4_000
+
+/** 60% of the timeline: the mark assembled and held, before the closing fade. */
+private const val REDUCED_MOTION_HOLD = 0.60f
 
 /**
  * 2. Loading screen (3s ease-in-out loop):
