@@ -101,6 +101,9 @@ private const val TIMELINE_WINDOW_MINUTES = TIMELINE_SLOT_COUNT * 30L
 @Composable
 fun GuideScreen(
     channels: List<Channel>,
+    // Unfiltered list, so the group strip keeps showing each group's real size while a
+    // group is selected. Falls back to the visible list when a caller has only that.
+    countChannels: List<Channel> = channels,
     epgByMatchKey: Map<String, List<Programme>>,
     selectedCategory: String,
     focusedChannelId: String?,
@@ -214,7 +217,7 @@ fun GuideScreen(
         ) {
             // TiviMate groups strip: narrow vertical column of groups with counts, right of the rail
             GuideGroupsStrip(
-                channels = channels,
+                channels = countChannels,
                 selectedCategory = selectedCategory,
                 onSelect = onSelectCategory,
                 modifier = Modifier.fillMaxHeight(),
