@@ -1,5 +1,21 @@
 {
   "v": 1,
-  "note": "Hand corrections. Key = the channel name as it appears in the playlist (case and spacing ignored). Value = logo URL. Checked before the index, so one line here fixes a logo with no rebuild.",
-  "logos": {}
+  "note": "Hand corrections. Key = the channel name exactly as it appears in the playlist (case and spacing ignored). Value = a logo URL. Checked before the index, so one line here fixes a logo with no rebuild.",
+  "logos": {
+    "lb: future fhd": "https://thumb.wikimedia.org/wikipedia/en/thumb/b/bc/Future_tv_logo_2012.jpg/330px-Future_tv_logo_2012.jpg",
+    "lb: al jadeed ᴴᴰ": "https://thumb.wikimedia.org/wikipedia/en/thumb/1/17/Al_Jadeed.PNG/330px-Al_Jadeed.PNG",
+    "lb: al jadeed ⁴к": "https://thumb.wikimedia.org/wikipedia/en/thumb/1/17/Al_Jadeed.PNG/330px-Al_Jadeed.PNG",
+    "lb: mtv lebnon": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7a/MTV_%28Lebanon%29_Logo.svg/330px-MTV_%28Lebanon%29_Logo.svg.png",
+    "lb: mtv lebnon ᴴᴰ": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7a/MTV_%28Lebanon%29_Logo.svg/330px-MTV_%28Lebanon%29_Logo.svg.png",
+    "lb: mtv lebnon ⁴к": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7a/MTV_%28Lebanon%29_Logo.svg/330px-MTV_%28Lebanon%29_Logo.svg.png",
+    "lb: lbc europ ⁴к": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cf/LBCI.webp/330px-LBCI.webp.png",
+    "lb. lbc 2": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cf/LBCI.webp/330px-LBCI.webp.png",
+    "lb: lbc international 4k": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cf/LBCI.webp/330px-LBCI.webp.png",
+    "lb: lbc international ⁴к": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cf/LBCI.webp/330px-LBCI.webp.png",
+    "lb: lbc lebanon 4k": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cf/LBCI.webp/330px-LBCI.webp.png",
+    "lb: lbc ⁴к": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cf/LBCI.webp/330px-LBCI.webp.png",
+    "lb: lbc 3": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cf/LBCI.webp/330px-LBCI.webp.png",
+    "lb: tele leban tv": "https://upload.wikimedia.org/wikipedia/ar/e/e2/Tele_liban222.jpg",
+    "lb: tele leban ⁴к": "https://upload.wikimedia.org/wikipedia/ar/e/e2/Tele_liban222.jpg"
+  }
 }
