@@ -210,7 +210,8 @@ fun TvPlusApp(viewModel: TvPlusViewModel) {
                                 activeTab = state.activeTab,
                                 onSelectTab = viewModel::selectTab,
                                 onOpenSearch = { viewModel.setShowSearch(true) },
-                                onOpenProfile = { viewModel.selectTab(NavTab.SETTINGS) },
+                                // Settings.dc.html: 180 wide on a 1344 artboard.
+                                railWidth = maxWidth * (180f / 1344f),
                             )
                         }
 
