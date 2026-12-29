@@ -46,7 +46,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.data.NavTab
 import com.example.ui.components.IconRail
 import com.example.ui.components.TvAmbientBackdrop
-import com.example.ui.components.TvPlusLoadingOverlay
 import com.example.ui.components.TvPlusSplashScreen
 import com.example.ui.screens.GuideScreen
 import com.example.ui.screens.IntroScreen
@@ -425,17 +424,14 @@ fun TvPlusApp(viewModel: TvPlusViewModel) {
 
         // Opening splash ALWAYS plays its full 4 seconds while playlists, channels & guide load behind it.
         // Never cut short when data finishes early; no skip and no prompt.
-        // Once the 4s animation completes, reveal the app (or stay on the standalone crimson plus if still loading).
+        // After the 4s the app is revealed even if data is still loading: no full-screen loader,
+        // each list shows its own small rotating plus while it fills.
         AnimatedVisibility(
-            visible = !splashAnimationFinished || !state.isStartupDataReady,
+            visible = !splashAnimationFinished,
             enter = fadeIn(tween(100)),
             exit = fadeOut(tween(300)),
         ) {
-            if (!splashAnimationFinished) {
-                TvPlusSplashScreen(onAnimationComplete = { splashAnimationFinished = true })
-            } else {
-                TvPlusLoadingOverlay()
-            }
+            TvPlusSplashScreen(onAnimationComplete = { splashAnimationFinished = true })
         }
     }
 }
