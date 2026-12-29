@@ -144,10 +144,12 @@ fun GuideScreen(
         val isWide = maxWidth >= 600.dp
         val isCompactHeight = maxHeight < 460.dp
         // Reference proportion: channel column ~26% of width
-        val channelColWidth: Dp = (maxWidth * 0.26f).coerceIn(136.dp, 260.dp)
+        val channelColWidth: Dp = (maxWidth * 0.32f).coerceIn(136.dp, 344.dp)
         val previewCardHeight: Dp = when {
             isCompactHeight -> 124.dp
             maxHeight < 600.dp -> 144.dp
+            // TiviMate target: the player band is 420x259 on a 1344x756 canvas
+            maxHeight >= 700.dp -> 259.dp
             else -> 162.dp
         }
         val topGap = if (isCompactHeight) 4.dp else 8.dp
@@ -185,19 +187,21 @@ fun GuideScreen(
                                 compact = isCompactHeight,
                                 modifier = Modifier.fillMaxWidth(),
                             )
-                            if (activeChannel != null) {
-                                PreviewCard(
-                                    channel = activeChannel,
-                                    programme = activeProgramme,
-                                    nowMs = nowMs,
-                                    cleanChannelNames = settings.cleanChannelNames,
-                                    useRuntimeLogoLibrary = settings.useRuntimeLogoLibrary,
-                                    onWatchClick = { onWatchChannel(activeChannel) },
-                                    cardHeight = previewCardHeight,
-                                    modifier = Modifier.fillMaxWidth(),
-                                )
-                            }
                         }
+                    }
+                    // TiviMate shape: the player band and its info panel span the content width,
+                    // with the EPG and its ruler underneath.
+                    if (activeChannel != null) {
+                        PreviewCard(
+                            channel = activeChannel,
+                            programme = activeProgramme,
+                            nowMs = nowMs,
+                            cleanChannelNames = settings.cleanChannelNames,
+                            useRuntimeLogoLibrary = settings.useRuntimeLogoLibrary,
+                            onWatchClick = { onWatchChannel(activeChannel) },
+                            cardHeight = previewCardHeight,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
                     }
                 } else {
                     TopStatusBar(weather = weather, compactMode = true)
@@ -287,7 +291,7 @@ fun GuideScreen(
                             }
                         }
                     } else {
-                        val rulerHeight: Dp = if (isCompactHeight) 18.dp else 22.dp
+                        val rulerHeight: Dp = if (isCompactHeight) 18.dp else 31.dp
                         val rowGap: Dp = if (isCompactHeight) 2.dp else 4.dp
                         val colGap: Dp = 8.dp
                         val availRowsHeight = (innerMaxH - rulerHeight - (rowGap * (VISIBLE_GUIDE_ROWS - 1))).coerceAtLeast(140.dp)
