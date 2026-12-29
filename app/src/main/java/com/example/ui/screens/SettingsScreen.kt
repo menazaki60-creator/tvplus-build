@@ -56,8 +56,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
@@ -72,6 +76,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.LogoRefreshState
 import com.example.R
+import kotlinx.coroutines.launch
 import com.example.data.AppLanguage
 import com.example.data.AppSettings
 import com.example.data.Channel
@@ -773,12 +778,17 @@ private fun SettingsRowChevron(
     trailingValue: String? = null,
 ) {
     var focused by remember { mutableStateOf(false) }
+    // Focus stays on the row the user activated. Without this, a setting change recomposes the
+    // list, the row loses its focus node, and focus falls back to the first row.
+    val rowFocus = remember { FocusRequester() }
+    val scope = rememberCoroutineScope()
     val active = focused || isFocusedOrSelected
     val iconTint = if (active) SettingsIconFocused else SettingsIconIdle
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .testTag("settings_row_$id")
+            .focusRequester(rowFocus)
             .tvInteractive(
                 focused = focused,
                 focusScale = 1.008f,
@@ -789,6 +799,10 @@ private fun SettingsRowChevron(
                 onClick = {
                     onFocus()
                     onClick()
+                    scope.launch {
+                        withFrameNanos { }
+                        runCatching { rowFocus.requestFocus() }
+                    }
                 },
             )
             .tvPanelCanvas(
@@ -879,12 +893,15 @@ private fun SettingsRowToggle(
     onRowClick: (() -> Unit)? = null,
 ) {
     var focused by remember { mutableStateOf(false) }
+    val rowFocus = remember { FocusRequester() }
+    val scope = rememberCoroutineScope()
     val active = focused || isFocusedOrSelected
     val iconTint = if (active) SettingsIconFocused else SettingsIconIdle
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .testTag("settings_row_$id")
+            .focusRequester(rowFocus)
             .tvInteractive(
                 focused = focused,
                 focusScale = 1.008f,
@@ -895,6 +912,10 @@ private fun SettingsRowToggle(
                 onClick = {
                     onFocus()
                     if (onRowClick != null) onRowClick() else onCheckedChange(!checked)
+                    scope.launch {
+                        withFrameNanos { }
+                        runCatching { rowFocus.requestFocus() }
+                    }
                 },
             )
             .tvPanelCanvas(
