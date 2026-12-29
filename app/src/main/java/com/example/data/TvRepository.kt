@@ -242,8 +242,10 @@ class TvRepository(private val context: Context) {
     }
 
     suspend fun saveCachedChannels(channels: List<Channel>) = withContext(Dispatchers.IO) {
+        // Never replace a good cache with nothing: an empty or blocked response must not wipe it.
+        if (channels.isEmpty()) return@withContext
         val arr = JSONArray()
-        channels.take(1500).forEach { c ->
+        channels.forEach { c ->
             arr.put(
                 JSONObject()
                     .put("id", c.id)
@@ -261,11 +263,18 @@ class TvRepository(private val context: Context) {
                     .put("tvgId", c.tvgId)
             )
         }
-        channelsFile.writeText(arr.toString())
+        // Written to a sibling and renamed, so a kill mid-write cannot leave a half file.
+        val tmp = File(channelsFile.parentFile, channelsFile.name + ".tmp")
+        tmp.writeText(arr.toString())
+        if (!tmp.renameTo(channelsFile)) {
+            channelsFile.writeText(arr.toString())
+            tmp.delete()
+        }
     }
 
     fun loadCachedEpgSync(): List<Programme> {
-        val local = BundledPlaylist.generateLocalEpg()
+        // No hardcoded schedule here: the caller decides whether the list on screen is the demo.
+        val local = emptyList<Programme>()
         if (!epgFile.exists()) return local
         return runCatching {
             val arr = JSONArray(epgFile.readText())
@@ -285,13 +294,13 @@ class TvRepository(private val context: Context) {
                     )
                 )
             }
-            if (out.isEmpty()) local else local + out
+            if (out.isEmpty()) local else out
         }.getOrElse { local }
     }
 
     suspend fun saveCachedEpg(programmes: List<Programme>) = withContext(Dispatchers.IO) {
         val arr = JSONArray()
-        programmes.take(2000).forEach { p ->
+        programmes.forEach { p ->
             arr.put(
                 JSONObject()
                     .put("id", p.id)
@@ -304,7 +313,12 @@ class TvRepository(private val context: Context) {
                     .put("audioSpec", p.audioSpec)
             )
         }
-        epgFile.writeText(arr.toString())
+        val tmp = File(epgFile.parentFile, epgFile.name + ".tmp")
+        tmp.writeText(arr.toString())
+        if (!tmp.renameTo(epgFile)) {
+            epgFile.writeText(arr.toString())
+            tmp.delete()
+        }
     }
 
     /** Installs a real local uncaught exception crash reporter writing to crash_reports.json. */
