@@ -207,8 +207,8 @@ fun TvPlusSplashScreen(
 
     val splashBg = if (TvIsLightTheme) TvBackground else TvMarkBackground
     val letterColor = inAppMarkLetterColor()
-    val plusColor = TvCyan
-    val tSec = if (reducedMotion) SPLASH_MS / 1000f else animProgress.value * (SPLASH_MS / 1000f)
+    val plusColor = TvMarkCrimson
+    val p = if (reducedMotion) 1f else animProgress.value
 
     Box(
         modifier = modifier
@@ -217,78 +217,92 @@ fun TvPlusSplashScreen(
             .testTag("tvplus_splash_screen"),
         contentAlignment = Alignment.Center,
     ) {
-        // Full-screen canvas: the parts travel inside it, so nothing is ever clipped by a box
-        // drawn only as large as the finished mark.
         Canvas(
             modifier = Modifier
                 .fillMaxSize()
                 .testTag("tvplus_splash_wordmark")
                 .semantics { contentDescription = "TV+" },
         ) {
-            // Letterboxed with margin at every size: 46% of the width, 42% of the height, never
-            // stretched and never cropped, centred on the canvas.
-            val aspect = VIEWBOX_W / VIEWBOX_H
-            val markW = minOf(size.width * 0.46f, size.height * 0.42f * aspect)
-            val markH = markW / aspect
-            val originX = (size.width - markW) / 2f
-            val originY = (size.height - markH) / 2f
-            val unit = markW / VIEWBOX_W
+            // The reference artboard is 960x540 with the mark at 640x297, so the mark is two
+            // thirds of the width and 55% of the height. Drawn on a full-screen canvas so the
+            // parts can travel past the finished mark without being clipped.
+            val markW = size.width * (640f / 960f)
+            val markH = size.height * (297f / 540f)
+            val unit = minOf(markW / VIEWBOX_W, markH / VIEWBOX_H)
+            val originX = (size.width - VIEWBOX_W * unit) / 2f
+            val originY = (size.height - VIEWBOX_H * unit) / 2f
 
-            // Assembly: T slides in from the left, V rises from below, the plus flies in from the
-            // right while it spins up to size. Each part has its own path and its own timing.
-            val tIn = EaseOutCubic.transform(((tSec - 0.00f) / 0.90f).coerceIn(0f, 1f))
-            val vIn = EaseOutCubic.transform(((tSec - 0.25f) / 0.95f).coerceIn(0f, 1f))
-            val pIn = EaseOutCubic.transform(((tSec - 0.70f) / 0.95f).coerceIn(0f, 1f))
+            // Keyframes from Opening.dc.html, 4s on cubic-bezier(.2,.8,.2,1):
+            //   T    0% translateX(-160) opacity 0 -> 20%..90% none, 1 -> 100% opacity 0
+            //   V    0%,8% translateY(120) opacity 0 -> 30%..90% none, 1 -> 100% opacity 0
+            //   plus 0%,30% scale(0) rotate(-180) opacity 0 -> 45% scale(1.3) -> 55%..90% none
+            //        -> 100% scale(1.6) opacity 0
+            val tEnter = SplashEasing.transform((p / 0.20f).coerceIn(0f, 1f))
+            val tAlpha = when {
+                p <= 0.20f -> tEnter
+                p <= 0.90f -> 1f
+                else -> 1f - SplashEasing.transform(((p - 0.90f) / 0.10f).coerceIn(0f, 1f))
+            }
+            val tDxUnits = if (p <= 0.20f) -160f * (1f - tEnter) else 0f
 
-            val tDx = -1.25f * markW * (1f - tIn)
-            val vDy = 0.95f * markH * (1f - vIn)
-            val pDx = 0.95f * markW * (1f - pIn)
-            val pRot = -240f * (1f - pIn)
-            val pScale = 0.35f + 0.65f * pIn
+            val vEnter = SplashEasing.transform(((p - 0.08f) / 0.22f).coerceIn(0f, 1f))
+            val vAlpha = when {
+                p <= 0.08f -> 0f
+                p <= 0.30f -> vEnter
+                p <= 0.90f -> 1f
+                else -> 1f - SplashEasing.transform(((p - 0.90f) / 0.10f).coerceIn(0f, 1f))
+            }
+            val vDyUnits = if (p <= 0.30f) 120f * (1f - vEnter) else 0f
 
-            // Settle: the assembled mark lands, shrinking and levelling out of a slight tilt.
-            val settle = EaseInOutEasing.transform(((tSec - 1.70f) / 0.70f).coerceIn(0f, 1f))
-            var markScale = 1.06f - 0.06f * settle
-            val markTilt = 1.4f * (1f - settle)
-
-            // Breath: the plus pulses and the whole mark lifts, so the mark keeps moving instead
-            // of freezing between the assembly and the hand-off.
-            val breath = ((tSec - 2.40f) / 1.20f).coerceIn(0f, 1f)
-            val pulse = sin(breath * PI.toFloat())
-            val plusPulse = 1f + 0.12f * pulse
-            markScale *= 1f + 0.02f * pulse
-
-            // Hand-off: a short scale-up and fade on the last third of a second.
-            val out = ((tSec - 3.65f) / 0.35f).coerceIn(0f, 1f)
-            val globalAlpha = 1f - out
-            markScale *= 1f + 0.05f * out
-
-            val cx = originX + markW / 2f
-            val cy = originY + markH / 2f
+            val plusScale: Float
+            val plusRotation: Float
+            val plusAlpha: Float
+            when {
+                p <= 0.30f -> {
+                    plusScale = 0f
+                    plusRotation = -180f
+                    plusAlpha = 0f
+                }
+                p <= 0.45f -> {
+                    val e = SplashEasing.transform(((p - 0.30f) / 0.15f).coerceIn(0f, 1f))
+                    plusScale = 1.3f * e
+                    plusRotation = -180f * (1f - e)
+                    plusAlpha = e
+                }
+                p <= 0.55f -> {
+                    val e = SplashEasing.transform(((p - 0.45f) / 0.10f).coerceIn(0f, 1f))
+                    plusScale = 1.3f - 0.3f * e
+                    plusRotation = 0f
+                    plusAlpha = 1f
+                }
+                p <= 0.90f -> {
+                    plusScale = 1f
+                    plusRotation = 0f
+                    plusAlpha = 1f
+                }
+                else -> {
+                    val e = SplashEasing.transform(((p - 0.90f) / 0.10f).coerceIn(0f, 1f))
+                    plusScale = 1f + 0.6f * e
+                    plusRotation = 0f
+                    plusAlpha = 1f - e
+                }
+            }
 
             withTransform({
-                scale(scaleX = markScale, scaleY = markScale, pivot = Offset(cx, cy))
-                rotate(degrees = markTilt, pivot = Offset(cx, cy))
+                translate(left = originX, top = originY)
+                scale(scaleX = unit, scaleY = unit, pivot = Offset.Zero)
             }) {
-                withTransform({
-                    translate(left = originX + tDx, top = originY)
-                    scale(scaleX = unit, scaleY = unit, pivot = Offset.Zero)
-                }) {
-                    drawPath(path = TvMarkPaths.tPath, color = letterColor.copy(alpha = tIn * globalAlpha))
+                withTransform({ translate(left = tDxUnits, top = 0f) }) {
+                    drawPath(path = TvMarkPaths.tPath, color = letterColor.copy(alpha = tAlpha))
+                }
+                withTransform({ translate(left = 0f, top = vDyUnits) }) {
+                    drawPath(path = TvMarkPaths.vPath, color = letterColor.copy(alpha = vAlpha))
                 }
                 withTransform({
-                    translate(left = originX, top = originY + vDy)
-                    scale(scaleX = unit, scaleY = unit, pivot = Offset.Zero)
+                    rotate(degrees = plusRotation, pivot = Offset(PLUS_CX, PLUS_CY))
+                    scale(scaleX = plusScale, scaleY = plusScale, pivot = Offset(PLUS_CX, PLUS_CY))
                 }) {
-                    drawPath(path = TvMarkPaths.vPath, color = letterColor.copy(alpha = vIn * globalAlpha))
-                }
-                withTransform({
-                    translate(left = originX + pDx, top = originY)
-                    scale(scaleX = unit, scaleY = unit, pivot = Offset.Zero)
-                    rotate(degrees = pRot, pivot = Offset(PLUS_CX, PLUS_CY))
-                    scale(scaleX = pScale * plusPulse, scaleY = pScale * plusPulse, pivot = Offset(PLUS_CX, PLUS_CY))
-                }) {
-                    drawPath(path = TvMarkPaths.plusPath, color = plusColor.copy(alpha = pIn * globalAlpha))
+                    drawPath(path = TvMarkPaths.plusPath, color = plusColor.copy(alpha = plusAlpha))
                 }
             }
         }
@@ -296,8 +310,6 @@ fun TvPlusSplashScreen(
 }
 
 private const val SPLASH_MS = 4_000
-
-private val EaseOutCubic: Easing = CubicBezierEasing(0.16f, 0.84f, 0.30f, 1f)
 
 /**
  * 2. Loading screen (3s ease-in-out loop):
@@ -332,32 +344,14 @@ fun TvPlusLoadingOverlay(
         progress = animated
     }
 
-    val plusRotation: Float
-    val plusScale: Float
-    when {
-        progress <= 0.50f -> {
-            plusRotation = 0f
-            plusScale = 1f
-        }
-        progress <= 0.70f -> {
-            val p = EaseInOutEasing.transform(((progress - 0.50f) / 0.20f).coerceIn(0f, 1f))
-            plusRotation = 90f * p
-            plusScale = 1f + 0.15f * p
-        }
-        progress <= 0.90f -> {
-            val p = EaseInOutEasing.transform(((progress - 0.70f) / 0.20f).coerceIn(0f, 1f))
-            plusRotation = 90f + 90f * p
-            plusScale = 1.15f - 0.15f * p
-        }
-        else -> {
-            plusRotation = 180f
-            plusScale = 1f
-        }
-    }
+    // From Settings.dc.html: rotate 0 to 720 degrees over the first 66.67% of a 3s linear
+    // loop, then hold still for the rest of it.
+    val plusRotation = 720f * (progress / (2f / 3f)).coerceIn(0f, 1f)
+    val plusScale = 1f
 
     val renderSizeDp = with(LocalDensity.current) { LOADING_RENDER_PX.toDp() }
     val overlayBg = if (TvIsLightTheme) TvBackground else TvMarkBackground
-    val plusColor = TvCyan
+    val plusColor = TvMarkCrimson
 
     Box(
         modifier = modifier
