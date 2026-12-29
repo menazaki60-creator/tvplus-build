@@ -8,6 +8,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: build-apk-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   apk:
     runs-on: ubuntu-latest
@@ -63,12 +67,20 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          # Versioned tag per build so the in-app updater can compare real versions,
-          # plus the fixed "latest" release as the friendly download link.
+          # Versioned tag per build so the in-app updater can compare real versions.
           gh release create "v1.0.${GITHUB_RUN_NUMBER}" \
             --title "TV+ 1.0.${GITHUB_RUN_NUMBER}" \
             --notes "Automated debug build from main, run ${GITHUB_RUN_NUMBER}." \
             out/*.apk || true
+          # "latest" is a convenience link only. Only the highest build number may write it,
+          # so a slower older run can never clobber a newer one.
+          highest=$(gh release list --limit 200 --json tagName \
+            --jq '[.[].tagName | select(test("^v1\\.0\\.[0-9]+$")) | sub("^v1\\.0\\."; "") | tonumber] | max // 0')
+          echo "highest versioned build: $highest / this run: $GITHUB_RUN_NUMBER"
+          if [ "$highest" -ne "$GITHUB_RUN_NUMBER" ]; then
+            echo "This run is not the highest build; leaving latest untouched."
+            exit 0
+          fi
           gh release view latest >/dev/null 2>&1 || gh release create latest --title "TV+ latest debug build" --notes "Automated debug build from main."
           gh release upload latest out/*.apk --clobber
 
