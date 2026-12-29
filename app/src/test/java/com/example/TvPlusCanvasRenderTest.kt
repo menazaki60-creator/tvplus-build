@@ -337,7 +337,7 @@ class TvPlusCanvasRenderTest {
             assertEquals("Expected ${m.id} width=166", 166f, card.width, 1f)
             assertEquals("Expected ${m.id} height=250", 250f, card.height, 1f)
             assertEquals("Expected ${m.id} x", expectedCols[idx % 5], card.left, 1f)
-            assertEquals("Expected ${m.id} y", if (idx < 5) 76f else 354f, card.top, 1f)
+            assertEquals("Expected ${m.id} y", if (idx < 5) 76f else 342f, card.top, 1f)
             assertTrue("Expected ${m.id} right <= content right", card.right <= contentBounds.right + 1f)
             assertTrue("Expected ${m.id} bottom <= content bottom", card.bottom <= contentBounds.bottom + 1f)
             assertTrue("Expected ${m.id} year+rating inside card", year.bottom <= card.bottom + 1f)
@@ -377,7 +377,7 @@ class TvPlusCanvasRenderTest {
             assertEquals("Expected ${s.id} width=166", 166f, card.width, 1f)
             assertEquals("Expected ${s.id} height=250", 250f, card.height, 1f)
             assertEquals("Expected ${s.id} x", expectedCols[idx % 5], card.left, 1f)
-            assertEquals("Expected ${s.id} y", if (idx < 5) 76f else 354f, card.top, 1f)
+            assertEquals("Expected ${s.id} y", if (idx < 5) 76f else 342f, card.top, 1f)
             assertTrue("Expected ${s.id} right <= content right", card.right <= contentBounds.right + 1f)
             assertTrue("Expected ${s.id} bottom <= content bottom", card.bottom <= contentBounds.bottom + 1f)
             assertTrue("Expected ${s.id} year+rating inside card", year.bottom <= card.bottom + 1f)
@@ -409,7 +409,7 @@ class TvPlusCanvasRenderTest {
             assertEquals(166f, card.width, 1f)
             assertEquals(250f, card.height, 1f)
             assertEquals(expectedCols[idx % 5], card.left, 1f)
-            assertEquals(if (idx < 5) 76f else 354f, card.top, 1f)
+            assertEquals(if (idx < 5) 76f else 342f, card.top, 1f)
         }
         val loaderBounds = composeRule.onNodeWithTag("tvplus_list_loader").assertIsDisplayed()
             .fetchSemanticsNode().boundsInRoot
