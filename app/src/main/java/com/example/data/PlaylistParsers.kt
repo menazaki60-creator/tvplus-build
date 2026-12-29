@@ -22,83 +22,137 @@ object PlaylistParsers {
             .build()
     }
 
-    private val attrRegex = Regex("""([a-zA-Z0-9_-]+)="([^"]*)"""")
-
     /**
      * Parses standard M3U / M3U8 playlists supporting tvg-id, tvg-name, tvg-logo, and group-title.
+     *
+     * This runs over eleven thousand rows on every cold start, so it walks the text by index and
+     * never builds a line list, a per-channel attribute map or a regex match per row: the only
+     * strings allocated are the ones a Channel keeps. Timings are logged under TVPERF so the cost
+     * can be read back from the device.
      */
     fun parseM3u(
         content: String,
         playlistId: String,
         startChannelNumber: Int = 1,
     ): List<Channel> {
-        val lines = content.lineSequence().map { it.trim() }.filter { it.isNotEmpty() }.toList()
-        val channels = ArrayList<Channel>(minOf(lines.size / 2, 1000))
-        var pendingMeta: String? = null
+        val started = System.currentTimeMillis()
+        val n = content.length
+        val channels = ArrayList<Channel>(4096)
         var number = startChannelNumber
-
-        for (line in lines) {
-            when {
-                line.startsWith("#EXTINF", ignoreCase = true) -> {
-                    pendingMeta = line
+        var metaStart = -1
+        var metaEnd = -1
+        var i = 0
+        while (i < n) {
+            var j = content.indexOf('\n', i)
+            if (j < 0) j = n
+            var a = i
+            var b = j
+            while (a < b && content[a] <= ' ') a++
+            while (b > a && content[b - 1] <= ' ') b--
+            i = j + 1
+            if (a >= b) continue
+            if (content[a] == '#') {
+                if (b - a > 7 && content.regionMatches(a, "#EXTINF", 0, 7, ignoreCase = true)) {
+                    metaStart = a
+                    metaEnd = b
                 }
-                line.startsWith("#") -> {
-                    // Ignore other directives
-                }
-                line.startsWith("http://", ignoreCase = true) ||
-                    line.startsWith("https://", ignoreCase = true) ||
-                    line.startsWith("rtmp://", ignoreCase = true) ||
-                    line.startsWith("rtsp://", ignoreCase = true) -> {
-                    val meta = pendingMeta.orEmpty()
-                    val attrs = mutableMapOf<String, String>()
-                    attrRegex.findAll(meta).forEach { m ->
-                        attrs[m.groupValues[1].lowercase()] = m.groupValues[2]
-                    }
-                    val rawName = meta.substringAfterLast(",", missingDelimiterValue = "")
-                        .trim()
-                        .ifEmpty { attrs["tvg-name"].orEmpty().ifEmpty { "Channel $number" } }
-                    val group = normalizeGroup(attrs["group-title"].orEmpty())
-                    val logo = attrs["tvg-logo"].orEmpty()
-                    val tvgId = attrs["tvg-id"].orEmpty()
-                    val resolution = when {
-                        rawName.contains("4K", true) || rawName.contains("UHD", true) -> "4K"
-                        rawName.contains("FHD", true) || rawName.contains("1080", true) -> "1080p"
-                        rawName.contains("HD", true) || rawName.contains("720", true) -> "720p"
-                        else -> "1080p"
-                    }
-                    channels.add(
-                        Channel(
-                            id = "${playlistId}_${number}_${line.hashCode()}",
-                            number = number,
-                            rawName = rawName,
-                            group = group,
-                            streamUrl = line,
-                            logoUrl = logo,
-                            playlistId = playlistId,
-                            resolution = resolution,
-                            frameRate = if (rawName.contains("50fps", true)) "50fps" else "60fps",
-                            tvgId = tvgId,
-                        )
-                    )
-                    number++
-                    pendingMeta = null
-                }
+                continue
             }
+            if (!isStreamUrl(content, a, b)) continue
+
+            var rawName = ""
+            var group = ""
+            var logo = ""
+            var tvgId = ""
+            var tvgName = ""
+            if (metaStart >= 0) {
+                var p = metaStart
+                while (p < metaEnd) {
+                    val q = content.indexOf('=', p)
+                    if (q < 0 || q >= metaEnd) break
+                    if (q + 1 >= metaEnd || content[q + 1] != '"') {
+                        p = q + 1
+                        continue
+                    }
+                    var ns = q
+                    while (ns > p && isAttrNameChar(content[ns - 1])) ns--
+                    var ve = content.indexOf('"', q + 2)
+                    if (ve < 0 || ve > metaEnd) ve = metaEnd
+                    val name = content.substring(ns, q)
+                    when {
+                        name.equals("tvg-id", true) -> tvgId = content.substring(q + 2, ve)
+                        name.equals("tvg-logo", true) -> logo = content.substring(q + 2, ve)
+                        name.equals("tvg-name", true) -> tvgName = content.substring(q + 2, ve)
+                        name.equals("group-title", true) -> group = normalizeGroup(content.substring(q + 2, ve))
+                    }
+                    p = ve + 1
+                }
+                var comma = -1
+                var k = metaEnd - 1
+                while (k > metaStart) {
+                    if (content[k] == ',') { comma = k; break }
+                    k--
+                }
+                if (comma >= 0) rawName = content.substring(comma + 1, metaEnd).trim()
+            }
+            if (rawName.isEmpty()) rawName = tvgName.ifEmpty { "Channel $number" }
+            if (group.isEmpty()) group = "Entertainment"
+            val streamUrl = content.substring(a, b)
+            val resolution = when {
+                rawName.contains("4K", true) || rawName.contains("UHD", true) -> "4K"
+                rawName.contains("FHD", true) || rawName.contains("1080", true) -> "1080p"
+                rawName.contains("HD", true) || rawName.contains("720", true) -> "720p"
+                else -> "1080p"
+            }
+            channels.add(
+                Channel(
+                    id = playlistId + "_" + number + "_" + streamUrl.hashCode(),
+                    number = number,
+                    rawName = rawName,
+                    group = group,
+                    streamUrl = streamUrl,
+                    logoUrl = logo,
+                    playlistId = playlistId,
+                    resolution = resolution,
+                    frameRate = if (rawName.contains("50fps", true)) "50fps" else "60fps",
+                    tvgId = tvgId,
+                )
+            )
+            number++
+            metaStart = -1
+            metaEnd = -1
         }
+        val loopMs = System.currentTimeMillis() - started
+
         // A logo URL shared by many channels is a category placeholder, not a channel logo.
         // Blanking it lets the row show the real logo or honest initials instead of the same
         // picture repeated down the whole list.
-        val logoUse = channels.filter { it.logoUrl.isNotEmpty() }.groupingBy { it.logoUrl }.eachCount()
-        return channels.map { channel ->
-            if (channel.logoUrl.isNotEmpty() &&
-                (logoUse[channel.logoUrl] ?: 0) > PLACEHOLDER_LOGO_MAX_REUSE
-            ) {
-                channel.copy(logoUrl = "")
-            } else {
-                channel
+        val logoUse = HashMap<String, Int>(1024)
+        for (k in channels.indices) {
+            val url = channels[k].logoUrl
+            if (url.isNotEmpty()) logoUse[url] = (logoUse[url] ?: 0) + 1
+        }
+        for (k in channels.indices) {
+            val url = channels[k].logoUrl
+            if (url.isNotEmpty() && (logoUse[url] ?: 0) > PLACEHOLDER_LOGO_MAX_REUSE) {
+                channels[k] = channels[k].copy(logoUrl = "")
             }
         }
+        android.util.Log.i(
+            "TVPERF",
+            "parseM3u rows=${channels.size} loopMs=$loopMs placeholderMs=${System.currentTimeMillis() - started - loopMs}",
+        )
+        return channels
     }
+
+    private fun isAttrNameChar(c: Char): Boolean =
+        c in 'a'..'z' || c in 'A'..'Z' || c in '0'..'9' || c == '_' || c == '-'
+
+    private fun isStreamUrl(content: String, a: Int, b: Int): Boolean =
+        (b - a > 7 && content.regionMatches(a, "http://", 0, 7, ignoreCase = true)) ||
+            (b - a > 8 && content.regionMatches(a, "https://", 0, 8, ignoreCase = true)) ||
+            (b - a > 7 && content.regionMatches(a, "rtmp://", 0, 7, ignoreCase = true)) ||
+            (b - a > 7 && content.regionMatches(a, "rtsp://", 0, 7, ignoreCase = true))
 
     /** More channels than this sharing one logo URL means it is a placeholder. */
     private const val PLACEHOLDER_LOGO_MAX_REUSE = 5
