@@ -145,3 +145,10 @@ dependencies {
   // "ksp"(libs.androidx.room.compiler)
   // "ksp"(libs.moshi.kotlin.codegen)
 }
+
+// Robolectric fetches its android-all and native-runtime jars at test time with its own downloader,
+// which defaults to repo1.maven.org. CI runners get HTTP 429 there, so point it at Google's mirror.
+tasks.withType<Test>().configureEach {
+  systemProperty("robolectric.dependency.repo.id", "google-maven-central")
+  systemProperty("robolectric.dependency.repo.url", "https://maven-central.storage-download.googleapis.com/maven2/")
+}
