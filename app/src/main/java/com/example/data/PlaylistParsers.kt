@@ -392,6 +392,7 @@ object PlaylistParsers {
                                         startMs = progStart,
                                         endMs = progEnd,
                                         category = progCategory,
+                                        epgChannelId = progChannelId,
                                     )
                                 )
                             }
@@ -414,5 +415,52 @@ object PlaylistParsers {
             fmt.timeZone = TimeZone.getTimeZone("UTC")
             fmt.parse(clean)?.time ?: 0L
         }.getOrDefault(0L)
+    }
+
+    /**
+     * Reads the x-tvg-url the playlist declares in its #EXTM3U header. The free playlist names its
+     * own guide there, which is the difference between real programmes and an empty column.
+     */
+    fun parseHeaderEpgUrl(content: String): String? {
+        val end = content.indexOf('\n').let { if (it < 0) content.length else it }
+        if (!content.regionMatches(0, "#EXTM3U", 0, 7, ignoreCase = true)) return null
+        var i = 0
+        while (i < end) {
+            val q = content.indexOf("x-tvg-url=", i, ignoreCase = true)
+            if (q < 0 || q >= end) return null
+            val v = q + "x-tvg-url=".length
+            if (v < end && content[v] == '"') {
+                val close = content.indexOf('"', v + 1)
+                if (close > v && close <= end) return content.substring(v + 1, close).trim().ifEmpty { null }
+            }
+            i = q + 1
+        }
+        return null
+    }
+
+    /** Fetches a URL and gunzips it when the payload is gzip, which the guide usually is. */
+    fun fetchGunzipped(url: String, connectTimeoutSeconds: Long = 5, readTimeoutSeconds: Long = 25): Result<String> = runCatching {
+        val client = httpClient.newBuilder()
+            .connectTimeout(connectTimeoutSeconds, TimeUnit.SECONDS)
+            .readTimeout(readTimeoutSeconds, TimeUnit.SECONDS)
+            .build()
+        val req = Request.Builder()
+            .url(url)
+            .header("User-Agent", "TVPlus/1.0 (Android TV)")
+            .build()
+        client.newCall(req).execute().use { resp ->
+            if (!resp.isSuccessful) error("HTTP ${resp.code}")
+            val stream = resp.body?.byteStream() ?: error("empty body")
+            val peek = java.io.PushbackInputStream(stream, 2)
+            val two = ByteArray(2)
+            val read = peek.read(two)
+            if (read > 0) peek.unread(two, 0, read)
+            val gz = read == 2 && two[0] == 0x1f.toByte() && two[1] == 0x8b.toByte()
+            if (gz) {
+                java.util.zip.GZIPInputStream(peek).bufferedReader().use { it.readText() }
+            } else {
+                peek.bufferedReader().use { it.readText() }
+            }
+        }
     }
 }
