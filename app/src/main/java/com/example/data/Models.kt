@@ -181,6 +181,8 @@ data class UpdateCheckResult(
     val statusKey: String = "tap",
     val statusMessage: String = "Tap to check for updates",
     val checkedAtMs: Long = 0L,
+    // Direct download URL of the release APK, empty when the check found no update or no asset.
+    val apkUrl: String = "",
 )
 
 @Immutable
