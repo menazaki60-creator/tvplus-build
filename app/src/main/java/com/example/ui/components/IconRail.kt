@@ -69,12 +69,14 @@ fun IconRail(
     activeTab: NavTab,
     onSelectTab: (NavTab) -> Unit,
     onOpenSearch: () -> Unit,
-    onOpenProfile: () -> Unit,
     modifier: Modifier = Modifier,
+    // Settings.dc.html draws the rail 180 wide inside a 1344 artboard, so the caller passes the
+    // same fraction of whatever canvas it has.
+    railWidth: Dp = 180.dp,
 ) {
     BoxWithConstraints(
         modifier = modifier
-            .width(339.dp)
+            .width(railWidth)
             .fillMaxHeight()
             .testTag("icon_rail_container")
             .tvPanelCanvas(
@@ -92,8 +94,10 @@ fun IconRail(
             else -> 16.dp
         }
         val topBtnSize: Dp = if (isCompact) 34.dp else 40.dp
-        val itemHeight: Dp = if (isUltraCompact) 40.dp else 43.dp
-        val itemGap: Dp = if (isUltraCompact) 6.dp else 20.dp // 43 + 20 = 63dp exact pitch (TiviMate measurement)
+        // The design's rail rows are 52 tall with a 12 gap on a 180 rail: keep that ratio.
+        val designScale = maxWidth / 180f
+        val itemHeight: Dp = (52f * designScale).dp
+        val itemGap: Dp = (12f * designScale).dp
         val dividerGap: Dp = if (isCompact) 5.dp else 12.dp
 
         Column(
@@ -103,49 +107,13 @@ fun IconRail(
                 .padding(vertical = railPadV, horizontal = 12.dp),
             horizontalAlignment = Alignment.Start,
         ) {
-            // Top Profile + Search row
+            // Search sits at the top of the rail; the profile circle that used to share this
+            // row did nothing when pressed, so it is gone rather than left as a hole.
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.Start,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                var profileFocused by remember { mutableStateOf(false) }
-                val profileCd = tr(R.string.cd_switch_profile)
-                Box(
-                    modifier = Modifier
-                        .size(topBtnSize)
-                        .testTag("rail_profile_button")
-                        .semantics { contentDescription = profileCd }
-                        .tvInteractive(
-                            focused = profileFocused,
-                            focusScale = 1.05f,
-                            onFocusChange = { profileFocused = it },
-                            onClick = onOpenProfile,
-                        ),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(topBtnSize - 4.dp)
-                            .clip(CircleShape)
-                            .drawBehind {
-                                drawCircle(color = TvPillSurface)
-                                drawCircle(
-                                    color = if (profileFocused) TvCyan else TvBorderSubtle,
-                                    style = Stroke(width = if (profileFocused) 1.5.dp.toPx() else 1.dp.toPx()),
-                                )
-                            },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.AccountCircle,
-                            contentDescription = null,
-                            tint = if (profileFocused) TvCyan else TvGuideCyan,
-                            modifier = Modifier.size(if (isCompact) 20.dp else 22.dp),
-                        )
-                    }
-                }
-
                 var searchFocused by remember { mutableStateOf(false) }
                 val searchCd = tr(R.string.cd_search)
                 Box(
