@@ -195,6 +195,7 @@ fun TvPlusApp(viewModel: TvPlusViewModel) {
                         .fillMaxSize()
                         .windowInsetsPadding(WindowInsets.safeDrawing),
                 ) {
+                    val canvasWidth = maxWidth
                     val isTvCanvas = maxWidth >= 1320.dp && maxHeight >= 720.dp
                     val padH = if (isTvCanvas) 36.dp else 10.dp
                     val padV = if (isTvCanvas) 20.dp else 8.dp
@@ -211,7 +212,7 @@ fun TvPlusApp(viewModel: TvPlusViewModel) {
                                 onSelectTab = viewModel::selectTab,
                                 onOpenSearch = { viewModel.setShowSearch(true) },
                                 // Settings.dc.html: 180 wide on a 1344 artboard.
-                                railWidth = maxWidth * (180f / 1344f),
+                                railWidth = canvasWidth * (180f / 1344f),
                             )
                         }
 
