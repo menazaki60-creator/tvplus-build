@@ -10,11 +10,22 @@ object BundledPlaylist {
 
     const val PLAYLIST_ID = "bundled_free"
 
+    /**
+     * Where the free playlist is fetched from, in order. GitHub Pages (iptv-org.github.io) is
+     * blocked or unreliable on some networks, so the app asks a CDN copy of our own weekly
+     * snapshot first, then raw.githubusercontent, then the original Pages file.
+     */
+    val mirrors: List<String> = listOf(
+        "https://cdn.jsdelivr.net/gh/menazaki60-creator/tvplus-build@main/docs/free.m3u",
+        "https://raw.githubusercontent.com/menazaki60-creator/tvplus-build/main/docs/free.m3u",
+        "https://iptv-org.github.io/iptv/index.m3u",
+    )
+
     val defaultSource = PlaylistSource(
         id = PLAYLIST_ID,
         name = "TV+ Free Live",
         type = PlaylistType.BUNDLED,
-        url = "https://iptv-org.github.io/iptv/index.m3u",
+        url = mirrors.first(),
         epgUrl = "",
         enabled = true,
         isDefault = true,
