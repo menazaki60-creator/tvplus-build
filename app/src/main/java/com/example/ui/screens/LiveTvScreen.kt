@@ -181,12 +181,19 @@ fun LiveTvScreen(
     var showSubtitleDialog by remember { mutableStateOf(false) }
     val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
 
-    // 3-second auto-fading non-blocking channel change banner
+    // Info bar over the picture: channel, programme and progress. It holds ten seconds, then
+    // fades on its own; any key brings it back.
     var showZapBanner by remember { mutableStateOf(false) }
+    var bannerShownAt by remember { mutableStateOf(0L) }
     LaunchedEffect(playback.zapEventId, currentChannel?.id) {
         if (currentChannel != null && !playback.isMultiView) {
             showZapBanner = true
-            delay(3_000L)
+            bannerShownAt = System.currentTimeMillis()
+        }
+    }
+    LaunchedEffect(bannerShownAt) {
+        if (bannerShownAt != 0L) {
+            delay(10_000L)
             showZapBanner = false
         }
     }
@@ -266,6 +273,11 @@ fun LiveTvScreen(
                     event.key == Key.Enter ||
                     event.key == Key.NumPadEnter
                 if (event.type == KeyEventType.KeyDown) {
+                    // Any key brings the info bar back, then it fades again ten seconds later.
+                    if (!showZapBanner && !playback.isMultiView && currentChannel != null) {
+                        showZapBanner = true
+                        bannerShownAt = System.currentTimeMillis()
+                    }
                     when {
                         moveGroupChannel != null -> false
                         overlayActionChannel != null && (event.key == Key.Escape || event.key == Key.Back) -> {
@@ -359,6 +371,15 @@ fun LiveTvScreen(
                                 }
                                 event.key == Key.DirectionDown -> {
                                     onPreviousChannel()
+                                    true
+                                }
+                                // His spec: left opens the channel list, right opens options.
+                                event.key == Key.DirectionLeft -> {
+                                    showChannelDrawer = true
+                                    true
+                                }
+                                event.key == Key.DirectionRight -> {
+                                    showSideOptions = true
                                     true
                                 }
                                 else -> false
