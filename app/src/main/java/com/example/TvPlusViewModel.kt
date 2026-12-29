@@ -819,15 +819,19 @@ class TvPlusViewModel(application: Application) : AndroidViewModel(application) 
                 }
                 _uiState.update {
                     it.copy(
+                        allChannels = merged,
+                        playlists = updatedPlaylists,
+                        syncStatusMessage = if (offlineDemo) {
+                            "Free playlist unavailable, showing the offline demo"
+                        } else {
+                            "Loaded ${list.size} channels from ${source.name}"
+                        },
+                        // The demo fallback says so out loud instead of looking like a load.
                         syncStatus = if (offlineDemo) {
                             LocalizedMessage(R.string.msg_free_playlist_offline)
                         } else {
-                            it.syncStatus
+                            LocalizedMessage(R.string.msg_loaded_channels, listOf(list.size, source.name))
                         },
-                        allChannels = merged,
-                        playlists = updatedPlaylists,
-                        syncStatusMessage = "Loaded ${list.size} channels from ${source.name}",
-                        syncStatus = LocalizedMessage(R.string.msg_loaded_channels, listOf(list.size, source.name)),
                     )
                 }
             },
