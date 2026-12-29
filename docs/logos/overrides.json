@@ -1,0 +1,5 @@
+{
+  "v": 1,
+  "note": "Hand corrections. Key = the channel name as it appears in the playlist (case and spacing ignored). Value = logo URL. Checked before the index, so one line here fixes a logo with no rebuild.",
+  "logos": {}
+}
