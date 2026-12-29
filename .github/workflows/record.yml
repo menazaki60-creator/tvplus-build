@@ -23,10 +23,6 @@ jobs:
   record:
     runs-on: ubuntu-latest
     timeout-minutes: 45
-    env:
-      # A playlist URL with credentials, if one is configured as a repository secret.
-      # It is never written to a file, echoed or committed; the app's own dialog receives it.
-      PLAYLIST_URL: ${{ secrets.PLAYLIST_URL }}
     steps:
       - name: Check out
         uses: actions/checkout@v4
@@ -201,7 +197,6 @@ jobs:
             i1*.png
             rec_fast.mp4
             rec.mp4
-            rec_fast.mp4
             shot1.png
             shot2.png
             p0*.png
