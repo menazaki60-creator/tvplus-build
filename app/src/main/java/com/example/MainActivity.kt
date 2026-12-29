@@ -43,6 +43,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.data.LogoResolver
 import com.example.data.NavTab
 import com.example.ui.components.IconRail
 import com.example.ui.components.TvAmbientBackdrop
@@ -103,6 +104,10 @@ class MainActivity : ComponentActivity() {
 fun TvPlusApp(viewModel: TvPlusViewModel) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var splashAnimationFinished by remember { mutableStateOf(false) }
+
+    // One pass over the playlist so a logo shared by half the line is recognised as the
+    // provider's placeholder instead of being drawn on every row.
+    LaunchedEffect(state.allChannels) { LogoResolver.registerPlaylist(state.allChannels) }
 
     // Filter visible channels cleanly using remembered derivation
     val visibleChannels = remember(
