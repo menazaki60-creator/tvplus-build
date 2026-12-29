@@ -37,6 +37,9 @@ object LogoResolver {
 
     fun resolveUrl(channel: Channel, useRuntimeLogoLibrary: Boolean): String? {
         if (useRuntimeLogoLibrary) {
+            // The library file first: thousands of channels, corrected by hand when wrong.
+            // A miss falls through to the playlist's own tvg-logo, never to nothing.
+            LogoLibrary.lookup(channel.rawName)?.let { return it }
             val key = NameCleaner.epgMatchKey(channel.rawName)
             libraryFiles.entries
                 .firstOrNull { key.contains(it.key) }
