@@ -90,7 +90,7 @@ private val GUIDE_CATEGORIES = listOf(
 )
 
 private const val VISIBLE_GUIDE_ROWS = 7
-private const val TIMELINE_SLOT_COUNT = 6 // 6 × 30-min columns = 3 hours (matches reference 8:30–11:00 PM)
+private const val TIMELINE_SLOT_COUNT = 3 // 3 × 30-min columns = 1.5 hours, the ~199px per half hour in the reference
 private const val TIMELINE_WINDOW_MINUTES = TIMELINE_SLOT_COUNT * 30L
 
 @Composable
