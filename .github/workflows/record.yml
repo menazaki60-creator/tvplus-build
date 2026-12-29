@@ -139,7 +139,7 @@ jobs:
             adb shell input keyevent 20; sleep 1.4
             adb shell input keyevent 20; sleep 1.4
             adb shell input keyevent 21; sleep 1.8
-            sleep 12
+            sleep 1
             adb shell pkill -INT screenrecord || true
             sleep 4
             adb pull /sdcard/rec.mp4 rec.mp4
@@ -154,7 +154,7 @@ jobs:
 
       - name: Cut the dead time so the demo reads as movement
         run: |
-          ffmpeg -y -i rec.mp4 -filter:v "setpts=PTS/1.8,fps=30" -an -movflags +faststart rec_fast.mp4
+          ffmpeg -y -ss 3 -i rec.mp4 -filter:v "setpts=PTS/1.8,fps=30" -an -movflags +faststart rec_fast.mp4
           ffprobe -v error -show_entries format=duration,size -show_entries stream=width,height -of default=noprint_wrappers=1 rec_fast.mp4
           ls -l rec.mp4 rec_fast.mp4
 
