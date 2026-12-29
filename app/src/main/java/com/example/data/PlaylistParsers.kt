@@ -260,12 +260,24 @@ object PlaylistParsers {
         }
     }
 
-    fun fetchText(url: String): Result<String> = runCatching {
+    fun fetchText(
+        url: String,
+        connectTimeoutSeconds: Long = 8,
+        readTimeoutSeconds: Long = 15,
+    ): Result<String> = runCatching {
+        val client = if (connectTimeoutSeconds == 8L && readTimeoutSeconds == 15L) {
+            httpClient
+        } else {
+            httpClient.newBuilder()
+                .connectTimeout(connectTimeoutSeconds, TimeUnit.SECONDS)
+                .readTimeout(readTimeoutSeconds, TimeUnit.SECONDS)
+                .build()
+        }
         val req = Request.Builder()
             .url(url)
             .header("User-Agent", "TVPlus/1.0 (Android TV)")
             .build()
-        httpClient.newCall(req).execute().use { resp ->
+        client.newCall(req).execute().use { resp ->
             if (!resp.isSuccessful) error("HTTP ${resp.code}")
             resp.body?.string().orEmpty()
         }
