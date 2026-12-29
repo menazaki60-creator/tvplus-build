@@ -25,6 +25,9 @@ import java.util.UUID
 
 private val Context.tvDataStore: DataStore<Preferences> by preferencesDataStore(name = "tvplus_prefs")
 
+/** One place for the release the in-app updater reads. */
+const val UPDATE_MANIFEST_URL = "https://api.github.com/repos/menazaki60-creator/tvplus-build/releases/latest"
+
 class TvRepository(private val context: Context) {
 
     private object Keys {
@@ -351,15 +354,25 @@ class TvRepository(private val context: Context) {
 
     /** Real in-app update check querying version metadata over OkHttp with offline fallback. */
     suspend fun checkForUpdates(
-        manifestUrl: String = "https://api.github.com/repos/tvplus-app/releases/latest",
+        manifestUrl: String = UPDATE_MANIFEST_URL,
     ): UpdateCheckResult = withContext(Dispatchers.IO) {
         val current = BuildConfig.VERSION_NAME
         val res = PlaylistParsers.fetchText(manifestUrl)
         res.fold(
             onSuccess = { body ->
+                val json = runCatching { JSONObject(body) }.getOrNull()
                 val tag = runCatching {
-                    JSONObject(body).optString("tag_name", current).removePrefix("v")
+                    json?.optString("tag_name", current)?.removePrefix("v") ?: current
                 }.getOrDefault(current)
+                // First APK asset in the release, the file the updater downloads and installs.
+                val assetUrl = runCatching {
+                    val assets = json?.optJSONArray("assets")
+                    (0 until (assets?.length() ?: 0))
+                        .mapNotNull { assets?.optJSONObject(it) }
+                        .firstOrNull { it.optString("name").endsWith(".apk", ignoreCase = true) }
+                        ?.optString("browser_download_url")
+                        .orEmpty()
+                }.getOrDefault("")
                 val hasUpdate = compareSemver(tag, current) > 0
                 UpdateCheckResult(
                     checking = false,
@@ -373,6 +386,7 @@ class TvRepository(private val context: Context) {
                         "TV+ v$current is up to date"
                     },
                     checkedAtMs = System.currentTimeMillis(),
+                    apkUrl = if (hasUpdate) assetUrl else "",
                 )
             },
             onFailure = {
