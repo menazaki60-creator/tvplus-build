@@ -718,8 +718,18 @@ class TvPlusViewModel(application: Application) : AndroidViewModel(application) 
     private suspend fun refreshPlaylistChannels(source: PlaylistSource) = withContext(Dispatchers.IO) {
         var offlineDemo = false
         val fetched: Result<List<Channel>> = when (source.type) {
-            PlaylistType.BUNDLED -> PlaylistParsers.fetchText(source.url).map { text ->
-                PlaylistParsers.parseM3u(text, source.id, startChannelNumber = 1)
+            PlaylistType.BUNDLED -> {
+                val fetchStart = System.currentTimeMillis()
+                PlaylistParsers.fetchText(source.url).map { text ->
+                    val fetchMs = System.currentTimeMillis() - fetchStart
+                    val parseStart = System.currentTimeMillis()
+                    val parsed = PlaylistParsers.parseM3u(text, source.id, startChannelNumber = 1)
+                    android.util.Log.i(
+                        "TVPERF",
+                        "free playlist bytes=${text.length} fetchMs=$fetchMs parseMs=${System.currentTimeMillis() - parseStart} channels=${parsed.size}",
+                    )
+                    parsed
+                }
             }.mapCatching { list ->
                 if (list.isEmpty()) error("the free playlist came back empty")
                 list
@@ -739,6 +749,10 @@ class TvPlusViewModel(application: Application) : AndroidViewModel(application) 
         fetched.fold(
             onSuccess = { list ->
                 val merged = _uiState.value.allChannels.filterNot { it.playlistId == source.id } + list
+                android.util.Log.i(
+                    "TVPERF",
+                    "list applied playlist=${source.id} channels=${list.size} atMs=${System.currentTimeMillis()}",
+                )
                 val updatedPlaylists = _uiState.value.playlists.map {
                     when {
                         it.id != source.id -> it
