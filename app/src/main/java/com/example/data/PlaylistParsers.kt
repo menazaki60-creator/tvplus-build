@@ -332,10 +332,52 @@ object PlaylistParsers {
         /** Hard ceiling on what is kept, so one huge guide can never exhaust a 1GB stick. */
         maxProgrammes: Int = 40_000,
     ): List<Programme> {
-        val channelNames = HashMap<String, String>()
-        val programmes = ArrayList<Programme>()
         val parser = Xml.newPullParser()
         parser.setInput(StringReader(xml))
+        return parseXmltvFrom(parser, allowedChannelIds, maxProgrammes)
+    }
+
+    /**
+     * The same parse, but reading the document as it arrives instead of holding it. The free
+     * guide is 4.7MB gzipped and 39MB of XML; reading that into a String needs a 134MB
+     * allocation, which is an OutOfMemoryError on a device with a 200MB heap growth limit.
+     * Nothing here keeps the document: the pull parser walks the stream and only the
+     * programmes that survive the filter are kept.
+     */
+    fun parseXmltvStreaming(
+        input: java.io.InputStream,
+        allowedChannelIds: Set<String> = emptySet(),
+        maxProgrammes: Int = 40_000,
+    ): List<Programme> {
+        val parser = Xml.newPullParser()
+        parser.setInput(java.io.InputStreamReader(input, Charsets.UTF_8))
+        return parseXmltvFrom(parser, allowedChannelIds, maxProgrammes)
+    }
+
+    /** Opens a guide URL and decompresses it on the fly when it is served as .gz. */
+    fun openGuideStream(url: String, connectTimeoutSeconds: Long = 8, readTimeoutSeconds: Long = 60): Result<java.io.InputStream> = runCatching {
+        val client = httpClient.newBuilder()
+            .connectTimeout(connectTimeoutSeconds, TimeUnit.SECONDS)
+            .readTimeout(readTimeoutSeconds, TimeUnit.SECONDS)
+            .build()
+        val req = Request.Builder()
+            .url(url)
+            .header("User-Agent", "TVPlus/1.0 (Android TV)")
+            .build()
+        val response = client.newCall(req).execute()
+        if (!response.isSuccessful) error("HTTP ${response.code}")
+        val body = response.body ?: error("empty guide response")
+        val raw = body.byteStream()
+        if (url.endsWith(".gz", ignoreCase = true)) java.util.zip.GZIPInputStream(raw, 64 * 1024) else raw
+    }
+
+    private fun parseXmltvFrom(
+        parser: XmlPullParser,
+        allowedChannelIds: Set<String>,
+        maxProgrammes: Int,
+    ): List<Programme> {
+        val channelNames = HashMap<String, String>()
+        val programmes = ArrayList<Programme>()
 
         var event = parser.eventType
         var currentTag = ""
