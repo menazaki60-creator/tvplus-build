@@ -386,6 +386,9 @@ object PlaylistParsers {
         val guide = input as? GuideStream
         val startedAt = System.currentTimeMillis()
         val programmes = ArrayList<Programme>(4096)
+        // One match key per distinct display name, not one per programme: the guide carries
+        // twenty-one thousand programmes for four hundred channels, and the key is a regex.
+        val keyCache = HashMap<String, String>(1024)
         var lines = 0
         java.io.BufferedReader(java.io.InputStreamReader(input, Charsets.UTF_8), 1 shl 16).use { reader ->
             while (true) {
@@ -400,10 +403,11 @@ object PlaylistParsers {
                 val stop = parts[2].toLongOrNull() ?: continue
                 if (stop <= start) continue
                 val display = parts[3].ifEmpty { channelId }
+                val matchKey = keyCache.getOrPut(display) { NameCleaner.epgMatchKey(display) }
                 programmes.add(
                     Programme(
                         id = "epg_${channelId}_$start",
-                        channelMatchKey = NameCleaner.epgMatchKey(display),
+                        channelMatchKey = matchKey,
                         title = parts[4],
                         // Only what the guide actually says. Nothing is written in for it.
                         description = parts.getOrNull(5).orEmpty(),
