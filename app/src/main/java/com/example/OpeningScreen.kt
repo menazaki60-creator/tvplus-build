@@ -41,11 +41,10 @@ fun OpeningScreen(onFinished: () -> Unit) {
     val plus = remember { shape(415,15, 475,15, 475,60, 520,60, 520,120, 475,120, 475,165, 415,165, 415,120, 370,120, 370,60, 415,60) }
     val done by rememberUpdatedState(onFinished)
 
-    // TEMPORARY: the wav cannot be uploaded through this path yet, and R.raw.tvplus_open does not
-    // exist without it, so the sound is wired back in the moment the file is in res/raw.
-    val soundPending = context
     DisposableEffect(Unit) {
-        onDispose { }
+        val player = MediaPlayer.create(context, R.raw.tvplus_open)
+        player?.start()
+        onDispose { player?.release() }
     }
     LaunchedEffect(Unit) {
         time.animateTo(3f, tween(3000, easing = LinearEasing))
