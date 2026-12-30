@@ -654,6 +654,7 @@ fun LiveTvScreen(
                 }
             }
         }
+        }
 
         // While a channel connects the screen shows whatever the player has. No spinning brand
         // mark over the picture: he does not want one.
@@ -1135,7 +1136,6 @@ fun LiveTvScreen(
             }
         }
     }
-        }
 
     // Move to group dialog triggered from overlay channel long-press actions
     moveGroupChannel?.let { target ->
@@ -1391,4 +1391,3 @@ private fun TrackPickerDialog(
         },
     )
 }
-
