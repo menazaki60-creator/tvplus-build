@@ -17,9 +17,12 @@ Usage: python3 tools/build_free_guide.py [--guide URL] [--playlist PATH] [--out 
 """
 import argparse
 import datetime as dt
+import hashlib
+import json
 import gzip
 import io
 import os
+import shutil
 import sys
 import time
 import urllib.request
@@ -234,6 +237,31 @@ def main():
             print("INDEX CHECK FAILED: %s" % problem, file=sys.stderr)
         print("refusing to publish: %d bad index entries" % len(problems), file=sys.stderr)
         return 2
+    # Content-addressed copies plus a manifest, because a CDN caches two files independently: a
+    # pair can be served from two different moments, which is exactly how a good index ended up
+    # beside a newer guide. The names change when the content does, so a stale cache can only
+    # ever serve the previous complete pair, never half of a new one.
+    digest = hashlib.sha256(body).hexdigest()[:12]
+    out_dir = os.path.dirname(args.out) or "."
+    guide_name = "free-guide-%s.tsv.gz" % digest
+    index_name = "free-guide-%s.idx.gz" % digest
+    shutil.copyfile(args.out, os.path.join(out_dir, guide_name))
+    shutil.copyfile(index_path, os.path.join(out_dir, index_name))
+    manifest = {
+        "hash": digest,
+        "guide": guide_name,
+        "index": index_name,
+        "guideBytes": len(body),
+        "guideGzBytes": size,
+        "indexGzBytes": index_size,
+        "channels": len(index_lines) - 1,
+        "lines": len(rows),
+        "built": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+    }
+    with open(os.path.join(out_dir, "guide.json"), "w", encoding="utf-8") as handle:
+        json.dump(manifest, handle, indent=2, sort_keys=True)
+        handle.write("\n")
+    print("published %s + %s, manifest guide.json" % (guide_name, index_name))
     print("index check: %d entries, every offset on a line start, every slice one channel, "
           "counts and lengths agree, total %d bytes of %d" % (len(index_lines) - 1, sum(len(r.encode()) + 1 for r in rows), len(body)))
     channels = len({row.split("\t", 1)[0] for row in rows})
