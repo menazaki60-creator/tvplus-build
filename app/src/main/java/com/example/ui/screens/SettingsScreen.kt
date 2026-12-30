@@ -1075,7 +1075,7 @@ private fun SettingsRowIcon(
 private fun PlaylistsManagerDialog(
     playlists: List<PlaylistSource>,
     onAddM3u: (name: String, url: String, epgUrl: String) -> Unit,
-    onAddXtream: (name: String, serverUrl: String, username: String, password: String) -> Unit,
+    onAddXtream: (name: String, serverUrl: String, username: String, password: String, epgUrl: String) -> Unit,
     onToggleEnabled: (String, Boolean) -> Unit,
     onDelete: (String) -> Unit,
     onRefresh: () -> Unit,
@@ -1275,7 +1275,7 @@ private fun PlaylistsManagerDialog(
                 "xtream" -> TextButton(
                     onClick = {
                         if (name.isNotBlank() && url.isNotBlank() && user.isNotBlank()) {
-                            onAddXtream(name.trim(), url.trim(), user.trim(), pass.trim())
+                            onAddXtream(name.trim(), url.trim(), user.trim(), pass.trim(), epgUrl.trim())
                             mode = "list"
                         }
                     }
