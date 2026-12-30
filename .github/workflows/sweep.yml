@@ -262,6 +262,16 @@ jobs:
             adb shell screencap -p /sdcard/sweep_10_list_back10.png
             adb pull /sdcard/sweep_10_list_back10.png sweep_10_list_back10.png || true
             adb shell dumpsys window | grep -E "mCurrentFocus" >> focus.txt || true
+            echo "=== sweep: guide programme column ==="
+            ensure_app
+            # The guide's programmes are fetched after the channels land, so give the fetch time
+            # and then shoot the column itself.
+            sleep 30
+            adb shell screencap -p /sdcard/sweep_12_guide_epg.png
+            adb pull /sdcard/sweep_12_guide_epg.png sweep_12_guide_epg.png || true
+            adb shell dumpsys window | grep -E "mCurrentFocus" >> focus.txt || true
+            adb logcat -d | grep -E "epg url=|epg fail|guide page start" > epg.txt || true
+            cat epg.txt || true
             sleep 1
             adb shell pkill -INT screenrecord || true
             sleep 4
@@ -327,7 +337,7 @@ jobs:
         if: always()
         run: |
           mkdir -p docs/record
-          for f in focus.txt logcat.txt sweep_*.png rec.mp4; do
+          for f in focus.txt logcat.txt epg.txt sweep_*.png rec.mp4; do
             [ -f "$f" ] && cp "$f" "docs/record/$f" || true
           done
           git config user.name "tvplus-ci"
