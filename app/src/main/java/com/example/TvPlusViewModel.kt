@@ -929,9 +929,20 @@ class TvPlusViewModel(application: Application) : AndroidViewModel(application) 
             }
         val merged = local + remoteProgs
         repo.saveCachedEpg(merged)
+        // The guide carries a tvg-id on every row and the guide file keys its programmes by that
+        // same id, so index each programme under both its channel id and its display name: the id
+        // matches exactly, the name is the fallback for a guide whose ids do not line up.
+        val byKey = LinkedHashMap<String, MutableList<Programme>>()
+        merged.forEach { p ->
+            byKey.getOrPut(p.channelMatchKey) { mutableListOf() }.add(p)
+            if (p.epgChannelId.isNotBlank()) {
+                val idKey = NameCleaner.epgMatchKey(p.epgChannelId)
+                if (idKey != p.channelMatchKey) byKey.getOrPut(idKey) { mutableListOf() }.add(p)
+            }
+        }
         _uiState.update {
             it.copy(
-                epgByMatchKey = merged.groupBy { p -> p.channelMatchKey },
+                epgByMatchKey = byKey,
                 syncStatusMessage = if (remoteProgs.isEmpty()) "Guide refreshed (local EPG ready)" else "EPG synced (${remoteProgs.size} programmes)",
                 syncStatus = if (remoteProgs.isEmpty()) {
                     LocalizedMessage(R.string.msg_guide_refreshed_local)
