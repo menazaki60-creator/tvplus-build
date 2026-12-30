@@ -649,14 +649,8 @@ fun LiveTvScreen(
             }
         }
 
-        // Buffering: the brand plus turning over the picture, gone the moment a frame renders.
-        if (playback.isBuffering && !playback.isMultiView) {
-            BufferingPlus(
-                modifier = Modifier
-                    .align(Alignment.Center)
-                    .testTag("player_buffering_plus"),
-            )
-        }
+        // While a channel connects the screen shows whatever the player has. No spinning brand
+        // mark over the picture: he does not want one.
 
         // Error pill if max 3 dead-channel hops exceeded
         val errDisplay = playback.errorMsg?.let { tr(it.resId, *it.args.toTypedArray()) }
@@ -1392,46 +1386,3 @@ private fun TrackPickerDialog(
     )
 }
 
-/**
- * The Settings.dc.html plus, turning while the player connects. It is drawn in the app's crimson
- * rather than the system spinner, and it is the only thing on screen until the first frame lands.
- */
-@Composable
-private fun BufferingPlus(modifier: Modifier = Modifier) {
-    val transition = rememberInfiniteTransition(label = "buffering_plus")
-    // His plus: 720 degrees over the first two thirds of a three second loop, then it holds.
-    val angle by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 720f,
-        animationSpec = infiniteRepeatable(
-            animation = keyframes {
-                durationMillis = 3000
-                0f at 0 using LinearEasing
-                720f at 2000 using LinearEasing
-                720f at 3000
-            },
-        ),
-        label = "buffering_plus_angle",
-    )
-    Box(
-        modifier = modifier
-            .size(64.dp)
-            .graphicsLayer { rotationZ = angle },
-        contentAlignment = Alignment.Center,
-    ) {
-        Box(
-            modifier = Modifier
-                .width(64.dp)
-                .height(14.dp)
-                .clip(RoundedCornerShape(7.dp))
-                .background(TvMarkCrimson),
-        )
-        Box(
-            modifier = Modifier
-                .width(14.dp)
-                .height(64.dp)
-                .clip(RoundedCornerShape(7.dp))
-                .background(TvMarkCrimson),
-        )
-    }
-}
