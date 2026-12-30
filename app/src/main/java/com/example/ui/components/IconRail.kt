@@ -34,6 +34,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -53,16 +54,11 @@ import com.example.ui.i18n.tr
 import com.example.ui.theme.TvBorderMuted
 import com.example.ui.theme.TvBorderSubtle
 import com.example.ui.theme.TvCyan
-import com.example.ui.theme.TvGuideCyan
-import com.example.ui.theme.TvLiveRed
-import com.example.ui.theme.TvMoviesPurple
 import com.example.ui.theme.TvPillSurface
 import com.example.ui.theme.TvRailBackground
-import com.example.ui.theme.TvSeriesOrange
 import com.example.ui.theme.TvSurface
 import com.example.ui.theme.TvTextPrimary
 import com.example.ui.theme.TvTextSecondary
-import com.example.ui.theme.TvViolet
 
 @Composable
 fun IconRail(
@@ -74,9 +70,11 @@ fun IconRail(
     // a 1344 artboard and does not survive being applied to a 1920 canvas: the labels clipped.
     railWidth: Dp = 339.dp,
 ) {
+    var expanded by remember { mutableStateOf(false) }
     BoxWithConstraints(
         modifier = modifier
-            .width(railWidth)
+            .width(if (expanded) railWidth else 86.dp)
+            .onFocusChanged { expanded = it.hasFocus }
             .fillMaxHeight()
             .testTag("icon_rail_container")
             .tvPanelCanvas(
@@ -158,32 +156,36 @@ fun IconRail(
                 RailNavItem(
                     tab = NavTab.LIVE_TV,
                     icon = Icons.Rounded.LiveTv,
-                    accentColor = TvLiveRed,
+                    accentColor = TvTextSecondary,
                     active = activeTab == NavTab.LIVE_TV,
+                    expanded = expanded,
                     itemHeight = itemHeight,
                     onClick = { onSelectTab(NavTab.LIVE_TV) },
                 )
                 RailNavItem(
                     tab = NavTab.GUIDE,
                     icon = Icons.AutoMirrored.Rounded.ViewList,
-                    accentColor = TvGuideCyan,
+                    accentColor = TvTextSecondary,
                     active = activeTab == NavTab.GUIDE,
+                    expanded = expanded,
                     itemHeight = itemHeight,
                     onClick = { onSelectTab(NavTab.GUIDE) },
                 )
                 RailNavItem(
                     tab = NavTab.MOVIES,
                     icon = Icons.Rounded.Movie,
-                    accentColor = TvMoviesPurple,
+                    accentColor = TvTextSecondary,
                     active = activeTab == NavTab.MOVIES,
+                    expanded = expanded,
                     itemHeight = itemHeight,
                     onClick = { onSelectTab(NavTab.MOVIES) },
                 )
                 RailNavItem(
                     tab = NavTab.SERIES,
                     icon = Icons.Rounded.Tv,
-                    accentColor = TvSeriesOrange,
+                    accentColor = TvTextSecondary,
                     active = activeTab == NavTab.SERIES,
+                    expanded = expanded,
                     itemHeight = itemHeight,
                     onClick = { onSelectTab(NavTab.SERIES) },
                 )
@@ -195,8 +197,9 @@ fun IconRail(
             RailNavItem(
                 tab = NavTab.SETTINGS,
                 icon = Icons.Rounded.Settings,
-                accentColor = TvViolet,
+                accentColor = TvTextSecondary,
                 active = activeTab == NavTab.SETTINGS,
+                expanded = expanded,
                 itemHeight = itemHeight,
                 onClick = { onSelectTab(NavTab.SETTINGS) },
             )
@@ -210,6 +213,7 @@ private fun RailNavItem(
     icon: ImageVector,
     accentColor: Color,
     active: Boolean,
+    expanded: Boolean,
     itemHeight: Dp,
     onClick: () -> Unit,
 ) {
@@ -255,7 +259,7 @@ private fun RailNavItem(
             tint = if (active) Color.White else accentColor,
             modifier = Modifier.size(30.dp),
         )
-        Text(
+        if (expanded) Text(
             text = navLabel,
             style = MaterialTheme.typography.titleSmall.copy(
                 fontSize = 20.sp,
