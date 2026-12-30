@@ -269,6 +269,10 @@ jobs:
             adb pull /sdcard/rec.mp4 rec.mp4 || true
             adb logcat -d > logcat.txt || true
       - name: Install ffmpeg
+        # The stills are the evidence and the video is a bonus, so a slow apt mirror must never
+        # hold them hostage: run 40 sat here for half an hour after its emulator step went green.
+        continue-on-error: true
+        timeout-minutes: 5
         run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg && ffmpeg -version | head -1
 
       - name: Frames from the cold launch
