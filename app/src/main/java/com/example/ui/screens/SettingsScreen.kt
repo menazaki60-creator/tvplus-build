@@ -1062,6 +1062,9 @@ private fun PlaylistsManagerDialog(
     var user by remember { mutableStateOf("") }
     var pass by remember { mutableStateOf("") }
 
+    // The dialog takes focus on its first control when it opens (shared pattern, see TvFocus.kt).
+    val dialogFocus = com.example.ui.components.rememberOpenFocus(mode)
+
     // Phone hand-off: the TV serves a one-time page on the local network so the long URL and the
     // Xtream credentials never have to be typed with the remote. It stops on its own after five
     // minutes, or as soon as the values arrive, or when this dialog closes.
@@ -1163,6 +1166,7 @@ private fun PlaylistsManagerDialog(
                                 Switch(
                                     checked = p.enabled,
                                     onCheckedChange = { onToggleEnabled(p.id, it) },
+                                    modifier = Modifier.focusRequester(dialogFocus),
                                 )
                                 if (!p.isDefault || playlists.size > 1) {
                                     IconButton(onClick = { onDelete(p.id) }) {
@@ -1207,7 +1211,7 @@ private fun PlaylistsManagerDialog(
                             focusedTextColor = TvTextPrimary,
                             unfocusedTextColor = TvTextPrimary,
                         )
-                        OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text(tr(R.string.field_playlist_name)) }, singleLine = true, colors = fieldColors, modifier = Modifier.fillMaxWidth())
+                        OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text(tr(R.string.field_playlist_name)) }, singleLine = true, colors = fieldColors, modifier = Modifier.fillMaxWidth().focusRequester(dialogFocus))
                         OutlinedTextField(value = url, onValueChange = { url = it }, label = { Text(tr(R.string.field_m3u_url)) }, singleLine = true, colors = fieldColors, modifier = Modifier.fillMaxWidth())
                         OutlinedTextField(value = epgUrl, onValueChange = { epgUrl = it }, label = { Text(tr(R.string.field_epg_url)) }, singleLine = true, colors = fieldColors, modifier = Modifier.fillMaxWidth())
                     }
@@ -1219,7 +1223,7 @@ private fun PlaylistsManagerDialog(
                             focusedTextColor = TvTextPrimary,
                             unfocusedTextColor = TvTextPrimary,
                         )
-                        OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text(tr(R.string.field_playlist_name)) }, singleLine = true, colors = fieldColors, modifier = Modifier.fillMaxWidth())
+                        OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text(tr(R.string.field_playlist_name)) }, singleLine = true, colors = fieldColors, modifier = Modifier.fillMaxWidth().focusRequester(dialogFocus))
                         OutlinedTextField(value = url, onValueChange = { url = it }, label = { Text(tr(R.string.field_server_url)) }, singleLine = true, colors = fieldColors, modifier = Modifier.fillMaxWidth())
                         OutlinedTextField(value = user, onValueChange = { user = it }, label = { Text(tr(R.string.field_username)) }, singleLine = true, colors = fieldColors, modifier = Modifier.fillMaxWidth())
                         OutlinedTextField(value = pass, onValueChange = { pass = it }, label = { Text(tr(R.string.field_password)) }, singleLine = true, colors = fieldColors, modifier = Modifier.fillMaxWidth())
