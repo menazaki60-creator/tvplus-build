@@ -90,6 +90,13 @@ jobs:
             adb logcat -c || true
             adb shell "screenrecord --time-limit 60 --size 1280x720 --bit-rate 6000000 /sdcard/rec.mp4 > /dev/null 2>&1 &"
             sleep 1
+            # The Google sign-in flow (MinuteMaidActivity) can take the window and then every
+            # key and every screencap lands on it instead of the app. Kill it before anything
+            # else, and mark setup complete so it does not come back mid-run.
+            adb shell settings put secure user_setup_complete 1 || true
+            adb shell settings put global device_provisioned 1 || true
+            adb shell am force-stop com.google.android.gms || true
+            adb shell am force-stop com.google.android.gsf || true
             adb shell am start -n com.tvplus.player/com.example.MainActivity
             # His opening is drawn, not played, so it can be photographed. The first frame lands
             # two to three seconds after am start, so it is sampled in a burst with the clock
@@ -122,94 +129,78 @@ jobs:
             echo "=== sweep: launch / intro card ==="
             adb shell dumpsys window | grep -E "mCurrentFocus" | grep -q "com.tvplus.player" || { echo "sweep: app not focused, relaunching" >> focus.txt; adb shell am force-stop com.tvplus.player; sleep 1; adb shell am start -n com.tvplus.player/com.example.MainActivity; sleep 9; adb shell input keyevent 23; sleep 4; adb shell input keyevent 4; sleep 3; }
             # cold launch: the feature-intro card
-            adb shell screencap -p /sdcard/sweep_00_launch.png
-            adb pull /sdcard/sweep_00_launch.png sweep_00_launch.png || true
+            bash tools/shot.sh sweep_00_launch.png
             adb shell dumpsys window | grep -E "mCurrentFocus" >> focus.txt || true
             echo "=== sweep: Manage Playlists dialog ==="
             adb shell dumpsys window | grep -E "mCurrentFocus" | grep -q "com.tvplus.player" || { echo "sweep: app not focused, relaunching" >> focus.txt; adb shell am force-stop com.tvplus.player; sleep 1; adb shell am start -n com.tvplus.player/com.example.MainActivity; sleep 9; adb shell input keyevent 23; sleep 4; adb shell input keyevent 4; sleep 3; }
             adb shell input keyevent 23; sleep 4
             # Get Started opens Manage Playlists: where is the ring?
-            adb shell screencap -p /sdcard/sweep_01_dialog_open.png
-            adb pull /sdcard/sweep_01_dialog_open.png sweep_01_dialog_open.png || true
+            bash tools/shot.sh sweep_01_dialog_open.png
             adb shell dumpsys window | grep -E "mCurrentFocus" >> focus.txt || true
             adb shell input keyevent 20; sleep 1.4
             # DOWN inside the dialog
-            adb shell screencap -p /sdcard/sweep_01_dialog_down.png
-            adb pull /sdcard/sweep_01_dialog_down.png sweep_01_dialog_down.png || true
+            bash tools/shot.sh sweep_01_dialog_down.png
             adb shell dumpsys window | grep -E "mCurrentFocus" >> focus.txt || true
             adb shell input keyevent 22; sleep 1.4
             # RIGHT inside the dialog
-            adb shell screencap -p /sdcard/sweep_01_dialog_right.png
-            adb pull /sdcard/sweep_01_dialog_right.png sweep_01_dialog_right.png || true
+            bash tools/shot.sh sweep_01_dialog_right.png
             adb shell dumpsys window | grep -E "mCurrentFocus" >> focus.txt || true
             echo "=== sweep: M3U form and the hand-off QR ==="
             adb shell dumpsys window | grep -E "mCurrentFocus" | grep -q "com.tvplus.player" || { echo "sweep: app not focused, relaunching" >> focus.txt; adb shell am force-stop com.tvplus.player; sleep 1; adb shell am start -n com.tvplus.player/com.example.MainActivity; sleep 9; adb shell input keyevent 23; sleep 4; adb shell input keyevent 4; sleep 3; }
             adb shell input keyevent 23; sleep 3
             # ENTER on +M3U URL: the form with the QR
-            adb shell screencap -p /sdcard/sweep_02_m3u_open.png
-            adb pull /sdcard/sweep_02_m3u_open.png sweep_02_m3u_open.png || true
+            bash tools/shot.sh sweep_02_m3u_open.png
             adb shell dumpsys window | grep -E "mCurrentFocus" >> focus.txt || true
             adb shell input keyevent 20; sleep 1.4
             # DOWN inside the M3U form
-            adb shell screencap -p /sdcard/sweep_02_m3u_down.png
-            adb pull /sdcard/sweep_02_m3u_down.png sweep_02_m3u_down.png || true
+            bash tools/shot.sh sweep_02_m3u_down.png
             adb shell dumpsys window | grep -E "mCurrentFocus" >> focus.txt || true
             adb shell input keyevent 4; sleep 2
             # BACK out of the M3U form
-            adb shell screencap -p /sdcard/sweep_02_m3u_back.png
-            adb pull /sdcard/sweep_02_m3u_back.png sweep_02_m3u_back.png || true
+            bash tools/shot.sh sweep_02_m3u_back.png
             adb shell dumpsys window | grep -E "mCurrentFocus" >> focus.txt || true
             echo "=== sweep: Xtream form ==="
             adb shell dumpsys window | grep -E "mCurrentFocus" | grep -q "com.tvplus.player" || { echo "sweep: app not focused, relaunching" >> focus.txt; adb shell am force-stop com.tvplus.player; sleep 1; adb shell am start -n com.tvplus.player/com.example.MainActivity; sleep 9; adb shell input keyevent 23; sleep 4; adb shell input keyevent 4; sleep 3; }
             adb shell input keyevent 22; sleep 1.2
             adb shell input keyevent 23; sleep 3
             # the Xtream form
-            adb shell screencap -p /sdcard/sweep_03_xtream_open.png
-            adb pull /sdcard/sweep_03_xtream_open.png sweep_03_xtream_open.png || true
+            bash tools/shot.sh sweep_03_xtream_open.png
             adb shell dumpsys window | grep -E "mCurrentFocus" >> focus.txt || true
             adb shell input keyevent 20; sleep 1.4
             # DOWN inside the Xtream form
-            adb shell screencap -p /sdcard/sweep_03_xtream_down.png
-            adb pull /sdcard/sweep_03_xtream_down.png sweep_03_xtream_down.png || true
+            bash tools/shot.sh sweep_03_xtream_down.png
             adb shell dumpsys window | grep -E "mCurrentFocus" >> focus.txt || true
             adb shell input keyevent 4; sleep 2
             # BACK out of the Xtream form
-            adb shell screencap -p /sdcard/sweep_03_xtream_back.png
-            adb pull /sdcard/sweep_03_xtream_back.png sweep_03_xtream_back.png || true
+            bash tools/shot.sh sweep_03_xtream_back.png
             adb shell dumpsys window | grep -E "mCurrentFocus" >> focus.txt || true
             echo "=== sweep: BACK out of the dialog ==="
             adb shell dumpsys window | grep -E "mCurrentFocus" | grep -q "com.tvplus.player" || { echo "sweep: app not focused, relaunching" >> focus.txt; adb shell am force-stop com.tvplus.player; sleep 1; adb shell am start -n com.tvplus.player/com.example.MainActivity; sleep 9; adb shell input keyevent 23; sleep 4; adb shell input keyevent 4; sleep 3; }
             adb shell input keyevent 4; sleep 2
             # BACK closes Manage Playlists and returns focus
-            adb shell screencap -p /sdcard/sweep_04_dialog_back.png
-            adb pull /sdcard/sweep_04_dialog_back.png sweep_04_dialog_back.png || true
+            bash tools/shot.sh sweep_04_dialog_back.png
             adb shell dumpsys window | grep -E "mCurrentFocus" >> focus.txt || true
             echo "=== sweep: Settings list and sub-pages ==="
             adb shell dumpsys window | grep -E "mCurrentFocus" | grep -q "com.tvplus.player" || { echo "sweep: app not focused, relaunching" >> focus.txt; adb shell am force-stop com.tvplus.player; sleep 1; adb shell am start -n com.tvplus.player/com.example.MainActivity; sleep 9; adb shell input keyevent 23; sleep 4; adb shell input keyevent 4; sleep 3; }
             # Settings list on open
-            adb shell screencap -p /sdcard/sweep_05_settings_open.png
-            adb pull /sdcard/sweep_05_settings_open.png sweep_05_settings_open.png || true
+            bash tools/shot.sh sweep_05_settings_open.png
             adb shell dumpsys window | grep -E "mCurrentFocus" >> focus.txt || true
             adb shell input keyevent 20; sleep 1.2
             # DOWN in the Settings list
-            adb shell screencap -p /sdcard/sweep_05_settings_down.png
-            adb pull /sdcard/sweep_05_settings_down.png sweep_05_settings_down.png || true
+            bash tools/shot.sh sweep_05_settings_down.png
             adb shell dumpsys window | grep -E "mCurrentFocus" >> focus.txt || true
             adb shell input keyevent 22; sleep 1.2
             # RIGHT in the Settings list
-            adb shell screencap -p /sdcard/sweep_05_settings_right.png
-            adb pull /sdcard/sweep_05_settings_right.png sweep_05_settings_right.png || true
+            bash tools/shot.sh sweep_05_settings_right.png
             adb shell dumpsys window | grep -E "mCurrentFocus" >> focus.txt || true
             adb shell input keyevent 19; sleep 1.2
             adb shell input keyevent 23; sleep 3
             # ENTER opens a Settings sub-page
-            adb shell screencap -p /sdcard/sweep_06_page_open.png
-            adb pull /sdcard/sweep_06_page_open.png sweep_06_page_open.png || true
+            bash tools/shot.sh sweep_06_page_open.png
             adb shell dumpsys window | grep -E "mCurrentFocus" >> focus.txt || true
             adb shell input keyevent 4; sleep 2
             # BACK out of the sub-page
-            adb shell screencap -p /sdcard/sweep_06_page_back.png
-            adb pull /sdcard/sweep_06_page_back.png sweep_06_page_back.png || true
+            bash tools/shot.sh sweep_06_page_back.png
             adb shell dumpsys window | grep -E "mCurrentFocus" >> focus.txt || true
             echo "=== sweep: Updates ==="
             adb shell dumpsys window | grep -E "mCurrentFocus" | grep -q "com.tvplus.player" || { echo "sweep: app not focused, relaunching" >> focus.txt; adb shell am force-stop com.tvplus.player; sleep 1; adb shell am start -n com.tvplus.player/com.example.MainActivity; sleep 9; adb shell input keyevent 23; sleep 4; adb shell input keyevent 4; sleep 3; }
@@ -219,8 +210,7 @@ jobs:
             adb shell input keyevent 20; sleep 0.6
             adb shell input keyevent 23; sleep 3
             # Updates page
-            adb shell screencap -p /sdcard/sweep_07_updates_open.png
-            adb pull /sdcard/sweep_07_updates_open.png sweep_07_updates_open.png || true
+            bash tools/shot.sh sweep_07_updates_open.png
             adb shell dumpsys window | grep -E "mCurrentFocus" >> focus.txt || true
             adb shell input keyevent 4; sleep 2
             echo "=== sweep: About ==="
@@ -228,8 +218,7 @@ jobs:
             adb shell input keyevent 20; sleep 0.8
             adb shell input keyevent 23; sleep 3
             # About page
-            adb shell screencap -p /sdcard/sweep_08_about_open.png
-            adb pull /sdcard/sweep_08_about_open.png sweep_08_about_open.png || true
+            bash tools/shot.sh sweep_08_about_open.png
             adb shell dumpsys window | grep -E "mCurrentFocus" >> focus.txt || true
             adb shell input keyevent 4; sleep 2
             echo "=== sweep: rail search ==="
@@ -242,13 +231,11 @@ jobs:
             adb shell input keyevent 19; sleep 0.5
             adb shell input keyevent 23; sleep 3
             # search field
-            adb shell screencap -p /sdcard/sweep_09_search_open.png
-            adb pull /sdcard/sweep_09_search_open.png sweep_09_search_open.png || true
+            bash tools/shot.sh sweep_09_search_open.png
             adb shell dumpsys window | grep -E "mCurrentFocus" >> focus.txt || true
             adb shell input keyevent 4; sleep 2
             # BACK out of search
-            adb shell screencap -p /sdcard/sweep_09_search_back.png
-            adb pull /sdcard/sweep_09_search_back.png sweep_09_search_back.png || true
+            bash tools/shot.sh sweep_09_search_back.png
             adb shell dumpsys window | grep -E "mCurrentFocus" >> focus.txt || true
             echo "=== sweep: channel list paging ==="
             adb shell dumpsys window | grep -E "mCurrentFocus" | grep -q "com.tvplus.player" || { echo "sweep: app not focused, relaunching" >> focus.txt; adb shell am force-stop com.tvplus.player; sleep 1; adb shell am start -n com.tvplus.player/com.example.MainActivity; sleep 9; adb shell input keyevent 23; sleep 4; adb shell input keyevent 4; sleep 3; }
@@ -257,37 +244,38 @@ jobs:
             adb shell dumpsys window | grep -E "mCurrentFocus" | grep -q "com.tvplus.player" || { echo "sweep: app not focused, relaunching" >> focus.txt; adb shell am force-stop com.tvplus.player; sleep 1; adb shell am start -n com.tvplus.player/com.example.MainActivity; sleep 9; adb shell input keyevent 23; sleep 4; adb shell input keyevent 4; sleep 3; }
             adb shell input keyevent 20; sleep 0.8
             # channel list on open
-            adb shell screencap -p /sdcard/sweep_10_list_open.png
-            adb pull /sdcard/sweep_10_list_open.png sweep_10_list_open.png || true
+            bash tools/shot.sh sweep_10_list_open.png
             adb shell dumpsys window | grep -E "mCurrentFocus" >> focus.txt || true
             for i in $(seq 10); do adb shell input keyevent 20; sleep 0.25; done
             # after ten DOWNs
-            adb shell screencap -p /sdcard/sweep_10_list_10.png
-            adb pull /sdcard/sweep_10_list_10.png sweep_10_list_10.png || true
+            bash tools/shot.sh sweep_10_list_10.png
             adb shell dumpsys window | grep -E "mCurrentFocus" >> focus.txt || true
             for i in $(seq 30); do adb shell input keyevent 20; sleep 0.25; done
             # after forty DOWNs
-            adb shell screencap -p /sdcard/sweep_10_list_40.png
-            adb pull /sdcard/sweep_10_list_40.png sweep_10_list_40.png || true
+            bash tools/shot.sh sweep_10_list_40.png
             adb shell dumpsys window | grep -E "mCurrentFocus" >> focus.txt || true
             for i in $(seq 10); do adb shell input keyevent 19; sleep 0.25; done
             # ten UPs back
-            adb shell screencap -p /sdcard/sweep_10_list_back10.png
-            adb pull /sdcard/sweep_10_list_back10.png sweep_10_list_back10.png || true
+            bash tools/shot.sh sweep_10_list_back10.png
             adb shell dumpsys window | grep -E "mCurrentFocus" >> focus.txt || true
             echo "=== sweep: guide programme column ==="
             adb shell dumpsys window | grep -E "mCurrentFocus" | grep -q "com.tvplus.player" || { echo "sweep: app not focused, relaunching" >> focus.txt; adb shell am force-stop com.tvplus.player; sleep 1; adb shell am start -n com.tvplus.player/com.example.MainActivity; sleep 9; adb shell input keyevent 23; sleep 4; adb shell input keyevent 4; sleep 3; }
             # The guide file is 4.7MB gzipped, 39MB of XML, 62,872 programmes: give the fetch and
             # the parse real time, shoot the column three times, and measure the process.
             sleep 45
-            adb shell screencap -p /sdcard/sweep_12_guide_epg.png
-            adb pull /sdcard/sweep_12_guide_epg.png sweep_12_guide_epg.png || true
+            bash tools/shot.sh sweep_12_guide_epg.png
+            # The guide covers 438 of his channels and the first is 24 Hour Free Movies at
+            # playlist position 123. Walk down to it so a cell with a real programme name is
+            # on screen; row 36, where the old sweep stopped, is outside the guide's coverage.
+            for i in $(seq 125); do adb shell input keyevent 20; sleep 0.08; done
+            sleep 3
+            bash tools/shot.sh sweep_15_guide_covered_row.png
+            adb logcat -d | grep -E "guide page start|epg title|epg hit" | tail -20 > epg_rows.txt || true
+            cat epg_rows.txt || true
             sleep 55
-            adb shell screencap -p /sdcard/sweep_13_guide_epg_late.png
-            adb pull /sdcard/sweep_13_guide_epg_late.png sweep_13_guide_epg_late.png || true
+            bash tools/shot.sh sweep_13_guide_epg_late.png
             sleep 60
-            adb shell screencap -p /sdcard/sweep_14_guide_epg_final.png
-            adb pull /sdcard/sweep_14_guide_epg_final.png sweep_14_guide_epg_final.png || true
+            bash tools/shot.sh sweep_14_guide_epg_final.png
             adb shell dumpsys meminfo com.tvplus.player > meminfo_guide.txt || true
             adb shell dumpsys window | grep -E "mCurrentFocus" >> focus.txt || true
             adb logcat -d | grep -E "epg url=|epg coverage|epg fail|guide page start" > epg.txt || true
