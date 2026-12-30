@@ -98,26 +98,22 @@ if dump_ui && grep -q "Manage Playlists" /tmp/ui.xml; then
   sleep 2
 fi
 
-# Get back to the home screen before touching the rail. LEFT does not leave the settings screen,
-# so this walks back with BACK and checks the dump for the rail own labels, then uses the one DOWN
-# that a fresh launch has always needed: run 27 proved DOWN then ENTER opens the Guide from home.
-for i in 1 2 3; do
-  if dump_ui && grep -q "Movies" /tmp/ui.xml && grep -q "Series" /tmp/ui.xml; then
-    echo "guide_leg: home screen after $((i-1)) BACKs" >> focus.txt
-    break
-  fi
-  adb shell input keyevent 4
-  sleep 2
-done
-if ! app_front; then
-  echo "guide_leg: BACK left the app: $(focus)" >> focus.txt
+# Focus is on the Settings row of the rail after the dialog closes, because that is the row that
+# opened it. The rail is vertical, so UP alone walks it and clamps at Live TV, and one DOWN from
+# there is Guide. LEFT is what broke the earlier attempt: it moved focus out of the rail into the
+# settings content list, and UP then walked that list. BACK is worse still, because BACK on the
+# home screen exits the app.
+for i in 1 2 3 4 5 6 7 8 9 10; do adb shell input keyevent 19; sleep 0.3; done
+if ! dump_ui || ! grep -q "Movies" /tmp/ui.xml || ! grep -q "Series" /tmp/ui.xml; then
+  echo "guide_leg: UP x10 did not land on the rail, so ENTER was not pressed: $(focus)" >> focus.txt
   exit 4
 fi
+echo "guide_leg: rail visible after UP x10" >> focus.txt
 adb shell input keyevent 20
 sleep 1
 adb shell input keyevent 23
 sleep 8
-echo "guide_leg: opened with BACK-to-home, DOWN x1, ENTER" >> focus.txt
+echo "guide_leg: opened with UP x10 clamp, DOWN x1, ENTER" >> focus.txt
 
 bash tools/shot.sh sweep_11_guide_open.png
 adb shell dumpsys window | grep -E "mCurrentFocus" >> focus.txt || true
