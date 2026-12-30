@@ -201,7 +201,21 @@ jobs:
             sleep 12
             adb shell screencap -p /sdcard/zap_home.png
             adb pull /sdcard/zap_home.png zap_home.png || true
-            adb shell input keyevent 23; sleep 5
+            # A fresh install opens the feature-intro card first (no playlist yet). Get Started
+            # opens Manage Playlists; close it with its Done button, then go to the Guide.
+            adb shell input keyevent 23; sleep 4
+            adb shell screencap -p /sdcard/zap_step1.png
+            adb pull /sdcard/zap_step1.png zap_step1.png || true
+            adb shell input keyevent 21; sleep 1
+            adb shell input keyevent 23; sleep 3
+            adb shell screencap -p /sdcard/zap_step2.png
+            adb pull /sdcard/zap_step2.png zap_step2.png || true
+            adb shell input keyevent 21; sleep 1.2
+            adb shell input keyevent 20; sleep 0.8
+            adb shell input keyevent 23; sleep 4
+            adb shell screencap -p /sdcard/zap_grid.png
+            adb pull /sdcard/zap_grid.png zap_grid.png || true
+            adb shell input keyevent 23; sleep 6
             adb shell screencap -p /sdcard/playing.png
             adb pull /sdcard/playing.png playing.png || true
             for i in $(seq 20); do adb shell input keyevent 20; sleep 0.4; done
@@ -258,6 +272,19 @@ jobs:
             adb shell dumpsys window | grep -E "mCurrentFocus|mFocusedApp" >> focus.txt || true
             cat focus.txt
             adb shell screencap -p /sdcard/shot2.png
+            echo "=== hand-off QR: Settings -> Playlists -> M3U ==="
+            adb shell input keyevent 23; sleep 3
+            adb shell input keyevent 22; sleep 1.2
+            adb shell input keyevent 23; sleep 2
+            adb shell screencap -p /sdcard/qr_m3u.png
+            adb pull /sdcard/qr_m3u.png qr_m3u.png || true
+            adb shell dumpsys window | grep -E "mCurrentFocus" >> focus.txt || true
+            # Prove the listener answers from inside the device: the app's own loopback.
+            for p in 8731 8732 8733 8734 8735; do
+              echo "--- port $p ---" >> listener.txt
+              adb shell "echo -e 'GET / HTTP/1.0\r\n\r\n' | toybox nc 127.0.0.1 $p" >> listener.txt 2>&1 || echo "probe failed on $p" >> listener.txt
+            done
+            head -40 listener.txt || true
             adb pull /sdcard/shot2.png shot2.png
             echo "=== frame stats after scrolling ==="
             adb shell dumpsys gfxinfo com.tvplus.player | grep -A6 -iE "Total frames rendered|Janky frames" | head -20
@@ -324,7 +351,7 @@ jobs:
         if: always()
         run: |
           mkdir -p docs/record
-          for f in guide_r1.png guide_r50.png guide_r500.png shot1.png shot2.png tvperf.txt firstframe.txt guidepage.txt focus.txt crash.txt crashfile.json alive.txt playing.png zap_after.png zap_home.png settings_a.png settings_r.png settings_b.png settings_c.png; do
+          for f in guide_r1.png guide_r50.png guide_r500.png shot1.png shot2.png tvperf.txt firstframe.txt guidepage.txt focus.txt crash.txt crashfile.json alive.txt playing.png zap_after.png zap_home.png zap_step1.png zap_step2.png zap_grid.png i01.png i02.png i03.png i04.png settings_a.png settings_r.png settings_b.png settings_c.png qr_m3u.png listener.txt; do
             [ -f "$f" ] && cp "$f" "docs/record/$f" || true
           done
           git config user.name "tvplus-ci"
