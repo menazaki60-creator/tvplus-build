@@ -576,13 +576,13 @@ class TvPlusViewModel(application: Application) : AndroidViewModel(application) 
         viewModelScope.launch { repo.saveCachedChannels(updated) }
     }
 
-    fun addM3uPlaylist(name: String, url: String, epgUrl: String) {
+    fun addM3uPlaylist(name: String, url: String, guides: List<String>) {
         val src = PlaylistSource(
             id = "m3u_${UUID.randomUUID().toString().take(8)}",
             name = name,
             type = PlaylistType.M3U,
             url = url,
-            epgUrl = epgUrl,
+            epgUrls = guides.map { it.trim() }.filter { it.isNotEmpty() }.distinct(),
             enabled = true,
             lastUpdatedMs = System.currentTimeMillis(),
         )
@@ -609,7 +609,7 @@ class TvPlusViewModel(application: Application) : AndroidViewModel(application) 
         serverUrl: String,
         username: String,
         password: String,
-        epgUrl: String = "",
+        guides: List<String> = emptyList(),
     ) {
         val src = PlaylistSource(
             id = "xt_${UUID.randomUUID().toString().take(8)}",
@@ -618,8 +618,8 @@ class TvPlusViewModel(application: Application) : AndroidViewModel(application) 
             url = serverUrl,
             username = username,
             password = password,
-            // Per playlist, so his own playlist can carry his own guide.
-            epgUrl = epgUrl,
+            // Per playlist, so his own playlist can carry his own guides.
+            epgUrls = guides.map { it.trim() }.filter { it.isNotEmpty() }.distinct(),
             enabled = true,
             lastUpdatedMs = System.currentTimeMillis(),
         )
@@ -722,8 +722,8 @@ class TvPlusViewModel(application: Application) : AndroidViewModel(application) 
         viewModelScope.launch(Dispatchers.IO) {
             delay(5_000)
             val state = _uiState.value
-            val url = state.playlists.firstOrNull { it.enabled && it.epgUrl.startsWith("http") }?.epgUrl
-            if (url != null && state.epgByMatchKey.isEmpty()) {
+            val guides = state.playlists.filter { it.enabled }.flatMap { it.epgUrls }
+            if (guides.any { it.startsWith("http") } && state.epgByMatchKey.isEmpty()) {
                 runCatching { refreshEpgInternal() }
             }
         }
@@ -761,8 +761,10 @@ class TvPlusViewModel(application: Application) : AndroidViewModel(application) 
             _uiState.value.playlists.filter { it.enabled }.forEach { src ->
                 refreshPlaylistChannels(src)
             }
-            refreshEpgInternal()
         }
+        // The guide is its own job: a 39MB document takes a minute to walk, and holding the
+        // refresh lock for that long would stall the playlist fetch behind it.
+        viewModelScope.launch(Dispatchers.IO) { runCatching { refreshEpgInternal(force = true) } }
     }
 
     /**
@@ -872,9 +874,9 @@ class TvPlusViewModel(application: Application) : AndroidViewModel(application) 
                         )
                         else -> pl.copy(channelCount = list.size, lastUpdatedMs = System.currentTimeMillis())
                     }
-                    // A guide URL he typed wins; the playlist's own header only fills the blank.
+                    // A guide he added wins; the playlist's own header only fills an empty list.
                     val guide = discoveredEpg
-                    if (updated.epgUrl.isBlank() && !guide.isNullOrBlank()) updated.copy(epgUrl = guide) else updated
+                    if (updated.epgUrls.isEmpty() && !guide.isNullOrBlank()) updated.copy(epgUrls = listOf(guide)) else updated
                 }
                 // A demo fallback is not the playlist: caching it would make the next start look
                 // like a successful load and hide the failure.
@@ -904,7 +906,7 @@ class TvPlusViewModel(application: Application) : AndroidViewModel(application) 
                 // A guide URL that arrived with the playlist is only worth anything once the
                 // programmes are fetched for it - and only after the new channel list is in state,
                 // or the guide is filtered against the demo list and covers nothing.
-                if (!offlineDemo && !discoveredEpg.isNullOrBlank()) {
+                if (!offlineDemo && updatedPlaylists.any { it.id == source.id && it.epgUrls.isNotEmpty() }) {
                     runCatching { refreshEpgInternal() }
                 }
             },
@@ -921,9 +923,8 @@ class TvPlusViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun refreshEpg() {
-        runLockedRefresh {
-            refreshEpgInternal()
-        }
+        // Never behind a lock: the guide is fetched on its own so nothing waits on it.
+        viewModelScope.launch(Dispatchers.IO) { runCatching { refreshEpgInternal(force = true) } }
     }
 
     /**
@@ -943,40 +944,56 @@ class TvPlusViewModel(application: Application) : AndroidViewModel(application) 
         return byKey
     }
 
-    private suspend fun refreshEpgInternal() = withContext(Dispatchers.IO) {
+    /** The guide URLs whose programmes are already in state, so a guide is fetched once. */
+    private var guideSourcesParsed: List<String> = emptyList()
+
+    private suspend fun refreshEpgInternal(force: Boolean = false) = withContext(Dispatchers.IO) {
+        // Every guide every enabled playlist carries, in the order he added them, once each.
+        val guides = _uiState.value.playlists
+            .filter { it.enabled }
+            .flatMap { it.epgUrls }
+            .map { it.trim() }
+            .filter { it.startsWith("http") }
+            .distinct()
+        // Fetched once: a guide set already parsed in this session is not walked again just
+        // because something else changed in the state. A manual refresh passes force.
+        if (!force && guides == guideSourcesParsed && _uiState.value.epgByMatchKey.isNotEmpty()) {
+            android.util.Log.i("TVPERF", "epg skip guides=${guides.size} already parsed")
+            return@withContext
+        }
         _uiState.update { it.copy(epgLoading = true) }
         // The hardcoded schedule only describes the ten demo names. Merging it into a real
         // playlist invents programmes for channels that happen to share a name.
         val showingDemo = _uiState.value.allChannels.size <= BundledPlaylist.channels.size
         val local = if (showingDemo) BundledPlaylist.generateLocalEpg() else emptyList()
         val remoteProgs = mutableListOf<Programme>()
-        _uiState.value.playlists
-            .filter { it.enabled && it.epgUrl.startsWith("http") }
-            .forEach { src ->
-                // Only the programmes for channels this playlist actually has, and only up to a
-                // hard cap: the guide is 39MB of XML covering a whole country, most of which is
-                // not in his list.
-                val wanted = _uiState.value.allChannels.mapNotNullTo(HashSet()) {
-                    it.tvgId.takeIf { id -> id.isNotBlank() }?.lowercase()
-                }
-                val startedParse = System.currentTimeMillis()
-                // Read the document as it arrives. Holding it as a String needs a 134MB
-                // allocation, which is an OutOfMemoryError on the emulator and would be worse
-                // on his stick, so the gzip is decompressed straight into the pull parser.
-                val parsed = PlaylistParsers.openGuideStream(src.epgUrl).mapCatching { stream ->
-                    stream.use { PlaylistParsers.parseXmltvStreaming(it, allowedChannelIds = wanted) }
-                }
-                parsed.onSuccess { progs ->
-                    android.util.Log.i(
-                        "TVPERF",
-                        "epg url=${src.epgUrl.substringAfter("//").take(40)} wanted=${wanted.size} " +
-                            "programmes=${progs.size} parseMs=${System.currentTimeMillis() - startedParse}",
-                    )
-                    remoteProgs.addAll(progs)
-                }.onFailure { e ->
-                    android.util.Log.i("TVPERF", "epg fail url=${src.epgUrl.substringAfter("//").take(40)} ${e.javaClass.simpleName}: ${e.message}")
-                }
+        // Only the programmes for channels he actually has, and only up to a hard cap: one guide
+        // can be 39MB of XML covering a whole country, most of which is not in his list.
+        val wanted = _uiState.value.allChannels.mapNotNullTo(HashSet()) {
+            it.tvgId.takeIf { id -> id.isNotBlank() }?.lowercase()
+        }
+        guides.forEach { guideUrl ->
+            val startedParse = System.currentTimeMillis()
+            // Read the document as it arrives. Holding it as a String needs a 134MB allocation,
+            // which is an OutOfMemoryError on the emulator and would be worse on his stick, so
+            // the gzip is decompressed straight into the pull parser.
+            val parsed = PlaylistParsers.openGuideStream(guideUrl).mapCatching { stream ->
+                stream.use { PlaylistParsers.parseXmltvStreaming(it, allowedChannelIds = wanted) }
             }
+            parsed.onSuccess { progs ->
+                android.util.Log.i(
+                    "TVPERF",
+                    "epg url=${guideUrl.substringAfter("//").take(40)} wanted=${wanted.size} " +
+                        "programmes=${progs.size} parseMs=${System.currentTimeMillis() - startedParse}",
+                )
+                remoteProgs.addAll(progs)
+            }.onFailure { e ->
+                android.util.Log.i("TVPERF", "epg fail url=${guideUrl.substringAfter("//").take(40)} ${e.javaClass.simpleName}: ${e.message}")
+            }
+        }
+        // Only a guide that actually produced programmes counts as parsed: a fetch that failed
+        // leaves the list empty and is retried on the next trigger instead of being written off.
+        if (remoteProgs.isNotEmpty()) guideSourcesParsed = guides
         val merged = local + remoteProgs
         repo.saveCachedEpg(merged)
         val byKey = indexEpg(merged)
@@ -987,14 +1004,17 @@ class TvPlusViewModel(application: Application) : AndroidViewModel(application) 
             (ch.tvgId.isNotBlank() && byKey.containsKey(NameCleaner.epgMatchKey(ch.tvgId))) ||
                 byKey.containsKey(NameCleaner.epgMatchKey(ch.rawName))
         }
-        val guideUrl = _uiState.value.playlists.firstOrNull { it.enabled && it.epgUrl.startsWith("http") }?.epgUrl
-        val shortGuide = guideUrl?.let { u ->
+        val guideNames = guides.map { u ->
             val host = u.substringAfter("//").substringBefore("/")
             val file = u.substringAfterLast("/")
             "$host/$file"
         }
-        val summary = if (shortGuide == null) "" else "$shortGuide covers $covered of ${all.size} channels"
-        android.util.Log.i("TVPERF", "epg coverage covered=$covered total=${all.size} guide=${shortGuide ?: "none"}")
+        val summary = when {
+            guideNames.isEmpty() -> "No guide added. Add one in Settings, Playlists."
+            guideNames.size == 1 -> "${guideNames.first()} covers $covered of ${all.size} channels"
+            else -> "${guideNames.size} guides cover $covered of ${all.size} channels"
+        }
+        android.util.Log.i("TVPERF", "epg coverage covered=$covered total=${all.size} guides=${guideNames.size} guide=${guideNames.firstOrNull() ?: "none"}")
         _uiState.update {
             it.copy(
                 epgLoading = false,

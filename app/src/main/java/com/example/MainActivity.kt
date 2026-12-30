@@ -228,11 +228,12 @@ fun TvPlusApp(viewModel: TvPlusViewModel) {
                         Box(modifier = Modifier.weight(1f)) {
                         when (state.activeTab) {
                             NavTab.GUIDE -> GuideScreen(
+                                guideNotice = state.epgSummary,
                                 channels = visibleChannels,
                                 countChannels = countChannels,
                                 epgByMatchKey = state.epgByMatchKey,
                                 epgLoading = state.epgLoading,
-                                epgConfigured = state.playlists.any { it.enabled && it.epgUrl.startsWith("http") },
+                                epgConfigured = state.playlists.any { it.enabled && it.epgUrls.any { u -> u.startsWith("http") } },
                                 selectedCategory = state.selectedCategory,
                                 focusedChannelId = state.focusedChannelId,
                                 settings = state.settings,
@@ -276,11 +277,12 @@ fun TvPlusApp(viewModel: TvPlusViewModel) {
                                     }
                                 }
                                 GuideScreen(
+                                    guideNotice = state.epgSummary,
                                     channels = visibleChannels,
                                     countChannels = countChannels,
                                     epgByMatchKey = state.epgByMatchKey,
                                 epgLoading = state.epgLoading,
-                                epgConfigured = state.playlists.any { it.enabled && it.epgUrl.startsWith("http") },
+                                epgConfigured = state.playlists.any { it.enabled && it.epgUrls.any { u -> u.startsWith("http") } },
                                     selectedCategory = state.selectedCategory,
                                     focusedChannelId = state.focusedChannelId,
                                     settings = state.settings,
