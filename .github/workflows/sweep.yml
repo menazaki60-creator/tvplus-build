@@ -259,18 +259,10 @@ jobs:
             bash tools/shot.sh sweep_10_list_back10.png
             adb shell dumpsys window | grep -E "mCurrentFocus" >> focus.txt || true
             echo "=== sweep: guide programme column ==="
-            # The whole leg lives in tools/guide_leg.sh: recover the app without pressing BACK,
-            # walk the intro card with ENTER only, relaunch for a known screen, then the 125 DOWNs.
-            rc=0
-            bash tools/guide_leg.sh || rc=$?
-            if [ "$rc" = "3" ]; then
-              bash tools/shot.sh sweep_18_intro_blocker.png
-              echo "guide leg stopped: the intro card would not clear" >> focus.txt
-            fi
-            if [ "$rc" = "4" ]; then
-              echo "guide leg stopped: the app never came to the front" >> focus.txt
-            fi
-            echo "guide leg exit code: $rc" >> focus.txt
+            # One line on purpose: this runner hands every line of script to its own shell, so a
+            # multi-line if-block is a syntax error and kills the step (run 32). The whole leg
+            # lives in tools/guide_leg.sh: recover without BACK, walk the card with ENTER, then 125 DOWNs.
+            rc=0; bash tools/guide_leg.sh || rc=$?; if [ "$rc" = "3" ]; then bash tools/shot.sh sweep_18_intro_blocker.png; fi; if [ "$rc" = "4" ]; then bash tools/shot.sh sweep_19_no_front.png; fi; echo "guide leg exit code: $rc" >> focus.txt
             sleep 1
             adb shell pkill -INT screenrecord || true
             sleep 4
@@ -349,6 +341,10 @@ jobs:
           # first, then this run's files land on top of it.
           git fetch origin record-evidence --depth=1 || true
           git rev-parse --verify FETCH_HEAD >/dev/null 2>&1 && git checkout FETCH_HEAD -- docs/record || true
+          # Drop the previous run's sweep stills first. Run 32 kept run 31's markers for the stills
+          # it never reached, so its evidence folder showed "SKIPPED: wrong window" files that no
+          # command in run 32 wrote. A still that this run did not take must not survive.
+          rm -f docs/record/sweep_*.png
           # The evidence branch must never carry a change to .github/workflows: the job token is
           # not allowed to update workflow files there, and the whole push is rejected with
           # "refusing to allow a GitHub App to create or update workflow" (run 9 lost all its
