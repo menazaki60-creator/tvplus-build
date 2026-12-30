@@ -138,6 +138,8 @@
     <string name="settings_update_available">Mise à jour v%1$s disponible</string>
     <string name="settings_update_current">TV+ v%1$s est à jour</string>
     <string name="settings_update_unreachable">TV+ v%1$s (serveur inaccessible)</string>
+    <string name="settings_update_install">Installer la mise à jour</string>
+    <string name="settings_update_retry">Vérifier à nouveau</string>
     <string name="settings_theme_title">Thème et couleurs</string>
     <string name="settings_theme_sub">Préréglages, accent, fond, panneaux, transparence et halo</string>
     <string name="settings_language_title">Langue</string>
