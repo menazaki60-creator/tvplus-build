@@ -1,6 +1,2 @@
-e: file:///home/runner/work/tvplus-build/tvplus-build/app/src/main/java/com/example/TvPlusViewModel.kt:729:17 Cannot infer type for type parameter 'R'. Specify it explicitly.
-e: file:///home/runner/work/tvplus-build/tvplus-build/app/src/main/java/com/example/TvPlusViewModel.kt:769:49 Cannot infer type for type parameter 'R'. Specify it explicitly.
-e: file:///home/runner/work/tvplus-build/tvplus-build/app/src/main/java/com/example/TvPlusViewModel.kt:912:21 Cannot infer type for type parameter 'R'. Specify it explicitly.
-e: file:///home/runner/work/tvplus-build/tvplus-build/app/src/main/java/com/example/TvPlusViewModel.kt:929:49 Cannot infer type for type parameter 'R'. Specify it explicitly.
-e: file:///home/runner/work/tvplus-build/tvplus-build/app/src/main/java/com/example/TvPlusViewModel.kt:960:79 Unresolved reference 'withLock' on receiver of type 'Mutex'.
-e: file:///home/runner/work/tvplus-build/tvplus-build/app/src/main/java/com/example/TvPlusViewModel.kt:961:9 Suspension functions can only be called within coroutine body.
+e: file:///home/runner/work/tvplus-build/tvplus-build/app/src/main/java/com/example/TvPlusViewModel.kt:728:76 Unresolved reference 'guideMirrors'.
+e: file:///home/runner/work/tvplus-build/tvplus-build/app/src/main/java/com/example/TvPlusViewModel.kt:974:76 Unresolved reference 'guideMirrors'.
