@@ -1,11 +1,10 @@
 #!/usr/bin/env bash
 # Drive the guide leg from a known-good screen.
 #
-# Run 31 proved why this has to be its own script: a BACK on the app's home screen exits to the
-# launcher, a stray ENTER on the launcher opens whatever icon has focus, Photos then drags in the
-# Google sign-in flow, and every still after that lands on GMS (focus.txt and logcat in that run's
-# evidence show Photos at 10:20:20 and MinuteMaid at 10:20:52). So this leg never presses BACK to
-# recover, and it proves the app is in front before it sends a key.
+# Run 31 proved why this is its own script: a BACK on the app's home screen exits to the launcher,
+# a stray ENTER on the launcher opens whatever icon has focus, Photos then drags in the Google
+# sign-in flow, and every later still lands on GMS. Run 32 proved the intro card is up on every
+# cold launch, so a relaunch alone does not give a known screen.
 #
 # Exit codes: 0 walked the guide, 3 the intro card would not clear, 4 the app never came to front.
 set -u
@@ -20,16 +19,39 @@ dump_ui() {
   grep -q "com.tvplus.player" /tmp/ui.xml
 }
 
-card_up() {
-  dump_ui || return 1
-  grep -q "Get Started" /tmp/ui.xml
-}
-
 launch() {
   adb shell am force-stop com.tvplus.player >/dev/null 2>&1
   sleep 1
   adb shell am start -n com.tvplus.player/com.example.MainActivity >/dev/null 2>&1
   sleep 10
+}
+
+# The card ignores DOWN and only ENTER walks it: five ENTERs, then one BACK and one more ENTER,
+# then stop. A screen that ignores keys is a blocker, not something to keep hammering.
+clear_card() {
+  local i
+  for i in 1 2 3 4 5; do
+    if ! dump_ui; then sleep 2; continue; fi
+    if ! grep -q "Get Started" /tmp/ui.xml; then
+      echo "guide_leg: no intro card (check $i)" >> focus.txt
+      return 0
+    fi
+    adb shell input keyevent 23
+    sleep 2
+    echo "guide_leg: intro ENTER $i" >> focus.txt
+  done
+  if dump_ui && grep -q "Get Started" /tmp/ui.xml; then
+    echo "guide_leg: five ENTERs did not clear it, one BACK and one ENTER" >> focus.txt
+    adb shell input keyevent 4
+    sleep 2
+    adb shell input keyevent 23
+    sleep 3
+    if dump_ui && grep -q "Get Started" /tmp/ui.xml; then
+      echo "guide_leg: intro card would not clear, focus: $(focus)" >> focus.txt
+      return 3
+    fi
+  fi
+  return 0
 }
 
 # 1. Get the app in front. Clear whatever stole the screen first: the launcher cannot be
@@ -50,43 +72,20 @@ if ! app_front; then
   exit 4
 fi
 
-# 2. The intro card ignores DOWN and only ENTER walks it. Five ENTERs, then one BACK and one more
-#    ENTER, then stop: a screen that ignores keys is a blocker, not something to keep hammering.
-for i in 1 2 3 4 5; do
-  if ! card_up; then
-    echo "guide_leg: no intro card (check $i)" >> focus.txt
-    break
-  fi
-  adb shell input keyevent 23
-  sleep 2
-  echo "guide_leg: intro ENTER $i" >> focus.txt
-done
-if card_up; then
-  adb shell input keyevent 4
-  sleep 2
-  adb shell input keyevent 23
-  sleep 3
-  if card_up || ! app_front; then
-    echo "guide_leg: intro card would not clear, focus: $(focus)" >> focus.txt
-    exit 3
-  fi
-fi
-
-# 3. Relaunch once so the guide leg starts where a launch starts: Live TV with the rail focused,
-#    one DOWN from Guide. The card has just been walked, so this launch skips it.
+# 2. Clear the card, then relaunch for a launch-shaped screen and clear it again if it returns.
+clear_card || exit 3
 launch
 if ! app_front; then
   echo "guide_leg: relaunch lost the front: $(focus)" >> focus.txt
   exit 4
 fi
 sleep 2
-if card_up; then
-  echo "guide_leg: the card came back on the relaunch" >> focus.txt
-  exit 3
-fi
+clear_card || exit 3
 
-# 4. Open the Guide and walk to the first covered channel: 24 Hour Free Movies, playlist
-#    position 123, so 125 DOWNs from the top puts a covered row on screen.
+# 3. A launch lands on Live TV with the rail focused. Rather than trust where the card walk left
+#    focus, go left into the rail and up to its top: Live TV is first and Guide is one DOWN.
+for i in 1 2 3 4 5 6; do adb shell input keyevent 21; sleep 0.4; done
+for i in 1 2 3 4 5 6; do adb shell input keyevent 19; sleep 0.4; done
 adb shell input keyevent 20
 sleep 1
 adb shell input keyevent 23
