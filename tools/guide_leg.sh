@@ -89,9 +89,21 @@ clear_card || exit 3
 # any other tab (MainActivity.kt: state.activeTab != NavTab.GUIDE -> selectTab(NavTab.GUIDE)). The
 # intro Get Started opens the playlists tab, so one BACK from there lands on the Guide. No dialog
 # pressing, no rail walking, no taps: every earlier attempt failed on one of those.
-adb shell input keyevent 4
-sleep 8
-echo "guide_leg: pressed BACK to select the Guide tab" >> focus.txt
+# One BACK from the playlists sub-page returns to the Settings list, and the next one reaches the
+# Guide, so walk out of Settings by its own rows instead of counting BACKs: while the Settings list
+# text is on screen, press BACK again. The moment it is gone, stop pressing, so a BACK can never
+# land on the Guide tab with the BackHandler disabled and close the app.
+for i in 1 2 3 4; do
+  if ! dump_ui; then sleep 2; continue; fi
+  if grep -q "Parental controls" /tmp/ui.xml || grep -q "Playlists (M3U" /tmp/ui.xml; then
+    echo "guide_leg: still in Settings (attempt $i), BACK" >> focus.txt
+    adb shell input keyevent 4
+    sleep 3
+  else
+    echo "guide_leg: left Settings after $((i-1)) BACKs" >> focus.txt
+    break
+  fi
+done
 if ! app_front; then
   echo "guide_leg: BACK left the app: $(focus)" >> focus.txt
   exit 4
