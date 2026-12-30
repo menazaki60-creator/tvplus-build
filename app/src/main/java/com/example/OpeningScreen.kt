@@ -66,23 +66,45 @@ fun OpeningScreen(onFinished: () -> Unit) {
     val playerRef = remember { AtomicReference<MediaPlayer?>(null) }
     val disposed = remember { AtomicBoolean(false) }
     val animMs = remember { AtomicLong(0L) }
+    // The clock that actually ends the opening is the sound, not the animation: the clip only
+    // starts when MediaPlayer.create returns on the worker, and on a slow device that is late
+    // enough to cut the tail. These carry the moment it really started and how long it is.
+    val audioStartMs = remember { AtomicLong(0L) }
+    val audioDurationMs = remember { AtomicLong(0L) }
+    val audioFailed = remember { AtomicBoolean(false) }
 
     DisposableEffect(Unit) {
         val thread = Thread {
             val createdAt = SystemClock.elapsedRealtime()
             val player = runCatching { MediaPlayer.create(context, R.raw.tvplus_open) }.getOrNull()
-            if (disposed.get()) {
-                Log.i("TVPERF", "opening player discarded after dispose atMs=${SystemClock.elapsedRealtime() - composedAt}")
-                runCatching { player?.release() }
+            if (player == null) {
+                // No sound: the animation clock ends the opening, exactly as it did before.
+                audioFailed.set(true)
+                Log.i("TVPERF", "opening player unavailable atMs=${SystemClock.elapsedRealtime() - composedAt}")
                 return@Thread
             }
+            // Publish first, then take it back atomically. Checking the flag and then storing would
+            // let onDispose run in between: the player would be stored after onDispose had already
+            // taken the field, so it would never be released and the jingle would play over live TV.
             playerRef.set(player)
+            if (disposed.get() && playerRef.compareAndSet(player, null)) {
+                Log.i("TVPERF", "opening player released immediately after dispose atMs=${SystemClock.elapsedRealtime() - composedAt}")
+                runCatching { player.release() }
+                return@Thread
+            }
             val startedAt = SystemClock.elapsedRealtime()
-            runCatching { player?.start() }
+            val started = runCatching { player.start() }.isSuccess
+            val durationMs = runCatching { player.duration }.getOrDefault(0).toLong()
+            if (started && durationMs > 0L) {
+                audioDurationMs.set(durationMs)
+                audioStartMs.set(startedAt)
+            } else {
+                audioFailed.set(true)
+            }
             Log.i(
                 "TVPERF",
                 "opening player start atMs=${startedAt - composedAt} createMs=${startedAt - createdAt} " +
-                    "durationMs=${runCatching { player?.duration }.getOrNull()}",
+                    "durationMs=$durationMs started=$started",
             )
         }
         thread.start()
@@ -124,21 +146,30 @@ fun OpeningScreen(onFinished: () -> Unit) {
                 Log.i("TVPERF", "opening t=${now}ms value=${time.value} frames=$frames animMs=$next")
                 nextLog = now + 500
             }
-            if (next >= OPENING_MS) {
-                endedBy = "animMs"
+            // Hand over on the sound. Three seconds of drawn animation is the floor, so it can
+            // never end early; the clip playing out is the signal, so it can never be cut; and the
+            // wall cap is the ceiling for a device that can do neither in time.
+            val audioStart = audioStartMs.get()
+            val audioDuration = audioDurationMs.get()
+            val audioDone = audioStart > 0L && audioDuration > 0L &&
+                SystemClock.elapsedRealtime() - audioStart >= audioDuration
+            if (next >= OPENING_MS && (audioDone || audioFailed.get())) {
+                endedBy = if (audioDone) "audio" else "animMs"
                 break
             }
-            // The clamp can only ever lengthen the opening, so it is capped: a struggling device
-            // must not leave him staring at a logo. Whichever comes first ends it, and the log
-            // says which, so the next report can tell whether his device hits the cap.
             if (now - firstFrameMs >= WALL_CAP_MS) {
                 endedBy = "wallCap"
                 break
             }
         }
+        val livePlayer = playerRef.get()
+        val audioStarted = audioStartMs.get()
+        val audioElapsed = if (audioStarted > 0L) SystemClock.elapsedRealtime() - audioStarted else -1L
         Log.i(
             "TVPERF",
             "opening animation finish value=${time.value} animMs=${animMs.get()} " +
+                "audioMs=$audioElapsed audioDurationMs=${audioDurationMs.get()} " +
+                "audioPositionMs=${runCatching { livePlayer?.currentPosition }.getOrNull()} " +
                 "wallMs=${SystemClock.elapsedRealtime() - composedAt} frames=$frames endedBy=$endedBy",
         )
         done()
@@ -182,6 +213,7 @@ fun OpeningScreen(onFinished: () -> Unit) {
 private const val OPENING_MS = 3000L
 private const val FRAME_CLAMP_MS = 100L
 
-// Wall-clock ceiling measured from the opening's first drawn frame. Three seconds of animation is
-// the target; this only bites when a device is too slow to draw them in four and a half seconds.
-private const val WALL_CAP_MS = 4500L
+// Wall-clock ceiling measured from the opening's first drawn frame. Three seconds of animation plus
+// a three-second clip needs a little over three; six is the point where a device is not drawing and
+// he is just staring at a logo.
+private const val WALL_CAP_MS = 6000L

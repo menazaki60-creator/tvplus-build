@@ -33,6 +33,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -103,7 +104,10 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun TvPlusApp(viewModel: TvPlusViewModel) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    var splashAnimationFinished by remember { mutableStateOf(false) }
+    // Saved, not remembered: a display-mode or HDR switch at launch recreates the Activity, and a
+    // remembered flag comes back false, so the whole opening would replay - the logo drawn twice and
+    // the jingle played twice over the live picture.
+    var splashAnimationFinished by rememberSaveable { mutableStateOf(false) }
 
     // Every condition that decides whether the opening plays, logged whenever one changes, so a
     // cold launch can be read back from logcat instead of guessed at.

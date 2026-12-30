@@ -959,8 +959,24 @@ class TvPlusViewModel(application: Application) : AndroidViewModel(application) 
      */
     private val epgMutex = Mutex()
 
+    // A plain filename that ends in .tsv.gz, which is what makes PlaylistParsers treat the guide as
+    // the compact format. Anything else would be handed to the XMLTV parser and produce nothing.
+    private val GUIDE_NAME = Regex("^[A-Za-z0-9][A-Za-z0-9._-]*\\.tsv\\.gz$")
+    private const val MANIFEST_CACHE_MS = 10 * 60 * 1000L
+    private const val FALLBACK_CACHE_MS = 60 * 1000L
+    private const val MANIFEST_CONNECT_TIMEOUT_MS = 1_500
+    private const val MANIFEST_READ_TIMEOUT_MS = 4_000
+
     /** The manifest last read, and when. A cold start costs one small request, not one per draw. */
     private var epgManifestCache: Pair<Long, List<String>>? = null
+
+    /**
+     * The last failed answer, and when. Without this every refresh re-paid up to sixteen seconds of
+     * timeouts with no loading state on screen, and the guide sat empty for that long on a network
+     * that simply could not reach the manifest. Short, because a manifest is cheap to re-read and
+     * the cache-buster already guarantees the next attempt is fresh.
+     */
+    private var epgFallbackCache: Pair<Long, List<String>>? = null
 
     /**
      * The guide URLs named by our own manifest, in mirror order.
@@ -974,10 +990,15 @@ class TvPlusViewModel(application: Application) : AndroidViewModel(application) 
      * exactly as before and one log line says so. That is the behaviour of today, kept as the
      * floor rather than as the plan: the provider's guide covers the provider's channels, not his.
      */
-    private fun bundledGuideUrls(): List<String> {
+    private fun bundledGuideUrls(force: Boolean = false): List<String> {
+        val now = System.currentTimeMillis()
         val cached = epgManifestCache
-        if (cached != null && System.currentTimeMillis() - cached.first < 10 * 60 * 1000L && cached.second.isNotEmpty()) {
+        if (!force && cached != null && now - cached.first < MANIFEST_CACHE_MS && cached.second.isNotEmpty()) {
             return cached.second
+        }
+        val fallback = epgFallbackCache
+        if (!force && fallback != null && now - fallback.first < FALLBACK_CACHE_MS) {
+            return fallback.second
         }
         for (manifestUrl in BundledPlaylist.epgManifests) {
             val started = System.currentTimeMillis()
@@ -987,13 +1008,20 @@ class TvPlusViewModel(application: Application) : AndroidViewModel(application) 
             val manifestRequest = manifestUrl + "?t=" + System.currentTimeMillis()
             val resolved = runCatching {
                 val connection = java.net.URL(manifestRequest).openConnection()
-                connection.connectTimeout = 4_000
-                connection.readTimeout = 4_000
+                // Short: two mirrors at four seconds each is sixteen seconds of nothing on screen.
+                connection.connectTimeout = MANIFEST_CONNECT_TIMEOUT_MS
+                connection.readTimeout = MANIFEST_READ_TIMEOUT_MS
                 connection.setRequestProperty("Cache-Control", "no-cache")
                 val text = connection.getInputStream().bufferedReader().use { it.readText() }
                 val manifest = org.json.JSONObject(text)
                 val name = manifest.optString("guide").trim()
-                if (name.isEmpty()) null else manifestUrl.substringBeforeLast('/') + "/" + name
+                // The suffix is what selects the compact parser: a name that is not a plain
+                // .tsv.gz is parsed as XMLTV and yields nothing at all, silently.
+                when {
+                    !GUIDE_NAME.matches(name) -> null
+                    name.startsWith("http://") || name.startsWith("https://") -> name
+                    else -> manifestUrl.substringBeforeLast('/') + "/" + name
+                }
             }.getOrNull()
             if (resolved != null) {
                 val host = manifestUrl.substringAfter("//").substringBefore('/')
@@ -1007,6 +1035,7 @@ class TvPlusViewModel(application: Application) : AndroidViewModel(application) 
             }
         }
         android.util.Log.i("TVPERF", "epg manifest none answered, falling back to the provider guide")
+        epgFallbackCache = System.currentTimeMillis() to BundledPlaylist.providerGuideMirrors
         return BundledPlaylist.providerGuideMirrors
     }
 
@@ -1022,7 +1051,7 @@ class TvPlusViewModel(application: Application) : AndroidViewModel(application) 
         val chains: List<List<String>> = _uiState.value.playlists
             .filter { it.enabled }
             .map { playlist ->
-                if (playlist.type == PlaylistType.BUNDLED) bundledGuideUrls()
+                if (playlist.type == PlaylistType.BUNDLED) bundledGuideUrls(force)
                 else playlist.epgUrls
             }
             .map { urls -> urls.map { it.trim() }.filter { it.startsWith("http") }.distinct() }
