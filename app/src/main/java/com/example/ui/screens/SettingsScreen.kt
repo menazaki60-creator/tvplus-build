@@ -88,6 +88,7 @@ import com.example.data.PlaylistSource
 import com.example.data.UpdateCheckResult
 import com.example.ui.components.TvPlusListLoader
 import com.example.ui.components.TvPlusMarkBadge
+import com.example.ui.components.tvFocusRing
 import com.example.ui.components.tvInteractive
 import com.example.ui.components.tvPanelCanvas
 import com.example.ui.i18n.appLocale
@@ -1146,7 +1147,7 @@ private fun PlaylistsManagerDialog(
                     }
                 )
                 if (mode == "list") {
-                    IconButton(onClick = onRefresh) {
+                    IconButton(onClick = onRefresh, modifier = Modifier.tvFocusRing(RoundedCornerShape(50))) {
                         Icon(Icons.Rounded.Refresh, contentDescription = tr(R.string.cd_refresh_playlists), tint = TvCyan)
                     }
                 }
@@ -1180,9 +1181,10 @@ private fun PlaylistsManagerDialog(
                                 Switch(
                                     checked = p.enabled,
                                     onCheckedChange = { onToggleEnabled(p.id, it) },
+                                    modifier = Modifier.tvFocusRing(RoundedCornerShape(50)),
                                 )
                                 if (!p.isDefault || playlists.size > 1) {
-                                    IconButton(onClick = { onDelete(p.id) }) {
+                                    IconButton(onClick = { onDelete(p.id) }, modifier = Modifier.tvFocusRing(RoundedCornerShape(50))) {
                                         Icon(Icons.Rounded.Delete, contentDescription = tr(R.string.delete), tint = TvLiveRed)
                                     }
                                 }
@@ -1196,7 +1198,7 @@ private fun PlaylistsManagerDialog(
                                     mode = "m3u"
                                 },
                                 colors = ButtonDefaults.buttonColors(containerColor = TvCyan, contentColor = Color.White),
-                                modifier = Modifier.weight(1f).focusRequester(dialogFocus),
+                                modifier = Modifier.weight(1f).focusRequester(dialogFocus).tvFocusRing(RoundedCornerShape(12.dp)),
                             ) {
                                 Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(modifier = Modifier.width(4.dp))
@@ -1208,7 +1210,7 @@ private fun PlaylistsManagerDialog(
                                     mode = "xtream"
                                 },
                                 colors = ButtonDefaults.buttonColors(containerColor = TvViolet, contentColor = Color.White),
-                                modifier = Modifier.weight(1f),
+                                modifier = Modifier.weight(1f).tvFocusRing(RoundedCornerShape(12.dp)),
                             ) {
                                 Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(modifier = Modifier.width(4.dp))
@@ -1262,12 +1264,12 @@ private fun PlaylistsManagerDialog(
                         }
                     }
                 ) { Text(tr(R.string.btn_add_xtream), color = TvCyan) }
-                else -> TextButton(onClick = onDismiss) { Text(tr(R.string.done), color = TvCyan) }
+                else -> TextButton(onClick = onDismiss, modifier = Modifier.tvFocusRing(RoundedCornerShape(12.dp))) { Text(tr(R.string.done), color = TvCyan) }
             }
         },
         dismissButton = {
             if (mode != "list") {
-                TextButton(onClick = { mode = "list" }) { Text(tr(R.string.back), color = TvTextSecondary) }
+                TextButton(onClick = { mode = "list" }, modifier = Modifier.tvFocusRing(RoundedCornerShape(12.dp))) { Text(tr(R.string.back), color = TvTextSecondary) }
             }
         },
     )
@@ -1351,7 +1353,7 @@ private fun HiddenItemsDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss, modifier = Modifier.focusRequester(com.example.ui.components.rememberOpenFocus())) { Text(tr(R.string.close), color = TvCyan) }
+            TextButton(onClick = onDismiss, modifier = Modifier.focusRequester(com.example.ui.components.rememberOpenFocus()).tvFocusRing(RoundedCornerShape(12.dp))) { Text(tr(R.string.close), color = TvCyan) }
         },
     )
 }
@@ -1394,11 +1396,11 @@ private fun CrashReportsDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss, modifier = Modifier.focusRequester(com.example.ui.components.rememberOpenFocus())) { Text(tr(R.string.close), color = TvCyan) }
+            TextButton(onClick = onDismiss, modifier = Modifier.focusRequester(com.example.ui.components.rememberOpenFocus()).tvFocusRing(RoundedCornerShape(12.dp))) { Text(tr(R.string.close), color = TvCyan) }
         },
         dismissButton = {
             if (reports.isNotEmpty()) {
-                TextButton(onClick = onClear) { Text(tr(R.string.crash_clear_logs), color = TvLiveRed) }
+                TextButton(onClick = onClear, modifier = Modifier.tvFocusRing(RoundedCornerShape(12.dp))) { Text(tr(R.string.crash_clear_logs), color = TvLiveRed) }
             }
         },
     )
@@ -1462,7 +1464,7 @@ private fun LanguagePickerDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss, modifier = Modifier.focusRequester(com.example.ui.components.rememberOpenFocus())) { Text(tr(R.string.close), color = TvCyan) }
+            TextButton(onClick = onDismiss, modifier = Modifier.focusRequester(com.example.ui.components.rememberOpenFocus()).tvFocusRing(RoundedCornerShape(12.dp))) { Text(tr(R.string.close), color = TvCyan) }
         },
     )
 }
