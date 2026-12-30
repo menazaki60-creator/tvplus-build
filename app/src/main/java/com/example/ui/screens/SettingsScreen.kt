@@ -160,6 +160,16 @@ fun SettingsScreen(
     var showHiddenDialog by remember { mutableStateOf(false) }
     var showCrashDialog by remember { mutableStateOf(false) }
     var showLanguageDialog by remember { mutableStateOf(false) }
+    // The result of a check has to be visible whatever the row can draw. On a 630dp-tall screen the
+    // row subtitles are suppressed, so an outcome that only lived in the subtitle never appeared: he
+    // pressed Check for Updates and the screen did not change. The dialog carries the outcome at
+    // reading size instead, and the row keeps its own label and behaviour.
+    var showUpdateDialog by remember { mutableStateOf(false) }
+    var updateWasChecking by remember { mutableStateOf(false) }
+    LaunchedEffect(updateStatus.checking) {
+        if (updateWasChecking && !updateStatus.checking) showUpdateDialog = true
+        updateWasChecking = updateStatus.checking
+    }
     // The panel is a sibling of the rail. Geometry-based focus search does not reliably
     // enter it (RIGHT from the rail's Settings item lands on the rail's search button),
     // so the first row takes focus explicitly when Settings opens.
@@ -671,7 +681,13 @@ SettingsRowChevron(
                     isFocusedOrSelected = selectedRowId == "update",
                     onFocus = { selectedRowId = "update" },
                     onClick = {
-                        if (updateStatus.apkUrl.isNotBlank() && !updateStatus.checking) onInstallUpdate() else onCheckForUpdates()
+                        // A known update opens the result dialog first, so the outcome is visible
+                        // before anything installs. Everything else starts a fresh check.
+                        when {
+                            updateStatus.checking -> Unit
+                            updateStatus.apkUrl.isNotBlank() -> showUpdateDialog = true
+                            else -> onCheckForUpdates()
+                        }
                     },
                 )
 SettingsRowChevron(
@@ -801,6 +817,64 @@ SettingsRowChevron(
             onDismiss = { showLanguageDialog = false },
         )
     }
+
+    if (showUpdateDialog) {
+        UpdateResultDialog(
+            status = updateStatus,
+            onInstall = {
+                showUpdateDialog = false
+                onInstallUpdate()
+            },
+            onCheckAgain = {
+                showUpdateDialog = false
+                onCheckForUpdates()
+            },
+            onDismiss = { showUpdateDialog = false },
+        )
+    }
+}
+
+@Composable
+private fun UpdateResultDialog(
+    status: UpdateCheckResult,
+    onInstall: () -> Unit,
+    onCheckAgain: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val hasUpdate = status.apkUrl.isNotBlank()
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = TvSurface,
+        titleContentColor = TvTextPrimary,
+        title = { Text(tr(R.string.settings_update_title), fontSize = 18.sp, fontWeight = FontWeight.SemiBold) },
+        text = {
+            Text(
+                text = localizedUpdateMessage(status),
+                color = if (hasUpdate) TvCyan else TvTextPrimary,
+                fontSize = 15.sp,
+                lineHeight = 21.sp,
+            )
+        },
+        confirmButton = {
+            val primaryFocus = com.example.ui.components.rememberOpenFocus()
+            if (hasUpdate) {
+                TextButton(
+                    onClick = onInstall,
+                    modifier = Modifier.focusRequester(primaryFocus).tvFocusRing(RoundedCornerShape(12.dp)),
+                ) { Text(tr(R.string.settings_update_install), color = TvCyan, fontSize = 14.sp) }
+            } else {
+                TextButton(
+                    onClick = onCheckAgain,
+                    modifier = Modifier.focusRequester(primaryFocus).tvFocusRing(RoundedCornerShape(12.dp)),
+                ) { Text(tr(R.string.settings_update_retry), color = TvCyan, fontSize = 14.sp) }
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss, modifier = Modifier.tvFocusRing(RoundedCornerShape(12.dp))) {
+                Text(tr(R.string.close), color = TvTextMuted, fontSize = 14.sp)
+            }
+        },
+    )
 }
 
 @Composable
