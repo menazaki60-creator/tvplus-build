@@ -253,9 +253,14 @@ jobs:
             adb shell dumpsys window | grep -E "mCurrentFocus" | grep -q "com.tvplus.player" || { echo "sweep: app not focused, relaunching" >> focus.txt; adb shell am force-stop com.tvplus.player; sleep 1; adb shell am start -n com.tvplus.player/com.example.MainActivity; sleep 9; }
             # The guide's programmes are fetched after the channels land, so give the fetch time
             # and then shoot the column itself.
-            sleep 30
+            # The guide file is 4.7MB gzipped, 39MB of XML, 62,872 programmes: give the fetch and
+            # the parse real time and shoot the column twice so a slow parse cannot hide it.
+            sleep 45
             adb shell screencap -p /sdcard/sweep_12_guide_epg.png
             adb pull /sdcard/sweep_12_guide_epg.png sweep_12_guide_epg.png || true
+            sleep 55
+            adb shell screencap -p /sdcard/sweep_13_guide_epg_late.png
+            adb pull /sdcard/sweep_13_guide_epg_late.png sweep_13_guide_epg_late.png || true
             adb shell dumpsys window | grep -E "mCurrentFocus" >> focus.txt || true
             adb logcat -d | grep -E "epg url=|epg fail|guide page start" > epg.txt || true
             cat epg.txt || true
