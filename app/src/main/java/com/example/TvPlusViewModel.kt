@@ -78,6 +78,8 @@ data class TvUiState(
     val syncStatusMessage: String? = null,
     val syncStatus: LocalizedMessage? = null,
     val isLoadingContent: Boolean = false,
+    /** True while the guide is being fetched and parsed, so the column can say so. */
+    val epgLoading: Boolean = false,
     val isStartupDataReady: Boolean = false,
     val nowMs: Long = System.currentTimeMillis(),
 )
@@ -928,6 +930,7 @@ class TvPlusViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     private suspend fun refreshEpgInternal() = withContext(Dispatchers.IO) {
+        _uiState.update { it.copy(epgLoading = true) }
         // The hardcoded schedule only describes the ten demo names. Merging it into a real
         // playlist invents programmes for channels that happen to share a name.
         val showingDemo = _uiState.value.allChannels.size <= BundledPlaylist.channels.size
@@ -944,10 +947,18 @@ class TvPlusViewModel(application: Application) : AndroidViewModel(application) 
                     PlaylistParsers.fetchText(src.epgUrl, connectTimeoutSeconds = 8, readTimeoutSeconds = 60)
                 }
                 fetched.onSuccess { xml ->
-                    val progs = PlaylistParsers.parseXmltv(xml)
+                    // Only the programmes for channels this playlist actually has, and only up to
+                    // a hard cap: the guide is 39MB of XML covering a whole country, most of which
+                    // is not in his list.
+                    val wanted = _uiState.value.allChannels.mapNotNullTo(HashSet()) {
+                        it.tvgId.takeIf { id -> id.isNotBlank() }?.lowercase()
+                    }
+                    val startedParse = System.currentTimeMillis()
+                    val progs = PlaylistParsers.parseXmltv(xml, allowedChannelIds = wanted)
                     android.util.Log.i(
                         "TVPERF",
-                        "epg url=${src.epgUrl.substringAfter("//").take(40)} bytes=${xml.length} programmes=${progs.size}",
+                        "epg url=${src.epgUrl.substringAfter("//").take(40)} bytes=${xml.length} " +
+                            "wanted=${wanted.size} programmes=${progs.size} parseMs=${System.currentTimeMillis() - startedParse}",
                     )
                     remoteProgs.addAll(progs)
                 }.onFailure { e ->
@@ -959,6 +970,7 @@ class TvPlusViewModel(application: Application) : AndroidViewModel(application) 
         val byKey = indexEpg(merged)
         _uiState.update {
             it.copy(
+                epgLoading = false,
                 epgByMatchKey = byKey,
                 syncStatusMessage = if (remoteProgs.isEmpty()) "Guide refreshed (local EPG ready)" else "EPG synced (${remoteProgs.size} programmes)",
                 syncStatus = if (remoteProgs.isEmpty()) {
