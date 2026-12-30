@@ -424,12 +424,20 @@ fun LiveTvScreen(
                 }
             }
             .focusable()
-            .tvPanelCanvas(
-                cornerRadius = 18.dp,
-                fillColor = TvBackgroundDeep,
-                borderColor = TvBorderSubtle,
-            )
-            .clip(RoundedCornerShape(18.dp)),
+            .then(
+                if (playback.isFullscreen) {
+                    // Fullscreen: the picture is the screen, so no rounded card and no border.
+                    Modifier.background(TvBackgroundDeep)
+                } else {
+                    Modifier
+                        .tvPanelCanvas(
+                            cornerRadius = 18.dp,
+                            fillColor = TvBackgroundDeep,
+                            borderColor = TvBorderSubtle,
+                        )
+                        .clip(RoundedCornerShape(18.dp))
+                },
+            ),
     ) {
         if (playback.isMultiView) {
             MultiViewGrid(
