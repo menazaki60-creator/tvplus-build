@@ -386,6 +386,40 @@ fun GuideScreen(
                         .fillMaxSize()
                         .padding(horizontal = gridInnerPadH, vertical = gridInnerPadV),
                 ) {
+                    val rulerHeight: Dp = if (isCompactHeight) 18.dp else 31.dp
+                    val rowGap: Dp = if (isCompactHeight) 2.dp else 4.dp
+                    val colGap: Dp = 8.dp
+                    // Measure the cell's two lines in the user's own font scale. sp.toDp()
+                    // applies fontScale, so a larger system font asks for taller rows
+                    // instead of pushing the time line under the next row.
+                    val density = LocalDensity.current
+                    val cellTitleLine: Dp = with(density) {
+                        (if (isCompactHeight) 10.5.sp else 12.5.sp).toDp()
+                    }
+                    val cellTimeLine: Dp = with(density) {
+                        (if (isCompactHeight) 9.sp else 11.sp).toDp()
+                    }
+                    val cellPadV: Dp = if (isCompactHeight) 1.dp else 3.dp
+                    val cellGap: Dp = if (isCompactHeight) 0.5.dp else 1.5.dp
+                    val neededRowHeight: Dp = cellTitleLine + cellTimeLine + cellGap + cellPadV * 2 + 2.dp
+                    val rowsThatFit = ((innerMaxH - rulerHeight - 2.dp) / (neededRowHeight + rowGap))
+                        .toInt().coerceIn(1, baseRowCount)
+                    if (rowsThatFit != guideRowCount) {
+                        SideEffect { guideRowCount = rowsThatFit }
+                    }
+                    // Reserve one more gap than the rows need: the last row was being clipped by the panel edge
+                    val availRowsHeight = (innerMaxH - rulerHeight - (rowGap * guideRowCount) - 2.dp)
+                    val gridRowHeight: Dp = availRowsHeight / guideRowCount.toFloat()
+                    LaunchedEffect(rowsThatFit, neededRowHeight, gridRowHeight) {
+                        Log.i(
+                            "TVPERF",
+                            "guide rows=$rowsThatFit of $baseRowCount rowHeight=${gridRowHeight.value} " +
+                                "needed=${neededRowHeight.value} inner=${innerMaxH.value} " +
+                                "ruler=${rulerHeight.value} gap=${rowGap.value} " +
+                                "fontScale=${density.fontScale}",
+                        )
+                    }
+
                     if (visibleChannels.isNotEmpty() && epgByMatchKey.isEmpty() && guideNotice.isNotBlank()) {
                         Box(
                             modifier = Modifier
@@ -443,40 +477,6 @@ fun GuideScreen(
                             }
                         }
                     } else {
-                        val rulerHeight: Dp = if (isCompactHeight) 18.dp else 31.dp
-                        val rowGap: Dp = if (isCompactHeight) 2.dp else 4.dp
-                        val colGap: Dp = 8.dp
-                        // Measure the cell's two lines in the user's own font scale. sp.toDp()
-                        // applies fontScale, so a larger system font asks for taller rows
-                        // instead of pushing the time line under the next row.
-                        val density = LocalDensity.current
-                        val cellTitleLine: Dp = with(density) {
-                            (if (isCompactHeight) 10.5.sp else 12.5.sp).toDp()
-                        }
-                        val cellTimeLine: Dp = with(density) {
-                            (if (isCompactHeight) 9.sp else 11.sp).toDp()
-                        }
-                        val cellPadV: Dp = if (isCompactHeight) 1.dp else 3.dp
-                        val cellGap: Dp = if (isCompactHeight) 0.5.dp else 1.5.dp
-                        val neededRowHeight: Dp = cellTitleLine + cellTimeLine + cellGap + cellPadV * 2 + 2.dp
-                        val rowsThatFit = ((innerMaxH - rulerHeight - 2.dp) / (neededRowHeight + rowGap))
-                            .toInt().coerceIn(1, baseRowCount)
-                        if (rowsThatFit != guideRowCount) {
-                            SideEffect { guideRowCount = rowsThatFit }
-                        }
-                        // Reserve one more gap than the rows need: the last row was being clipped by the panel edge
-                        val availRowsHeight = (innerMaxH - rulerHeight - (rowGap * guideRowCount) - 2.dp).coerceAtLeast(140.dp)
-                        val gridRowHeight: Dp = availRowsHeight / guideRowCount.toFloat()
-                        LaunchedEffect(rowsThatFit, neededRowHeight, gridRowHeight) {
-                            Log.i(
-                                "TVPERF",
-                                "guide rows=$rowsThatFit of $baseRowCount rowHeight=${gridRowHeight.value} " +
-                                    "needed=${neededRowHeight.value} inner=${innerMaxH.value} " +
-                                    "ruler=${rulerHeight.value} gap=${rowGap.value} " +
-                                    "fontScale=${density.fontScale}",
-                            )
-                        }
-
                         val timelineViewportW = (innerMaxW - channelColWidth - colGap).coerceAtLeast(300.dp)
                     val slotWidthDp: Dp = timelineViewportW / TIMELINE_SLOT_COUNT.toFloat()
                     val minuteWidthDp: Float = slotWidthDp.value / 30f
