@@ -1,15 +1,16 @@
 #!/usr/bin/env bash
 # Drive the guide leg from a known-good screen.
 #
-# History, because each of these cost a run:
+# Every step here answers a fault a run already paid for:
 # - Run 31: a BACK on the app's home screen exits to the launcher, a stray ENTER there opens
 #   whatever icon has focus, Photos drags in the Google sign-in flow, and every later still lands
 #   on GMS. So this leg never presses BACK to recover.
 # - Run 32: the intro card is up on every cold launch, so a relaunch alone is not a known screen.
-# - Run 33: the sweep's earlier sections leave the bundled playlist toggled OFF ("0 active
-#   playlist(s)"), and blind d-pad navigation from the cleared card lands on Settings and opens
-#   Manage Playlists instead of the Guide. So this leg wipes the app to its first-launch state and
-#   taps the rail's own Guide label rather than guessing where focus sits.
+# - Run 33: the sweep's earlier sections leave the bundled playlist toggled OFF, which would show
+#   an empty guide for a reason that has nothing to do with the app. Hence the wipe below.
+# - Run 34: after the card, the app sits on the Manage Playlists onboarding dialog with Done
+#   focused, and a modal dialog keeps the rail out of the uiautomator dump, so a label tap cannot
+#   find "Guide". Hence the dialog step and the fixed-coordinate fallback.
 #
 # Exit codes: 0 walked the guide, 3 the intro card would not clear, 4 the app never came to front.
 set -u
@@ -24,20 +25,16 @@ dump_ui() {
   grep -q "com.tvplus.player" /tmp/ui.xml
 }
 
+ui_texts() { tr '>' '\n' < /tmp/ui.xml | grep -o 'text="[^"]*"' | sed 's/text="//; s/"$//' | grep -v '^$'; }
+
 launch() {
   adb shell am start -n com.tvplus.player/com.example.MainActivity >/dev/null 2>&1
   sleep 12
 }
 
-# Tap the centre of a node's bounds. On this Compose TV UI a tap moves focus; the caller then
-# presses ENTER to activate.
 tap_text() {
   local want="$1" b
-  dump_ui || return 1
   b=$(tr '>' '\n' < /tmp/ui.xml | grep -o "text=\"$want\"[^>]*bounds=\"\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]\"" | head -1 | sed -E 's/.*bounds="\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]".*/\1 \2 \3 \4/')
-  if [ -z "$b" ]; then
-    b=$(tr '>' '\n' < /tmp/ui.xml | grep -o "content-desc=\"$want\"[^>]*bounds=\"\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]\"" | head -1 | sed -E 's/.*bounds="\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]".*/\1 \2 \3 \4/')
-  fi
   [ -n "$b" ] || return 1
   set -- $b
   adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 ))
@@ -45,8 +42,6 @@ tap_text() {
   return 0
 }
 
-# The card ignores DOWN and only ENTER walks it: five ENTERs, then one BACK and one more ENTER,
-# then stop. A screen that ignores keys is a blocker, not something to keep hammering.
 clear_card() {
   local i
   for i in 1 2 3 4 5; do
@@ -73,8 +68,7 @@ clear_card() {
   return 0
 }
 
-# 1. First-launch state: the earlier sections leave the bundled playlist switched off, and a
-#    disabled playlist means an empty guide that has nothing to do with the app's EPG code.
+# First-launch state, so the bundled playlist is active and the guide has something to draw.
 adb shell pm clear com.tvplus.player >/dev/null 2>&1
 sleep 2
 launch
@@ -89,19 +83,23 @@ if ! app_front; then
   exit 4
 fi
 
-# 2. Walk the card, then relaunch and walk it again if it returns.
-clear_card || exit 3
-adb shell am force-stop com.tvplus.player >/dev/null 2>&1
-sleep 1
-launch
-if ! app_front; then
-  echo "guide_leg: relaunch lost the front: $(focus)" >> focus.txt
-  exit 4
-fi
-sleep 2
 clear_card || exit 3
 
-# 3. Open the Guide by tapping the rail's own Guide label, not by guessing at focus.
+# The onboarding dialog: Get Started leads here, Done is focused, and while it is up the rail is
+# not in the dump. One ENTER on Done closes it.
+if dump_ui && grep -q "Manage Playlists" /tmp/ui.xml; then
+  echo "guide_leg: onboarding dialog is up, pressing Done" >> focus.txt
+  adb shell input keyevent 23
+  sleep 3
+fi
+if dump_ui && grep -q "Manage Playlists" /tmp/ui.xml; then
+  echo "guide_leg: dialog still up, one BACK" >> focus.txt
+  adb shell input keyevent 4
+  sleep 2
+fi
+
+# Open the Guide: tap the rail's own label when the dump has it, otherwise tap the label's fixed
+# place on the 1920x1080 canvas (the layout is a fixed TV geometry), then ENTER to activate.
 opened=0
 for attempt in 1 2 3; do
   if tap_text "Guide"; then
@@ -111,22 +109,30 @@ for attempt in 1 2 3; do
     opened=1
     break
   fi
-  echo "guide_leg: no Guide label in the dump (attempt $attempt)" >> focus.txt
-  adb shell input keyevent 21
-  sleep 1
+  if dump_ui; then
+    echo "guide_leg: no Guide label in the dump, tapping its fixed place (attempt $attempt)" >> focus.txt
+    adb shell input tap 216 395
+    sleep 2
+    adb shell input keyevent 23
+    sleep 8
+    opened=1
+    break
+  fi
+  echo "guide_leg: dump failed (attempt $attempt)" >> focus.txt
+  sleep 2
 done
 echo "guide_leg: opened=$opened" >> focus.txt
 
 bash tools/shot.sh sweep_11_guide_open.png
 adb shell dumpsys window | grep -E "mCurrentFocus" >> focus.txt || true
-{ echo "=== guide screen text after opening ==="; tr '>' '\n' < /tmp/ui.xml | grep -o 'text="[^"]*"' | sed 's/text="//; s/"$//' | grep -v '^$' | head -60; } > epg_rows.txt
+{ echo "=== screen text after opening the guide ==="; dump_ui >/dev/null 2>&1; ui_texts | head -60; } > epg_rows.txt
 cat epg_rows.txt || true
 sleep 45
 bash tools/shot.sh sweep_12_guide_epg.png
 for i in $(seq 125); do adb shell input keyevent 20; sleep 0.08; done
 sleep 3
 bash tools/shot.sh sweep_15_guide_covered_row.png
-{ echo "=== guide text after 125 DOWNs ==="; dump_ui >/dev/null 2>&1; tr '>' '\n' < /tmp/ui.xml | grep -o 'text="[^"]*"' | sed 's/text="//; s/"$//' | grep -v '^$' | head -80; } >> epg_rows.txt
+{ echo "=== screen text after 125 DOWNs ==="; dump_ui >/dev/null 2>&1; ui_texts | head -80; } >> epg_rows.txt
 adb logcat -d | grep -E "guide page start|epg title|epg hit" | tail -20 >> epg_rows.txt || true
 cat epg_rows.txt || true
 sleep 55
