@@ -751,6 +751,7 @@ class TvPlusViewModel(application: Application) : AndroidViewModel(application) 
     private fun fetchBundledChannels(
         source: PlaylistSource,
         onOfflineDemo: () -> Unit,
+        onEpgUrl: (String) -> Unit = {},
     ): Result<List<Channel>> {
         var lastError: Throwable? = null
         // Two rounds over every mirror: a blocked host costs a few seconds, not the whole start.
@@ -761,6 +762,7 @@ class TvPlusViewModel(application: Application) : AndroidViewModel(application) 
                 val elapsed = System.currentTimeMillis() - started
                 val body = fetched.getOrNull()
                 if (body != null && body.contains("#EXTINF")) {
+                    PlaylistParsers.parseHeaderEpgUrl(body)?.let(onEpgUrl)
                     val parseStart = System.currentTimeMillis()
                     val parsed = PlaylistParsers.parseM3u(body, source.id, startChannelNumber = 1)
                     android.util.Log.i(
@@ -793,8 +795,16 @@ class TvPlusViewModel(application: Application) : AndroidViewModel(application) 
 
     private suspend fun refreshPlaylistChannels(source: PlaylistSource) = withContext(Dispatchers.IO) {
         var offlineDemo = false
+        // The playlist names its own guide in its #EXTM3U header (the free list does). Until now
+        // nothing read that header, the bundled source had an empty epgUrl, the guide fetch
+        // filtered it out, and every row in the guide read "No guide".
+        var discoveredEpg: String? = null
         val fetched: Result<List<Channel>> = when (source.type) {
-            PlaylistType.BUNDLED -> fetchBundledChannels(source) { offlineDemo = true }
+            PlaylistType.BUNDLED -> fetchBundledChannels(
+                source,
+                onOfflineDemo = { offlineDemo = true },
+                onEpgUrl = { discoveredEpg = it },
+            )
             // A block page or an empty body parses to zero rows; that is a failure, not a playlist,
             // and it must not replace the channels he already has.
             PlaylistType.M3U -> PlaylistParsers.fetchText(
@@ -802,6 +812,7 @@ class TvPlusViewModel(application: Application) : AndroidViewModel(application) 
                 connectTimeoutSeconds = 8,
                 readTimeoutSeconds = 45,
             ).mapCatching { text ->
+                PlaylistParsers.parseHeaderEpgUrl(text)?.let { discoveredEpg = it }
                 val parsed = PlaylistParsers.parseM3u(
                     text,
                     source.id,
@@ -821,21 +832,24 @@ class TvPlusViewModel(application: Application) : AndroidViewModel(application) 
                     "TVPERF",
                     "list applied playlist=${source.id} channels=${list.size} atMs=${System.currentTimeMillis()}",
                 )
-                val updatedPlaylists = _uiState.value.playlists.map {
-                    when {
-                        it.id != source.id -> it
-                        offlineDemo -> it.copy(
+                val updatedPlaylists = _uiState.value.playlists.map { pl ->
+                    val updated = when {
+                        pl.id != source.id -> pl
+                        offlineDemo -> pl.copy(
                             name = "TV+ Free Live (offline demo)",
                             channelCount = list.size,
                             lastUpdatedMs = System.currentTimeMillis(),
                         )
-                        it.type == PlaylistType.BUNDLED -> it.copy(
+                        pl.type == PlaylistType.BUNDLED -> pl.copy(
                             name = "TV+ Free Live",
                             channelCount = list.size,
                             lastUpdatedMs = System.currentTimeMillis(),
                         )
-                        else -> it.copy(channelCount = list.size, lastUpdatedMs = System.currentTimeMillis())
+                        else -> pl.copy(channelCount = list.size, lastUpdatedMs = System.currentTimeMillis())
                     }
+                    // A guide URL he typed wins; the playlist's own header only fills the blank.
+                    val guide = discoveredEpg
+                    if (updated.epgUrl.isBlank() && !guide.isNullOrBlank()) updated.copy(epgUrl = guide) else updated
                 }
                 // A demo fallback is not the playlist: caching it would make the next start look
                 // like a successful load and hide the failure.
@@ -844,6 +858,11 @@ class TvPlusViewModel(application: Application) : AndroidViewModel(application) 
                     repo.savePlaylists(updatedPlaylists)
                 } else {
                     repo.savePlaylists(updatedPlaylists)
+                }
+                // A guide URL that arrived with the playlist is only worth anything once the
+                // programmes are actually fetched for it.
+                if (!offlineDemo && !discoveredEpg.isNullOrBlank() && source.epgUrl.isBlank()) {
+                    runCatching { refreshEpgInternal() }
                 }
                 _uiState.update {
                     it.copy(
@@ -890,8 +909,22 @@ class TvPlusViewModel(application: Application) : AndroidViewModel(application) 
         _uiState.value.playlists
             .filter { it.enabled && it.epgUrl.startsWith("http") }
             .forEach { src ->
-                PlaylistParsers.fetchText(src.epgUrl).onSuccess { xml ->
-                    remoteProgs.addAll(PlaylistParsers.parseXmltv(xml))
+                // The free playlist's guide is served gzipped; fetching it as text would hand the
+                // parser compressed bytes and yield nothing.
+                val fetched = if (src.epgUrl.endsWith(".gz", ignoreCase = true)) {
+                    PlaylistParsers.fetchGunzipped(src.epgUrl, connectTimeoutSeconds = 8, readTimeoutSeconds = 60)
+                } else {
+                    PlaylistParsers.fetchText(src.epgUrl, connectTimeoutSeconds = 8, readTimeoutSeconds = 60)
+                }
+                fetched.onSuccess { xml ->
+                    val progs = PlaylistParsers.parseXmltv(xml)
+                    android.util.Log.i(
+                        "TVPERF",
+                        "epg url=${src.epgUrl.substringAfter("//").take(40)} bytes=${xml.length} programmes=${progs.size}",
+                    )
+                    remoteProgs.addAll(progs)
+                }.onFailure { e ->
+                    android.util.Log.i("TVPERF", "epg fail url=${src.epgUrl.substringAfter("//").take(40)} ${e.javaClass.simpleName}: ${e.message}")
                 }
             }
         val merged = local + remoteProgs
