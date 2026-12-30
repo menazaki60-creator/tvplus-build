@@ -884,11 +884,6 @@ class TvPlusViewModel(application: Application) : AndroidViewModel(application) 
                 } else {
                     repo.savePlaylists(updatedPlaylists)
                 }
-                // A guide URL that arrived with the playlist is only worth anything once the
-                // programmes are actually fetched for it.
-                if (!offlineDemo && !discoveredEpg.isNullOrBlank() && source.epgUrl.isBlank()) {
-                    runCatching { refreshEpgInternal() }
-                }
                 _uiState.update {
                     it.copy(
                         allChannels = merged,
@@ -905,6 +900,12 @@ class TvPlusViewModel(application: Application) : AndroidViewModel(application) 
                             LocalizedMessage(R.string.msg_loaded_channels, listOf(list.size, source.name))
                         },
                     )
+                }
+                // A guide URL that arrived with the playlist is only worth anything once the
+                // programmes are fetched for it - and only after the new channel list is in state,
+                // or the guide is filtered against the demo list and covers nothing.
+                if (!offlineDemo && !discoveredEpg.isNullOrBlank()) {
+                    runCatching { refreshEpgInternal() }
                 }
             },
             onFailure = { e ->
