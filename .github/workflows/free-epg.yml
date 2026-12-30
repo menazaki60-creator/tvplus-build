@@ -20,17 +20,21 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Make the refresh runner executable
+        run: chmod +x tools/run_epg_refresh.sh
+
       - name: Build and self-check the current guide
-        run: ./tools/run_epg_refresh.sh
+        run: bash tools/run_epg_refresh.sh
 
       - name: Commit changed manifest and content-addressed guide
         run: |
-          git config user.name "tvplus-ci"
-          git config user.email "tvplus-ci@users.noreply.github.com"
+          git config user.name 'tvplus-ci'
+          git config user.email 'tvplus-ci@users.noreply.github.com'
           git add docs/epg.json docs/free-epg-*.tsv.gz
+          git add --chmod=+x tools/run_epg_refresh.sh
           if git diff --cached --quiet; then
-            echo "guide unchanged"
+            echo 'guide unchanged'
             exit 0
           fi
-          git commit -m "guide: refresh exact-ID EPG [skip ci]"
+          git commit -m 'guide: refresh exact-ID EPG [skip ci]'
           git push origin main
