@@ -34,6 +34,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
@@ -955,7 +957,7 @@ class TvPlusViewModel(application: Application) : AndroidViewModel(application) 
      * with its own empty one: the coverage line read 11 of 11,126 while 21,465 programmes were
      * already in hand.
      */
-    private val epgMutex = kotlinx.coroutines.sync.Mutex()
+    private val epgMutex = Mutex()
 
     private suspend fun refreshEpgInternal(force: Boolean = false) = epgMutex.withLock {
         refreshEpgLocked(force)
