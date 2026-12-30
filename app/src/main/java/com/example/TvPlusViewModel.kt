@@ -604,7 +604,13 @@ class TvPlusViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
-    fun addXtreamPlaylist(name: String, serverUrl: String, username: String, password: String) {
+    fun addXtreamPlaylist(
+        name: String,
+        serverUrl: String,
+        username: String,
+        password: String,
+        epgUrl: String = "",
+    ) {
         val src = PlaylistSource(
             id = "xt_${UUID.randomUUID().toString().take(8)}",
             name = name,
@@ -612,6 +618,8 @@ class TvPlusViewModel(application: Application) : AndroidViewModel(application) 
             url = serverUrl,
             username = username,
             password = password,
+            // Per playlist, so his own playlist can carry his own guide.
+            epgUrl = epgUrl,
             enabled = true,
             lastUpdatedMs = System.currentTimeMillis(),
         )
