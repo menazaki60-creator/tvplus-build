@@ -349,9 +349,22 @@ object PlaylistParsers {
         allowedChannelIds: Set<String> = emptySet(),
         maxProgrammes: Int = 40_000,
     ): List<Programme> {
+        val guide = input as? GuideStream
         val parser = Xml.newPullParser()
         parser.setInput(java.io.InputStreamReader(input, Charsets.UTF_8))
-        return parseXmltvFrom(parser, allowedChannelIds, maxProgrammes)
+        val startedAt = System.currentTimeMillis()
+        val programmes = parseXmltvFrom(parser, allowedChannelIds, maxProgrammes)
+        if (guide != null) {
+            val totalMs = System.currentTimeMillis() - startedAt
+            val netMs = guide.rawNanos / 1_000_000
+            val readMs = guide.outNanos / 1_000_000
+            android.util.Log.i(
+                "TVPERF",
+                "epg stream totalMs=$totalMs rawBytes=${guide.rawBytes} netMs=$netMs " +
+                    "xmlBytes=${guide.outBytes} inflateMs=${readMs - netMs} walkMs=${totalMs - readMs}",
+            )
+        }
+        return programmes
     }
 
     /** Opens a guide URL and decompresses it on the fly when it is served as .gz. */
@@ -368,7 +381,7 @@ object PlaylistParsers {
         if (!response.isSuccessful) error("HTTP ${response.code}")
         val body = response.body ?: error("empty guide response")
         val raw = body.byteStream()
-        if (url.endsWith(".gz", ignoreCase = true)) java.util.zip.GZIPInputStream(raw, 64 * 1024) else raw
+        GuideStream(raw, url.endsWith(".gz", ignoreCase = true))
     }
 
     private fun parseXmltvFrom(
@@ -520,5 +533,78 @@ object PlaylistParsers {
                 peek.bufferedReader().use { it.readText() }
             }
         }
+    }
+}
+
+/**
+ * The guide read with its two halves timed apart. Bytes and blocked time are counted on the
+ * socket side and on the decompressed side, so a guide that takes a minute can be attributed to
+ * the download, the gunzip or the XML walk instead of guessed at. The counters cost one
+ * nanoTime pair per buffer read, which is nothing next to the inflate itself.
+ */
+class GuideStream internal constructor(
+    body: java.io.InputStream,
+    gzipped: Boolean,
+) : java.io.InputStream() {
+
+    private val counter = Counted(body)
+    private val decoded: java.io.InputStream =
+        if (gzipped) java.util.zip.GZIPInputStream(counter, 64 * 1024) else counter
+
+    /** Bytes taken off the socket (compressed when the guide is served as .gz). */
+    val rawBytes: Long get() = counter.bytes
+
+    /** Time blocked reading the socket. */
+    val rawNanos: Long get() = counter.nanos
+
+    /** Bytes handed to the parser, after decompression. */
+    var outBytes = 0L
+        private set
+
+    /** Time blocked reading the decompressed stream, which includes [rawNanos]. */
+    var outNanos = 0L
+        private set
+
+    override fun read(): Int {
+        val startedAt = System.nanoTime()
+        val value = decoded.read()
+        outNanos += System.nanoTime() - startedAt
+        if (value >= 0) outBytes++
+        return value
+    }
+
+    override fun read(b: ByteArray, off: Int, len: Int): Int {
+        val startedAt = System.nanoTime()
+        val count = decoded.read(b, off, len)
+        outNanos += System.nanoTime() - startedAt
+        if (count > 0) outBytes += count
+        return count
+    }
+
+    override fun available(): Int = decoded.available()
+
+    override fun close() = decoded.close()
+
+    private class Counted(private val inner: java.io.InputStream) : java.io.InputStream() {
+        var bytes = 0L
+        var nanos = 0L
+
+        override fun read(): Int {
+            val startedAt = System.nanoTime()
+            val value = inner.read()
+            nanos += System.nanoTime() - startedAt
+            if (value >= 0) bytes++
+            return value
+        }
+
+        override fun read(b: ByteArray, off: Int, len: Int): Int {
+            val startedAt = System.nanoTime()
+            val count = inner.read(b, off, len)
+            nanos += System.nanoTime() - startedAt
+            if (count > 0) bytes += count
+            return count
+        }
+
+        override fun close() = inner.close()
     }
 }
