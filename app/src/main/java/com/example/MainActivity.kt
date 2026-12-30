@@ -199,7 +199,9 @@ fun TvPlusApp(viewModel: TvPlusViewModel) {
         if (splashAnimationFinished) {
             TvAmbientBackdrop()
 
-            if (state.showIntro) {
+            // A launch whose playlists have not loaded yet shows the normal loading state, not
+            // the carousel: "nothing loaded" is not the same as "nothing to watch".
+            if (state.showIntro && state.isStartupDataReady) {
                 IntroScreen(
                     onGetStarted = viewModel::openPlaylistsFromIntro,
                     modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing),

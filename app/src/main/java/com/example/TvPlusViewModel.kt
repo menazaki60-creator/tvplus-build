@@ -33,7 +33,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -150,40 +152,64 @@ class TvPlusViewModel(application: Application) : AndroidViewModel(application) 
             }
         }
 
-        // Load playlists, channel list, EPG, and crash logs asynchronously while splash animates
-        viewModelScope.launch {
-            val loaded = withContext(Dispatchers.IO) {
-                val cachedPlaylists = repo.loadCachedPlaylistsSync()
-                val cachedChannels = repo.loadCachedChannelsSync()
-                val cachedEpg = repo.loadCachedEpgSync()
-                val crashes = repo.loadCrashReports()
-                Triple(cachedPlaylists, cachedChannels, cachedEpg to crashes)
+        // The cache is read here, before the first UI state is published, on a worker thread and
+        // waited for. It used to be read from a coroutine started at this point, so the first frame
+        // was drawn from the skeleton: an empty playlist list, an empty guide, and the Get Started
+        // carousel sitting on top of both on every single launch. Reading it first means the app
+        // opens with the 11,128 channels it already holds and there is no empty window at all.
+        val warmStarted = System.currentTimeMillis()
+        val warm = runCatching {
+            runBlocking(Dispatchers.IO) {
+                WarmStartState(
+                    playlists = repo.loadCachedPlaylistsSync(),
+                    channels = repo.loadCachedChannelsSync(),
+                    epg = repo.loadCachedEpgSync(),
+                    crashes = repo.loadCrashReports(),
+                    settings = repo.settingsFlow.first(),
+                )
             }
-            val cachedPlaylists = loaded.first
-            val cachedChannels = loaded.second
-            val cachedEpg = loaded.third.first
-            val crashes = loaded.third.second
-            val epgMap = indexEpg(cachedEpg)
-            val firstChannel = cachedChannels.firstOrNull()
+        }.getOrNull()
+        val warmMs = System.currentTimeMillis() - warmStarted
+
+        if (warm != null) {
+            val epgMap = indexEpg(warm.epg)
+            val firstChannel = warm.channels.firstOrNull()
             _uiState.update { state ->
                 state.copy(
-                    // The opening plays on every cold launch. It used to be gated on an empty
-                    // cache, which never happened because the bundled source always exists.
-                    showIntro = true,
-                    playlists = cachedPlaylists,
-                    allChannels = cachedChannels,
+                    // The carousel is for a launch that has nothing to show and has never shown it.
+                    showIntro = warm.playlists.isEmpty() && !warm.settings.hasCompletedIntro,
+                    playlists = warm.playlists,
+                    allChannels = warm.channels,
                     epgByMatchKey = epgMap,
+                    settings = warm.settings,
                     focusedChannelId = state.focusedChannelId ?: firstChannel?.id,
                     currentChannelId = state.currentChannelId ?: firstChannel?.id,
-                    crashReports = crashes,
+                    crashReports = warm.crashes,
                     isStartupDataReady = true,
                     nowMs = System.currentTimeMillis(),
                 )
             }
-            // The fetch and parse run during the four-second opening, off the main thread, so the
-            // list is ready when the intro hands over. The intro keeps its fixed four seconds.
-            loadBundledPlaylistIfNeeded()
+            val bundled = warm.playlists.firstOrNull { it.id == BundledPlaylist.PLAYLIST_ID }
+            android.util.Log.i(
+                "TVPERF",
+                "warm start readMs=$warmMs playlists=${warm.playlists.size} channels=${warm.channels.size} " +
+                    "epg=${warm.epg.size} bundledCount=${bundled?.channelCount ?: -1} " +
+                    "bundledLastUpdatedMs=${bundled?.lastUpdatedMs ?: -1} " +
+                    "hasCompletedIntro=${warm.settings.hasCompletedIntro} showIntro=${_uiState.value.showIntro}",
+            )
+            // An install that already has a list has seen the carousel. Record that, so it cannot
+            // come back on a launch where the cache is empty for a moment.
+            if (warm.playlists.isNotEmpty() && !warm.settings.hasCompletedIntro) {
+                repo.saveSettings { it.copy(hasCompletedIntro = true) }
+            }
+        } else {
+            android.util.Log.i("TVPERF", "warm start readMs=$warmMs no cache")
         }
+
+        // The fetch and parse run during the four-second opening, off the main thread, so the list
+        // is ready when the opening hands over. With a warm cache under a day old this returns
+        // without touching the network.
+        loadBundledPlaylistIfNeeded()
 
         // Observe persisted settings without blocking startup
         viewModelScope.launch {
@@ -651,7 +677,7 @@ class TvPlusViewModel(application: Application) : AndroidViewModel(application) 
             it.copy(
                 playlists = updatedPlaylists,
                 allChannels = updatedChannels,
-                showIntro = updatedPlaylists.isEmpty(),
+                showIntro = updatedPlaylists.isEmpty() && !_uiState.value.settings.hasCompletedIntro,
             )
         }
         viewModelScope.launch {
@@ -962,10 +988,10 @@ class TvPlusViewModel(application: Application) : AndroidViewModel(application) 
     // A plain filename that ends in .tsv.gz, which is what makes PlaylistParsers treat the guide as
     // the compact format. Anything else would be handed to the XMLTV parser and produce nothing.
     private val GUIDE_NAME = Regex("^[A-Za-z0-9][A-Za-z0-9._-]*\\.tsv\\.gz$")
-    private const val MANIFEST_CACHE_MS = 10 * 60 * 1000L
-    private const val FALLBACK_CACHE_MS = 60 * 1000L
-    private const val MANIFEST_CONNECT_TIMEOUT_MS = 1_500
-    private const val MANIFEST_READ_TIMEOUT_MS = 4_000
+    private val MANIFEST_CACHE_MS = 10 * 60 * 1000L
+    private val FALLBACK_CACHE_MS = 60 * 1000L
+    private val MANIFEST_CONNECT_TIMEOUT_MS = 1_500
+    private val MANIFEST_READ_TIMEOUT_MS = 4_000
 
     /** The manifest last read, and when. A cold start costs one small request, not one per draw. */
     private var epgManifestCache: Pair<Long, List<String>>? = null
@@ -1249,3 +1275,12 @@ class TvPlusViewModel(application: Application) : AndroidViewModel(application) 
         return list.firstOrNull { now in it.startMs..it.endMs } ?: list.firstOrNull()
     }
 }
+
+/** What one blocking read of the on-device cache gives the first UI state. */
+private data class WarmStartState(
+    val playlists: List<PlaylistSource>,
+    val channels: List<Channel>,
+    val epg: List<Programme>,
+    val crashes: List<CrashReport>,
+    val settings: AppSettings,
+)
