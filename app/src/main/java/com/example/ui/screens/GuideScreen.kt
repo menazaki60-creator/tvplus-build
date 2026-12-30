@@ -218,9 +218,19 @@ fun GuideScreen(
     val activeChannel = remember(visibleChannels, focusedChannelId) {
         visibleChannels.firstOrNull { it.id == focusedChannelId } ?: visibleChannels.firstOrNull()
     }
+    // The playlist carries a tvg-id on every row and the guide file keys its programmes by that
+    // same id, so the id is the first match and the channel name is the fallback.
+    fun programmesFor(ch: Channel): List<Programme> {
+        if (!settings.epgEnabled) return emptyList()
+        if (ch.tvgId.isNotBlank()) {
+            val byId = epgByMatchKey[NameCleaner.epgMatchKey(ch.tvgId)].orEmpty()
+            if (byId.isNotEmpty()) return byId
+        }
+        return epgByMatchKey[NameCleaner.epgMatchKey(ch.rawName)].orEmpty()
+    }
     val activeChannelProgs = remember(activeChannel, epgByMatchKey, settings.epgEnabled) {
         if (!settings.epgEnabled || activeChannel == null) emptyList()
-        else epgByMatchKey[NameCleaner.epgMatchKey(activeChannel.rawName)].orEmpty()
+        else programmesFor(activeChannel)
     }
     // Strictly select the programme airing AT the playhead right now
     val activeProgramme = remember(activeChannelProgs, nowMs) {
@@ -502,9 +512,8 @@ fun GuideScreen(
                             ) {
                                 visibleChannels.forEach { ch ->
                                     val isSelectedCh = ch.id == activeChannel?.id
-                                    val chProgs = remember(ch.rawName, epgByMatchKey, settings.epgEnabled) {
-                                        if (!settings.epgEnabled) emptyList()
-                                        else epgByMatchKey[NameCleaner.epgMatchKey(ch.rawName)].orEmpty()
+                                    val chProgs = remember(ch.rawName, ch.tvgId, epgByMatchKey, settings.epgEnabled) {
+                                        programmesFor(ch)
                                     }
                                     GuideChannelRow(
                                         channel = ch,
