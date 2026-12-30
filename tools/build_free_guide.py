@@ -76,6 +76,35 @@ def clean(text):
     return " ".join((text or "").replace("\t", " ").replace("\n", " ").split())
 
 
+def verify_index(body, index_entries):
+    """Checks every index entry against the guide it describes. Returns the problems found."""
+    problems = []
+    cursor = 0
+    for entry in index_entries:
+        parts = entry.split("\t")
+        if len(parts) < 4:
+            problems.append("short entry: %s" % entry)
+            continue
+        channel_id, offset, length, count = parts[0], int(parts[1]), int(parts[2]), int(parts[3])
+        if offset != cursor:
+            problems.append("%s: offset %d, expected %d" % (channel_id, offset, cursor))
+        if offset > 0 and body[offset - 1:offset] != b"\n":
+            problems.append("%s: offset %d is not the start of a line" % (channel_id, offset))
+        slice_bytes = body[offset:offset + length]
+        lines = slice_bytes.split(b"\n")
+        if lines and lines[-1] == b"":
+            lines = lines[:-1]
+        if len(lines) != count:
+            problems.append("%s: says %d lines, slice holds %d" % (channel_id, count, len(lines)))
+        for line in lines:
+            if line.split(b"\t", 1)[0].decode("utf-8", "replace") != channel_id:
+                problems.append("%s: slice holds a line for another channel" % channel_id)
+                break
+        cursor = offset + length
+    if cursor != len(body):
+        problems.append("index covers %d of %d bytes" % (cursor, len(body)))
+    return problems
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--guide", default=DEFAULT_GUIDE)
@@ -195,6 +224,18 @@ def main():
             gz.write(index_body)
     index_size = os.path.getsize(index_path)
     size = os.path.getsize(args.out)
+    # Prove the index against the guide before anything is published. An index that is off by one
+    # line returns a slice that starts mid-line or belongs to the previous channel, and the error
+    # compounds along the file: a published pair went out with 53,723 bytes unaccounted for and a
+    # reader trusting it would have drawn the wrong programmes. Any failure aborts the build.
+    problems = verify_index(body, index_lines[1:])
+    if problems:
+        for problem in problems[:10]:
+            print("INDEX CHECK FAILED: %s" % problem, file=sys.stderr)
+        print("refusing to publish: %d bad index entries" % len(problems), file=sys.stderr)
+        return 2
+    print("index check: %d entries, every offset on a line start, every slice one channel, "
+          "counts and lengths agree, total %d bytes of %d" % (len(index_lines) - 1, sum(len(r.encode()) + 1 for r in rows), len(body)))
     channels = len({row.split("\t", 1)[0] for row in rows})
     print(
         "guide=%s downloaded=%.0fms xml=%d bytes programmes=%d kept=%d channels=%d "
