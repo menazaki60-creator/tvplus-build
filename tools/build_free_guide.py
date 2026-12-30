@@ -28,6 +28,7 @@ import xml.etree.ElementTree as ET
 DEFAULT_GUIDE = "https://epg.kanya.io/us/guide.xml.gz"
 DEFAULT_PLAYLIST = "docs/free.m3u"
 DEFAULT_OUT = "docs/free-guide.tsv.gz"
+DEFAULT_INDEX = "docs/free-guide.idx.gz"
 # The provider's document is six days long. Keeping all of it costs almost nothing over keeping
 # three days (the file is gzipped and the rows are short), and it keeps every channel that has
 # any data covered, so the coverage line does not shrink. Only the past is trimmed.
@@ -80,6 +81,7 @@ def main():
     ap.add_argument("--guide", default=DEFAULT_GUIDE)
     ap.add_argument("--playlist", default=DEFAULT_PLAYLIST)
     ap.add_argument("--out", default=DEFAULT_OUT)
+    ap.add_argument("--index", default=DEFAULT_INDEX)
     ap.add_argument("--hours-back", type=int, default=HOURS_BACK)
     ap.add_argument("--hours-ahead", type=int, default=HOURS_AHEAD)
     args = ap.parse_args()
@@ -156,17 +158,47 @@ def main():
         element.clear()
 
     rows.sort()
+    # The index the app reads instead of the whole file: one line per channel, giving where that
+    # channel's programmes start and how long they run in the decompressed file. Rows are sorted
+    # by channel id, so each channel is one contiguous slice.
+    index_lines = ["#tvg-free-guide 1"]
+    offset = 0
+    cursor = None
+    cursor_offset = 0
+    cursor_lines = 0
+    cursor_name = ""
+    for row in rows:
+        channel = row.split("\t", 1)[0]
+        name = row.split("\t")[3] if row.count("\t") >= 3 else ""
+        if channel != cursor:
+            if cursor is not None:
+                index_lines.append("%s\t%d\t%d\t%d\t%s" % (cursor, cursor_offset, offset - cursor_offset, cursor_lines, cursor_name))
+            cursor = channel
+            cursor_offset = offset
+            cursor_lines = 0
+            cursor_name = name
+        cursor_lines += 1
+        offset += len(row.encode("utf-8")) + 1
+    if cursor is not None:
+        index_lines.append("%s\t%d\t%d\t%d\t%s" % (cursor, cursor_offset, offset - cursor_offset, cursor_lines, cursor_name))
     body = ("\n".join(rows) + "\n").encode("utf-8")
     os.makedirs(os.path.dirname(args.out) or ".", exist_ok=True)
     with open(args.out, "wb") as handle:
         with gzip.GzipFile(fileobj=handle, mode="wb", compresslevel=9, mtime=0) as gz:
             gz.write(body)
 
+    index_path = args.index
+    os.makedirs(os.path.dirname(index_path) or ".", exist_ok=True)
+    index_body = ("\n".join(index_lines) + "\n").encode("utf-8")
+    with open(index_path, "wb") as handle:
+        with gzip.GzipFile(fileobj=handle, mode="wb", compresslevel=9, mtime=0) as gz:
+            gz.write(index_body)
+    index_size = os.path.getsize(index_path)
     size = os.path.getsize(args.out)
     channels = len({row.split("\t", 1)[0] for row in rows})
     print(
         "guide=%s downloaded=%.0fms xml=%d bytes programmes=%d kept=%d channels=%d "
-        "raw=%d bytes out=%d bytes (%.0f%%) in %.1fs"
+        "raw=%d bytes out=%d bytes (%.0f%%) index=%d bytes indexLines=%d in %.1fs"
         % (
             args.guide,
             downloaded * 1000,
@@ -177,6 +209,8 @@ def main():
             len(body),
             size,
             100.0 * size / max(1, len(body)),
+            index_size,
+            len(index_lines) - 1,
             time.time() - started,
         )
     )
