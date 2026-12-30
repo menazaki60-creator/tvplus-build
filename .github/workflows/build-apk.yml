@@ -103,7 +103,12 @@ jobs:
       - name: Collect APK
         run: |
           mkdir -p out
-          find . -name "*.apk" -path "*debug*" -exec cp {} out/ \;
+          # The asset is named for the app and the version only: TVPlus-1.0.N.apk, with no
+          # "app-debug" in it. The variant is a build detail, not something a person should have
+          # to read in a download link.
+          apk=$(find . -name "*.apk" -path "*debug*" | head -n1)
+          test -n "$apk"
+          cp "$apk" "out/TVPlus-${{ env.vname }}.apk"
           ls -l out
 
       - name: Upload APK
@@ -128,7 +133,7 @@ jobs:
             out/*.apk || true
           # This build's own link must serve its APK before the run is called green.
           code=$(curl -s -o /dev/null -w '%{http_code}' -L --retry 5 --retry-delay 3 \
-            "https://github.com/${GITHUB_REPOSITORY}/releases/download/v${{ env.vname }}/app-debug.apk")
+            "https://github.com/${GITHUB_REPOSITORY}/releases/download/v${{ env.vname }}/TVPlus-${{ env.vname }}.apk")
           echo "build link status: $code"
           if [ "$code" != "200" ]; then
             echo "This build's own link is not serving its APK."
