@@ -1121,7 +1121,7 @@ fun LiveTvScreen(
         }
 
         // Reference 6 Playback control bar pinned cleanly at bottom (hidden in Multi-View)
-        if (!playback.isMultiView) {
+        if (showZapBanner && !playback.isMultiView) {
             PlaybackControlBar(
                 isPlaying = playback.isPlaying,
                 progress = progress,
