@@ -11,6 +11,9 @@ on:
       api-level:
         description: 'API level'
         default: '34'
+      font-scale:
+        description: 'System font scale for the run (1.0 = default)'
+        default: '1.0'
 
 permissions:
   contents: write
@@ -91,6 +94,10 @@ jobs:
             adb shell settings put global window_animation_scale 1 || true
             adb shell settings put global transition_animation_scale 1 || true
             adb shell settings put global animator_duration_scale 1 || true
+            # The guide's row height is measured from the text at the user's font scale, so the
+            # sweep can be asked for a larger one and prove that path on screen, not on paper.
+            adb shell settings put system font_scale ${{ inputs['font-scale'] || '1.0' }} || true
+            adb shell settings get system font_scale || true
             adb install -r app/build/outputs/apk/debug/app-debug.apk
             adb shell pm disable-user --user 0 com.google.android.youtube || true
             adb shell pm disable-user --user 0 com.google.android.apps.youtube.tv || true
