@@ -1,0 +1,351 @@
+name: Focus sweep across every surface
+
+# A real Android instance, the real APK, the real free playlist over the network. Nothing here
+# is a mockup: the phone/TV draws the app, adb drives it, screenrecord captures it.
+on:
+  workflow_dispatch:
+    inputs:
+      profile:
+        description: 'AVD device profile (tv_1080p, pixel_2, ...)'
+        default: 'tv_1080p'
+      api-level:
+        description: 'API level'
+        default: '34'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: record-app
+  cancel-in-progress: false
+
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Generate debug keystore
+        run: |
+          # One key for every build, restored from the repo, so build N can install over N-1.
+          if [ ! -f debug.keystore ] && [ -f debug.keystore.b64 ]; then
+            base64 -d debug.keystore.b64 > debug.keystore
+          fi
+          if [ ! -f debug.keystore ]; then
+            keytool -genkeypair -v \
+              -keystore debug.keystore \
+              -storepass android -keypass android \
+              -alias androiddebugkey \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+          fi
+          if [ -d app ] && [ ! -f app/debug.keystore ]; then cp debug.keystore app/debug.keystore; fi
+
+      - name: Stamp the build number
+        run: |
+          sed -i "s/versionCode = 1$/versionCode = $((1000 + GITHUB_RUN_NUMBER))/" app/build.gradle.kts
+          sed -i "s/versionName = \"1.0.0\"/versionName = \"1.0.${GITHUB_RUN_NUMBER}\"/" app/build.gradle.kts
+          grep -n "versionCode\|versionName" app/build.gradle.kts
+
+      - name: Build the debug APK
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:assembleDebug --no-daemon --stacktrace
+          ls -l app/build/outputs/apk/debug/
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Boot an emulator, drive the app, record it
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ inputs['api-level'] || '34' }}
+          target: google_apis
+          arch: x86_64
+          profile: ${{ inputs.profile || 'tv_1080p' }}
+          disable-animations: false
+          emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -camera-back none
+          script: |
+            set -x
+            adb wait-for-device
+            adb shell settings put global window_animation_scale 1 || true
+            adb shell settings put global transition_animation_scale 1 || true
+            adb shell settings put global animator_duration_scale 1 || true
+            adb install -r app/build/outputs/apk/debug/app-debug.apk
+            adb shell pm disable-user --user 0 com.google.android.youtube || true
+            adb shell pm disable-user --user 0 com.google.android.apps.youtube.tv || true
+            adb shell am force-stop com.tvplus.player || true
+            sleep 2
+            adb logcat -c || true
+            adb shell "screenrecord --time-limit 60 --size 1280x720 --bit-rate 6000000 /sdcard/rec.mp4 > /dev/null 2>&1 &"
+            sleep 1
+            adb shell am start -n com.tvplus.player/com.example.MainActivity
+            sleep 15
+            echo "=== sweep: launch / intro card ==="
+            # cold launch: the feature-intro card
+            adb shell screencap -p /sdcard/sweep_00_launch.png
+            adb pull /sdcard/sweep_00_launch.png sweep_00_launch.png || true
+            adb shell dumpsys window | grep -E "mCurrentFocus" >> focus.txt || true
+            echo "=== sweep: Manage Playlists dialog ==="
+            adb shell input keyevent 23; sleep 4
+            # Get Started opens Manage Playlists: where is the ring?
+            adb shell screencap -p /sdcard/sweep_01_dialog_open.png
+            adb pull /sdcard/sweep_01_dialog_open.png sweep_01_dialog_open.png || true
+            adb shell dumpsys window | grep -E "mCurrentFocus" >> focus.txt || true
+            adb shell input keyevent 20; sleep 1.4
+            # DOWN inside the dialog
+            adb shell screencap -p /sdcard/sweep_01_dialog_down.png
+            adb pull /sdcard/sweep_01_dialog_down.png sweep_01_dialog_down.png || true
+            adb shell dumpsys window | grep -E "mCurrentFocus" >> focus.txt || true
+            adb shell input keyevent 22; sleep 1.4
+            # RIGHT inside the dialog
+            adb shell screencap -p /sdcard/sweep_01_dialog_right.png
+            adb pull /sdcard/sweep_01_dialog_right.png sweep_01_dialog_right.png || true
+            adb shell dumpsys window | grep -E "mCurrentFocus" >> focus.txt || true
+            echo "=== sweep: M3U form and the hand-off QR ==="
+            adb shell input keyevent 23; sleep 3
+            # ENTER on +M3U URL: the form with the QR
+            adb shell screencap -p /sdcard/sweep_02_m3u_open.png
+            adb pull /sdcard/sweep_02_m3u_open.png sweep_02_m3u_open.png || true
+            adb shell dumpsys window | grep -E "mCurrentFocus" >> focus.txt || true
+            adb shell input keyevent 20; sleep 1.4
+            # DOWN inside the M3U form
+            adb shell screencap -p /sdcard/sweep_02_m3u_down.png
+            adb pull /sdcard/sweep_02_m3u_down.png sweep_02_m3u_down.png || true
+            adb shell dumpsys window | grep -E "mCurrentFocus" >> focus.txt || true
+            adb shell input keyevent 4; sleep 2
+            # BACK out of the M3U form
+            adb shell screencap -p /sdcard/sweep_02_m3u_back.png
+            adb pull /sdcard/sweep_02_m3u_back.png sweep_02_m3u_back.png || true
+            adb shell dumpsys window | grep -E "mCurrentFocus" >> focus.txt || true
+            echo "=== sweep: Xtream form ==="
+            adb shell input keyevent 22; sleep 1.2
+            adb shell input keyevent 23; sleep 3
+            # the Xtream form
+            adb shell screencap -p /sdcard/sweep_03_xtream_open.png
+            adb pull /sdcard/sweep_03_xtream_open.png sweep_03_xtream_open.png || true
+            adb shell dumpsys window | grep -E "mCurrentFocus" >> focus.txt || true
+            adb shell input keyevent 20; sleep 1.4
+            # DOWN inside the Xtream form
+            adb shell screencap -p /sdcard/sweep_03_xtream_down.png
+            adb pull /sdcard/sweep_03_xtream_down.png sweep_03_xtream_down.png || true
+            adb shell dumpsys window | grep -E "mCurrentFocus" >> focus.txt || true
+            adb shell input keyevent 4; sleep 2
+            # BACK out of the Xtream form
+            adb shell screencap -p /sdcard/sweep_03_xtream_back.png
+            adb pull /sdcard/sweep_03_xtream_back.png sweep_03_xtream_back.png || true
+            adb shell dumpsys window | grep -E "mCurrentFocus" >> focus.txt || true
+            echo "=== sweep: BACK out of the dialog ==="
+            adb shell input keyevent 4; sleep 2
+            # BACK closes Manage Playlists and returns focus
+            adb shell screencap -p /sdcard/sweep_04_dialog_back.png
+            adb pull /sdcard/sweep_04_dialog_back.png sweep_04_dialog_back.png || true
+            adb shell dumpsys window | grep -E "mCurrentFocus" >> focus.txt || true
+            echo "=== sweep: Settings list and sub-pages ==="
+            # Settings list on open
+            adb shell screencap -p /sdcard/sweep_05_settings_open.png
+            adb pull /sdcard/sweep_05_settings_open.png sweep_05_settings_open.png || true
+            adb shell dumpsys window | grep -E "mCurrentFocus" >> focus.txt || true
+            adb shell input keyevent 20; sleep 1.2
+            # DOWN in the Settings list
+            adb shell screencap -p /sdcard/sweep_05_settings_down.png
+            adb pull /sdcard/sweep_05_settings_down.png sweep_05_settings_down.png || true
+            adb shell dumpsys window | grep -E "mCurrentFocus" >> focus.txt || true
+            adb shell input keyevent 22; sleep 1.2
+            # RIGHT in the Settings list
+            adb shell screencap -p /sdcard/sweep_05_settings_right.png
+            adb pull /sdcard/sweep_05_settings_right.png sweep_05_settings_right.png || true
+            adb shell dumpsys window | grep -E "mCurrentFocus" >> focus.txt || true
+            adb shell input keyevent 19; sleep 1.2
+            adb shell input keyevent 23; sleep 3
+            # ENTER opens a Settings sub-page
+            adb shell screencap -p /sdcard/sweep_06_page_open.png
+            adb pull /sdcard/sweep_06_page_open.png sweep_06_page_open.png || true
+            adb shell dumpsys window | grep -E "mCurrentFocus" >> focus.txt || true
+            adb shell input keyevent 4; sleep 2
+            # BACK out of the sub-page
+            adb shell screencap -p /sdcard/sweep_06_page_back.png
+            adb pull /sdcard/sweep_06_page_back.png sweep_06_page_back.png || true
+            adb shell dumpsys window | grep -E "mCurrentFocus" >> focus.txt || true
+            echo "=== sweep: Updates ==="
+            adb shell input keyevent 20; sleep 0.6
+            adb shell input keyevent 20; sleep 0.6
+            adb shell input keyevent 20; sleep 0.6
+            adb shell input keyevent 20; sleep 0.6
+            adb shell input keyevent 23; sleep 3
+            # Updates page
+            adb shell screencap -p /sdcard/sweep_07_updates_open.png
+            adb pull /sdcard/sweep_07_updates_open.png sweep_07_updates_open.png || true
+            adb shell dumpsys window | grep -E "mCurrentFocus" >> focus.txt || true
+            adb shell input keyevent 4; sleep 2
+            echo "=== sweep: About ==="
+            adb shell input keyevent 20; sleep 0.8
+            adb shell input keyevent 23; sleep 3
+            # About page
+            adb shell screencap -p /sdcard/sweep_08_about_open.png
+            adb pull /sdcard/sweep_08_about_open.png sweep_08_about_open.png || true
+            adb shell dumpsys window | grep -E "mCurrentFocus" >> focus.txt || true
+            adb shell input keyevent 4; sleep 2
+            echo "=== sweep: rail search ==="
+            adb shell input keyevent 21; sleep 1.2
+            adb shell input keyevent 19; sleep 0.5
+            adb shell input keyevent 19; sleep 0.5
+            adb shell input keyevent 19; sleep 0.5
+            adb shell input keyevent 19; sleep 0.5
+            adb shell input keyevent 19; sleep 0.5
+            adb shell input keyevent 23; sleep 3
+            # search field
+            adb shell screencap -p /sdcard/sweep_09_search_open.png
+            adb pull /sdcard/sweep_09_search_open.png sweep_09_search_open.png || true
+            adb shell dumpsys window | grep -E "mCurrentFocus" >> focus.txt || true
+            adb shell input keyevent 4; sleep 2
+            # BACK out of search
+            adb shell screencap -p /sdcard/sweep_09_search_back.png
+            adb pull /sdcard/sweep_09_search_back.png sweep_09_search_back.png || true
+            adb shell dumpsys window | grep -E "mCurrentFocus" >> focus.txt || true
+            echo "=== sweep: channel list paging ==="
+            adb shell input keyevent 21; sleep 1.2
+            adb shell input keyevent 20; sleep 0.8
+            adb shell input keyevent 23; sleep 4
+            # channel list on open
+            adb shell screencap -p /sdcard/sweep_10_list_open.png
+            adb pull /sdcard/sweep_10_list_open.png sweep_10_list_open.png || true
+            adb shell dumpsys window | grep -E "mCurrentFocus" >> focus.txt || true
+            for i in $(seq 10); do adb shell input keyevent 20; sleep 0.25; done
+            # after ten DOWNs
+            adb shell screencap -p /sdcard/sweep_10_list_10.png
+            adb pull /sdcard/sweep_10_list_10.png sweep_10_list_10.png || true
+            adb shell dumpsys window | grep -E "mCurrentFocus" >> focus.txt || true
+            for i in $(seq 30); do adb shell input keyevent 20; sleep 0.25; done
+            # after forty DOWNs
+            adb shell screencap -p /sdcard/sweep_10_list_40.png
+            adb pull /sdcard/sweep_10_list_40.png sweep_10_list_40.png || true
+            adb shell dumpsys window | grep -E "mCurrentFocus" >> focus.txt || true
+            for i in $(seq 10); do adb shell input keyevent 19; sleep 0.25; done
+            # ten UPs back
+            adb shell screencap -p /sdcard/sweep_10_list_back10.png
+            adb pull /sdcard/sweep_10_list_back10.png sweep_10_list_back10.png || true
+            adb shell dumpsys window | grep -E "mCurrentFocus" >> focus.txt || true
+            sleep 1
+            adb shell pkill -INT screenrecord || true
+            sleep 4
+            adb pull /sdcard/rec.mp4 rec.mp4 || true
+            adb logcat -d > logcat.txt || true
+      - name: Install ffmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg && ffmpeg -version | head -1
+
+      - name: Frames from the cold launch
+        run: |
+          ls -l intro.mp4 || echo "no intro.mp4 to cut frames from"
+          for t in 0.0 0.5 1.0 1.5 2.0 2.5 3.0 3.5 4.0 4.5 5.0 5.5 6.0 6.5 7.0 7.5 8.0 8.5 9.0 9.5 10.0; do
+            [ -f intro.mp4 ] && ffmpeg -y -v error -ss "$t" -i intro.mp4 -frames:v 1 "intro_t_$t.png" || true
+          done
+          ls -l intro_t_*.png 2>/dev/null || echo "no frames were written"
+
+      - name: Cut the dead time so the demo reads as movement
+        run: |
+          ffmpeg -y -ss 3 -i rec.mp4 -filter:v "setpts=PTS/1.8,fps=30" -an -movflags +faststart rec_fast.mp4
+          ffprobe -v error -show_entries format=duration,size -show_entries stream=width,height -of default=noprint_wrappers=1 rec_fast.mp4
+          ls -l rec.mp4 rec_fast.mp4
+
+      - name: Keep the recording
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-recording
+          path: |
+            ui.xml
+            rec.mp4
+            rec_fast.mp4
+            intro.mp4
+            intro_t_*.png
+            tvperf.txt
+            firstframe.txt
+            meminfo.txt
+            gfxinfo.txt
+            i01.png
+            i02.png
+            i03.png
+            i04.png
+            i05.png
+            i06.png
+            i07.png
+            i08.png
+            i09.png
+            i10.png
+            i11.png
+            i12.png
+            shot1.png
+            shot2.png
+            guide_r1.png
+            guide_r50.png
+            guide_r500.png
+            guidepage.txt
+            guide.xml
+            p0*.png
+            s0*.png
+            s1*.png
+          if-no-files-found: warn
+
+      - name: Publish the stills into the repo so they can be read back
+        if: always()
+        run: |
+          mkdir -p docs/record
+          for f in focus.txt logcat.txt sweep_*.png rec.mp4; do
+            [ -f "$f" ] && cp "$f" "docs/record/$f" || true
+          done
+          git config user.name "tvplus-ci"
+          git config user.email "tvplus-ci@users.noreply.github.com"
+          for f in intro_t_*.png; do [ -f "$f" ] && cp "$f" "docs/record/$f" || true; done
+          git add docs/record
+          ls -l *.png *.txt 2>/dev/null | head -30 || true
+          if git diff --cached --quiet; then
+            echo "NO STILLS CAPTURED - the emulator step produced no screenshots"
+            exit 1
+          fi
+          git commit -m "record: emulator stills from run ${{ github.run_number }} [skip ci]"
+          # Its own branch: `evidence` belongs to the build job and gets force-pushed there,
+          # which wiped this run's stills on runs 34 and 37.
+          git push -f origin HEAD:record-evidence
+
+      - name: Publish the recording to a release
+        if: always()
+        continue-on-error: true
+        uses: softprops/action-gh-release@v2
+        with:
+          fail_on_unmatched_files: false
+          tag_name: record-${{ github.run_number }}
+          name: App recording ${{ github.run_number }}
+          body: Real emulator run of the debug APK, free playlist over the network.
+          files: |
+            intro.mp4
+            intro_t_*.png
+            i0*.png
+            i1*.png
+            rec_fast.mp4
+            rec.mp4
+            tvperf.txt
+            firstframe.txt
+            meminfo.txt
+            gfxinfo.txt
+            shot1.png
+            shot2.png
+            guide_r1.png
+            guide_r50.png
+            guide_r500.png
+            guidepage.txt
+            guide.xml
+            p0*.png
+            s0*.png
+            s1*.png
