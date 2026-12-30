@@ -1,4 +1,1 @@
-e: file:///home/runner/work/tvplus-build/tvplus-build/app/src/main/java/com/example/TvPlusViewModel.kt:965:13 Const 'val' is only allowed on top level, in named objects, in companion objects or companion blocks.
-e: file:///home/runner/work/tvplus-build/tvplus-build/app/src/main/java/com/example/TvPlusViewModel.kt:966:13 Const 'val' is only allowed on top level, in named objects, in companion objects or companion blocks.
-e: file:///home/runner/work/tvplus-build/tvplus-build/app/src/main/java/com/example/TvPlusViewModel.kt:967:13 Const 'val' is only allowed on top level, in named objects, in companion objects or companion blocks.
-e: file:///home/runner/work/tvplus-build/tvplus-build/app/src/main/java/com/example/TvPlusViewModel.kt:968:13 Const 'val' is only allowed on top level, in named objects, in companion objects or companion blocks.
+e: file:///home/runner/work/tvplus-build/tvplus-build/app/src/main/java/com/example/TvPlusViewModel.kt:203:22 Suspend function 'suspend fun saveSettings(transform: (AppSettings) -> AppSettings): Unit' can only be called from a coroutine or another suspend function.
