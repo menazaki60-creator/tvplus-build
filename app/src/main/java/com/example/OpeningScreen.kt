@@ -11,6 +11,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.*
 import androidx.compose.runtime.withFrameNanos
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.atomic.AtomicReference
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -45,56 +47,84 @@ fun OpeningScreen(onFinished: () -> Unit) {
     val plus = remember { shape(415,15, 475,15, 475,60, 520,60, 520,120, 475,120, 475,165, 415,165, 415,120, 370,120, 370,60, 415,60) }
     val done by rememberUpdatedState(onFinished)
 
-    // Instrumentation only - the drawing below is untouched. He reports the opening finishing
-    // early on his stick: a still logo and half the sound. Every stage is timed against the
-    // monotonic clock and logged with one TVPERF prefix so the numbers can be read back.
+    // The opening used to finish early on his stick: a still logo and half the sound. Two causes,
+    // both fixed here without touching the drawing.
+    //
+    // 1. The sound. MediaPlayer.create is synchronous and used to run on the main thread inside
+    //    composition, so the first frame could wait behind media setup. It is created and started
+    //    on its own thread now, and the composable never blocks on it. Release stays synchronous
+    //    in onDispose, which is cheap; if the thread has not produced a player yet, the flag makes
+    //    it release what it built instead of leaking it.
+    // 2. The clock. A tween advanced by frame timestamps teleports when the main thread stalls: one
+    //    late frame moves the value by the whole stall, and a stall past three seconds lands the
+    //    animation on its last frame, which is the still logo he described. The value is now
+    //    accumulated from real frame deltas with each delta clamped, so a stalled frame can never
+    //    move it more than a frame's worth, and the opening cannot finish before three seconds of
+    //    animation have been drawn. It may take longer than three seconds on a slow device, which
+    //    is the honest way round: never short, never still.
     val composedAt = remember { SystemClock.elapsedRealtime() }
     val playerRef = remember { AtomicReference<MediaPlayer?>(null) }
+    val disposed = remember { AtomicBoolean(false) }
+    val animMs = remember { AtomicLong(0L) }
 
     DisposableEffect(Unit) {
-        Log.i("TVPERF", "opening player create begin atMs=${SystemClock.elapsedRealtime() - composedAt}")
-        val player = MediaPlayer.create(context, R.raw.tvplus_open)
-        playerRef.set(player)
-        val startedAt = SystemClock.elapsedRealtime()
-        player?.start()
-        Log.i(
-            "TVPERF",
-            "opening player start atMs=${startedAt - composedAt} " +
-                "durationMs=${runCatching { player?.duration }.getOrNull()}",
-        )
+        val thread = Thread {
+            val createdAt = SystemClock.elapsedRealtime()
+            val player = runCatching { MediaPlayer.create(context, R.raw.tvplus_open) }.getOrNull()
+            if (disposed.get()) {
+                Log.i("TVPERF", "opening player discarded after dispose atMs=${SystemClock.elapsedRealtime() - composedAt}")
+                runCatching { player?.release() }
+                return@Thread
+            }
+            playerRef.set(player)
+            val startedAt = SystemClock.elapsedRealtime()
+            runCatching { player?.start() }
+            Log.i(
+                "TVPERF",
+                "opening player start atMs=${startedAt - composedAt} createMs=${startedAt - createdAt} " +
+                    "durationMs=${runCatching { player?.duration }.getOrNull()}",
+            )
+        }
+        thread.start()
         onDispose {
-            val p = playerRef.get()
+            disposed.set(true)
+            val p = playerRef.getAndSet(null)
             Log.i(
                 "TVPERF",
                 "opening player release atMs=${SystemClock.elapsedRealtime() - composedAt} " +
                     "positionMs=${runCatching { p?.currentPosition }.getOrNull()} " +
-                    "playing=${runCatching { p?.isPlaying }.getOrNull()}",
+                    "playing=${runCatching { p?.isPlaying }.getOrNull()} animMs=${animMs.get()}",
             )
-            p?.release()
+            runCatching { p?.release() }
         }
     }
-    // The frame clock the animation actually gets: first frame, then one line every 500 ms.
     LaunchedEffect(Unit) {
         var frames = 0
+        var lastFrameMs = -1L
         var nextLog = 0L
         while (true) {
             withFrameNanos { }
             frames++
             val now = SystemClock.elapsedRealtime() - composedAt
+            if (lastFrameMs < 0L) lastFrameMs = now
+            // Clamped advance: a frame that arrives late moves the animation by at most one
+            // frame's worth, so a stalled main thread cannot jump it to the settled logo.
+            val delta = (now - lastFrameMs).coerceIn(0L, FRAME_CLAMP_MS)
+            lastFrameMs = now
+            val next = (animMs.get() + delta).coerceAtMost(OPENING_MS)
+            animMs.set(next)
+            time.snapTo(next / 1000f)
             if (frames == 1) Log.i("TVPERF", "opening frame1 atMs=$now value=${time.value}")
             if (now >= nextLog) {
-                Log.i("TVPERF", "opening t=${now}ms value=${time.value} frames=$frames")
+                Log.i("TVPERF", "opening t=${now}ms value=${time.value} frames=$frames animMs=$next")
                 nextLog = now + 500
             }
+            if (next >= OPENING_MS) break
         }
-    }
-    LaunchedEffect(Unit) {
-        val t0 = SystemClock.elapsedRealtime()
-        time.animateTo(3f, tween(3000, easing = LinearEasing))
         Log.i(
             "TVPERF",
-            "opening animation finish value=${time.value} elapsedMs=${SystemClock.elapsedRealtime() - t0} " +
-                "sinceComposeMs=${SystemClock.elapsedRealtime() - composedAt}",
+            "opening animation finish value=${time.value} animMs=${animMs.get()} " +
+                "wallMs=${SystemClock.elapsedRealtime() - composedAt} frames=$frames",
         )
         done()
     }
@@ -131,3 +161,8 @@ fun OpeningScreen(onFinished: () -> Unit) {
         }
     }
 }
+
+// His clip is three seconds. The opening draws three seconds of animation, accumulated from real
+// frame deltas with each delta clamped to FRAME_CLAMP_MS so a stalled frame cannot skip ahead.
+private const val OPENING_MS = 3000L
+private const val FRAME_CLAMP_MS = 100L
