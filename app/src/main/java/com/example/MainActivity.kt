@@ -56,7 +56,7 @@ import com.example.ui.screens.LiveTvScreen
 import com.example.ui.screens.SearchOverlay
 import com.example.ui.screens.SettingsScreen
 import com.example.ui.screens.ThemeSettingsScreen
-import com.example.ui.screens.VodScreen
+import com.example.ui.screens.VodRows
 import com.example.ui.i18n.ProvideAppLocale
 import com.example.ui.i18n.tr
 import com.example.ui.theme.TvPlusTheme
@@ -84,6 +84,15 @@ class MainActivity : ComponentActivity() {
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
         if (viewModel.uiState.value.isLoadingContent) return true
         return when (keyCode) {
+            in KeyEvent.KEYCODE_0..KeyEvent.KEYCODE_9 -> {
+                if (!viewModel.uiState.value.isLivePlayerOpen) return super.onKeyDown(keyCode, event)
+                viewModel.typeDigit(keyCode - KeyEvent.KEYCODE_0)
+                true
+            }
+            KeyEvent.KEYCODE_LAST_CHANNEL -> {
+                viewModel.playPreviousChannel()
+                true
+            }
             KeyEvent.KEYCODE_CHANNEL_UP -> {
                 viewModel.stepChannel(1)
                 true
@@ -156,6 +165,32 @@ fun TvPlusApp(viewModel: TvPlusViewModel) {
                 ch.group !in state.settings.hiddenGroups &&
                 ch.id !in state.settings.hiddenChannelIds
         }
+    }
+
+    LaunchedEffect(state.playlists, state.activeTab) {
+        if (state.activeTab == NavTab.MOVIES || state.activeTab == NavTab.SERIES) viewModel.loadVod()
+    }
+
+    LaunchedEffect(state.allChannels, state.isLoadingContent) {
+        if (!state.isLoadingContent) viewModel.resumeLastChannel()
+    }
+
+    if (viewModel.episodes.isNotEmpty()) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { viewModel.episodes = emptyList() },
+            title = { androidx.compose.material3.Text("Episodes") },
+            text = {
+                androidx.compose.foundation.lazy.LazyColumn {
+                    items(viewModel.episodes.size) { i ->
+                        val episode = viewModel.episodes[i]
+                        androidx.compose.material3.TextButton(onClick = { viewModel.watchVod(episode) }) {
+                            androidx.compose.material3.Text(episode.title)
+                        }
+                    }
+                }
+            },
+            confirmButton = {},
+        )
     }
 
     val currentChannel = remember(state.allChannels, state.currentChannelId, visibleChannels) {
@@ -365,7 +400,7 @@ fun TvPlusApp(viewModel: TvPlusViewModel) {
                                 )
                             }
 
-                            NavTab.MOVIES -> VodScreen(
+                            NavTab.MOVIES -> VodRows(
                                 pageTitle = tr(R.string.nav_movies),
                                 items = state.movies,
                                 selectedCategory = state.selectedMovieCategory,
@@ -376,7 +411,7 @@ fun TvPlusApp(viewModel: TvPlusViewModel) {
                                 isLoading = state.isLoadingContent,
                             )
 
-                            NavTab.SERIES -> VodScreen(
+                            NavTab.SERIES -> VodRows(
                                 pageTitle = tr(R.string.nav_series),
                                 items = state.series,
                                 selectedCategory = state.selectedSeriesCategory,
