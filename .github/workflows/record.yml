@@ -192,6 +192,15 @@ jobs:
             adb shell dumpsys window | grep -E "mCurrentFocus|mFocusedApp" > focus.txt || true
             cat focus.txt
             echo "=== zap: open a channel, then hammer channel changes ==="
+            # Start from a known place: LEFT into the rail, UP to Live TV, open it, then open the
+            # first channel. Run 38 pressed CENTER on the rail's Settings item and opened Manage
+            # Playlists, so the channel changes never happened.
+            adb shell input keyevent 21; sleep 1.2
+            adb shell input keyevent 19; sleep 0.4
+            adb shell input keyevent 19; sleep 0.4
+            adb shell input keyevent 19; sleep 0.4
+            adb shell input keyevent 19; sleep 0.4
+            adb shell input keyevent 23; sleep 4
             adb shell input keyevent 23; sleep 5
             adb shell screencap -p /sdcard/playing.png
             adb pull /sdcard/playing.png playing.png || true
@@ -231,6 +240,12 @@ jobs:
             adb shell input keyevent 23; sleep 4
             adb shell dumpsys window | grep -E "mCurrentFocus|mFocusedApp" >> focus.txt || true
             adb shell screencap -p /sdcard/settings_a.png
+            adb pull /sdcard/settings_a.png settings_a.png || true
+            # The rows live in a panel to the RIGHT of the rail: RIGHT is how a person enters it.
+            # Run 38 pressed DOWN, which stayed in the rail, so this proves entry either way.
+            adb shell input keyevent 22; sleep 1.4
+            adb shell screencap -p /sdcard/settings_r.png
+            adb pull /sdcard/settings_r.png settings_r.png || true
             adb pull /sdcard/settings_a.png settings_a.png || true
             adb shell input keyevent 20; sleep 0.6
             adb shell input keyevent 20; sleep 0.6
@@ -309,7 +324,7 @@ jobs:
         if: always()
         run: |
           mkdir -p docs/record
-          for f in guide_r1.png guide_r50.png guide_r500.png shot1.png shot2.png tvperf.txt firstframe.txt guidepage.txt focus.txt crash.txt crashfile.json alive.txt playing.png zap_after.png settings_a.png settings_b.png settings_c.png; do
+          for f in guide_r1.png guide_r50.png guide_r500.png shot1.png shot2.png tvperf.txt firstframe.txt guidepage.txt focus.txt crash.txt crashfile.json alive.txt playing.png zap_after.png settings_a.png settings_r.png settings_b.png settings_c.png; do
             [ -f "$f" ] && cp "$f" "docs/record/$f" || true
           done
           git config user.name "tvplus-ci"
