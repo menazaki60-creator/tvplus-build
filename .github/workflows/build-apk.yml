@@ -88,53 +88,21 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          # Versioned tag per build so the in-app updater can compare real versions.
+          # Every build publishes to its own version tag and nowhere else. It is a pre-release on
+          # purpose: `latest` is a pointer held by hand, and an automated build must never be
+          # reachable from it. A build is promoted to `latest` only after someone has driven it
+          # and looked at it, and that promotion is done by hand, not by this workflow.
           gh release create "v1.0.${GITHUB_RUN_NUMBER}" \
             --title "TV+ 1.0.${GITHUB_RUN_NUMBER}" \
-            --notes "Automated debug build from main, run ${GITHUB_RUN_NUMBER}." \
+            --notes "Automated debug build from main, run ${GITHUB_RUN_NUMBER}. Unverified; not promoted to latest." \
+            --prerelease \
             out/*.apk || true
-          # "latest" is a convenience link only. Only the highest build number may write it,
-          # so a slower older run can never clobber a newer one.
-          highest=$(gh release list --limit 200 --json tagName \
-            --jq '[.[].tagName | select(test("^v1\\.0\\.[0-9]+$")) | sub("^v1\\.0\\."; "") | tonumber] | max // 0')
-          echo "highest versioned build: $highest / this run: $GITHUB_RUN_NUMBER"
-          if [ "$highest" -ne "$GITHUB_RUN_NUMBER" ]; then
-            echo "This run is not the highest build; leaving latest untouched."
-            exit 0
-          fi
-          gh release view latest >/dev/null 2>&1 || gh release create latest --title "TV+ latest debug build" --notes "Automated debug build from main."
-
-          # The friendly link is the URL he has saved, so it must never go dark. Upload the new
-          # APK under a versioned name first (the old app-debug.apk stays downloadable), then swap
-          # the name across. A failed upload therefore leaves the previous build in place.
-          cp out/app-debug.apk "out/app-debug-${GITHUB_RUN_NUMBER}.apk"
-          gh release upload latest "out/app-debug-${GITHUB_RUN_NUMBER}.apk" --clobber
-          new_id=$(gh api "repos/${GITHUB_REPOSITORY}/releases/tags/latest" \
-            --jq ".assets[] | select(.name==\"app-debug-${GITHUB_RUN_NUMBER}.apk\") | .id" | head -n1)
-          if [ -z "$new_id" ]; then
-            echo "New APK asset missing after upload; leaving the old asset untouched."
-            exit 1
-          fi
-          old_id=$(gh api "repos/${GITHUB_REPOSITORY}/releases/tags/latest" \
-            --jq '.assets[] | select(.name=="app-debug.apk") | .id' | head -n1)
-          if [ -n "$old_id" ]; then
-            gh api -X DELETE "repos/${GITHUB_REPOSITORY}/releases/assets/${old_id}" >/dev/null
-          fi
-          gh api -X PATCH "repos/${GITHUB_REPOSITORY}/releases/assets/${new_id}" -f name=app-debug.apk >/dev/null
-
-          # Any older versioned copies on this release are dead weight.
-          gh api "repos/${GITHUB_REPOSITORY}/releases/tags/latest" \
-            --jq '.assets[] | select(.name|test("^app-debug-[0-9]+\\.apk$")) | .id' |
-          while read -r stale; do
-            [ -n "$stale" ] && gh api -X DELETE "repos/${GITHUB_REPOSITORY}/releases/assets/${stale}" >/dev/null || true
-          done
-
-          # Prove the friendly link works before calling this run green.
+          # This build's own link must serve its APK before the run is called green.
           code=$(curl -s -o /dev/null -w '%{http_code}' -L --retry 5 --retry-delay 3 \
-            "https://github.com/${GITHUB_REPOSITORY}/releases/download/latest/app-debug.apk")
-          echo "friendly link status: $code"
+            "https://github.com/${GITHUB_REPOSITORY}/releases/download/v1.0.${GITHUB_RUN_NUMBER}/app-debug.apk")
+          echo "build link status: $code"
           if [ "$code" != "200" ]; then
-            echo "The friendly link is not serving the APK."
+            echo "This build's own link is not serving its APK."
             exit 1
           fi
 
