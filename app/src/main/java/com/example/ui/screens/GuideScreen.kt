@@ -154,6 +154,9 @@ fun GuideScreen(
     // follow from the height those lines need at the user's own font scale, not the other way
     // round, or the time line gets cut by the bottom of the row. It starts at the reference
     // count and settles to what fits on the first layout pass.
+    // Decision (30 Dec 2026): the grid shows the rows that fit with both lines readable, decided
+    // from the measured text height and the user's font scale, never from a fixed count. Twelve
+    // rows that cut a line lost to nine that fit, and a larger system font shows fewer rows.
     var guideRowCount by remember(baseRowCount) { mutableIntStateOf(baseRowCount) }
 
     // The grid is a fixed set of rows, so the window follows the focused channel instead of
