@@ -479,11 +479,19 @@ fun TvPlusApp(viewModel: TvPlusViewModel) {
             }
         }
 
-        // The opening is his rendered file, played full screen for its full four seconds with no
-        // skip key, then the app takes over whether or not the lists have finished loading.
+        // His Compose opening, in as written: it draws itself over its three seconds and then
+        // hands over exactly where the video did. The start and the hand-over are logged, so the
+        // duration and the fact that a key cannot cut it short are read out of logcat rather
+        // than assumed.
         if (!splashAnimationFinished) {
-            com.example.ui.screens.IntroVideoScreen(
+            val openingStartedAt = remember { System.currentTimeMillis() }
+            LaunchedEffect(Unit) { android.util.Log.i("TVPERF", "opening composed") }
+            com.example.OpeningScreen(
                 onFinished = {
+                    android.util.Log.i(
+                        "TVPERF",
+                        "opening finished dtMs=${System.currentTimeMillis() - openingStartedAt}",
+                    )
                     splashAnimationFinished = true
                     viewModel.onOpeningAnimationFinished()
                 },
