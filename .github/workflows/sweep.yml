@@ -94,13 +94,13 @@ jobs:
             sleep 15
 
             echo "=== sweep: launch / intro card ==="
-            adb shell dumpsys window | grep -E "mCurrentFocus" | grep -q "com.tvplus.player" || { echo "sweep: app not focused, relaunching" >> focus.txt; adb shell am force-stop com.tvplus.player; sleep 1; adb shell am start -n com.tvplus.player/com.example.MainActivity; sleep 9; }
+            adb shell dumpsys window | grep -E "mCurrentFocus" | grep -q "com.tvplus.player" || { echo "sweep: app not focused, relaunching" >> focus.txt; adb shell am force-stop com.tvplus.player; sleep 1; adb shell am start -n com.tvplus.player/com.example.MainActivity; sleep 9; adb shell input keyevent 23; sleep 4; adb shell input keyevent 4; sleep 3; }
             # cold launch: the feature-intro card
             adb shell screencap -p /sdcard/sweep_00_launch.png
             adb pull /sdcard/sweep_00_launch.png sweep_00_launch.png || true
             adb shell dumpsys window | grep -E "mCurrentFocus" >> focus.txt || true
             echo "=== sweep: Manage Playlists dialog ==="
-            adb shell dumpsys window | grep -E "mCurrentFocus" | grep -q "com.tvplus.player" || { echo "sweep: app not focused, relaunching" >> focus.txt; adb shell am force-stop com.tvplus.player; sleep 1; adb shell am start -n com.tvplus.player/com.example.MainActivity; sleep 9; }
+            adb shell dumpsys window | grep -E "mCurrentFocus" | grep -q "com.tvplus.player" || { echo "sweep: app not focused, relaunching" >> focus.txt; adb shell am force-stop com.tvplus.player; sleep 1; adb shell am start -n com.tvplus.player/com.example.MainActivity; sleep 9; adb shell input keyevent 23; sleep 4; adb shell input keyevent 4; sleep 3; }
             adb shell input keyevent 23; sleep 4
             # Get Started opens Manage Playlists: where is the ring?
             adb shell screencap -p /sdcard/sweep_01_dialog_open.png
@@ -117,7 +117,7 @@ jobs:
             adb pull /sdcard/sweep_01_dialog_right.png sweep_01_dialog_right.png || true
             adb shell dumpsys window | grep -E "mCurrentFocus" >> focus.txt || true
             echo "=== sweep: M3U form and the hand-off QR ==="
-            adb shell dumpsys window | grep -E "mCurrentFocus" | grep -q "com.tvplus.player" || { echo "sweep: app not focused, relaunching" >> focus.txt; adb shell am force-stop com.tvplus.player; sleep 1; adb shell am start -n com.tvplus.player/com.example.MainActivity; sleep 9; }
+            adb shell dumpsys window | grep -E "mCurrentFocus" | grep -q "com.tvplus.player" || { echo "sweep: app not focused, relaunching" >> focus.txt; adb shell am force-stop com.tvplus.player; sleep 1; adb shell am start -n com.tvplus.player/com.example.MainActivity; sleep 9; adb shell input keyevent 23; sleep 4; adb shell input keyevent 4; sleep 3; }
             adb shell input keyevent 23; sleep 3
             # ENTER on +M3U URL: the form with the QR
             adb shell screencap -p /sdcard/sweep_02_m3u_open.png
@@ -134,7 +134,7 @@ jobs:
             adb pull /sdcard/sweep_02_m3u_back.png sweep_02_m3u_back.png || true
             adb shell dumpsys window | grep -E "mCurrentFocus" >> focus.txt || true
             echo "=== sweep: Xtream form ==="
-            adb shell dumpsys window | grep -E "mCurrentFocus" | grep -q "com.tvplus.player" || { echo "sweep: app not focused, relaunching" >> focus.txt; adb shell am force-stop com.tvplus.player; sleep 1; adb shell am start -n com.tvplus.player/com.example.MainActivity; sleep 9; }
+            adb shell dumpsys window | grep -E "mCurrentFocus" | grep -q "com.tvplus.player" || { echo "sweep: app not focused, relaunching" >> focus.txt; adb shell am force-stop com.tvplus.player; sleep 1; adb shell am start -n com.tvplus.player/com.example.MainActivity; sleep 9; adb shell input keyevent 23; sleep 4; adb shell input keyevent 4; sleep 3; }
             adb shell input keyevent 22; sleep 1.2
             adb shell input keyevent 23; sleep 3
             # the Xtream form
@@ -152,14 +152,14 @@ jobs:
             adb pull /sdcard/sweep_03_xtream_back.png sweep_03_xtream_back.png || true
             adb shell dumpsys window | grep -E "mCurrentFocus" >> focus.txt || true
             echo "=== sweep: BACK out of the dialog ==="
-            adb shell dumpsys window | grep -E "mCurrentFocus" | grep -q "com.tvplus.player" || { echo "sweep: app not focused, relaunching" >> focus.txt; adb shell am force-stop com.tvplus.player; sleep 1; adb shell am start -n com.tvplus.player/com.example.MainActivity; sleep 9; }
+            adb shell dumpsys window | grep -E "mCurrentFocus" | grep -q "com.tvplus.player" || { echo "sweep: app not focused, relaunching" >> focus.txt; adb shell am force-stop com.tvplus.player; sleep 1; adb shell am start -n com.tvplus.player/com.example.MainActivity; sleep 9; adb shell input keyevent 23; sleep 4; adb shell input keyevent 4; sleep 3; }
             adb shell input keyevent 4; sleep 2
             # BACK closes Manage Playlists and returns focus
             adb shell screencap -p /sdcard/sweep_04_dialog_back.png
             adb pull /sdcard/sweep_04_dialog_back.png sweep_04_dialog_back.png || true
             adb shell dumpsys window | grep -E "mCurrentFocus" >> focus.txt || true
             echo "=== sweep: Settings list and sub-pages ==="
-            adb shell dumpsys window | grep -E "mCurrentFocus" | grep -q "com.tvplus.player" || { echo "sweep: app not focused, relaunching" >> focus.txt; adb shell am force-stop com.tvplus.player; sleep 1; adb shell am start -n com.tvplus.player/com.example.MainActivity; sleep 9; }
+            adb shell dumpsys window | grep -E "mCurrentFocus" | grep -q "com.tvplus.player" || { echo "sweep: app not focused, relaunching" >> focus.txt; adb shell am force-stop com.tvplus.player; sleep 1; adb shell am start -n com.tvplus.player/com.example.MainActivity; sleep 9; adb shell input keyevent 23; sleep 4; adb shell input keyevent 4; sleep 3; }
             # Settings list on open
             adb shell screencap -p /sdcard/sweep_05_settings_open.png
             adb pull /sdcard/sweep_05_settings_open.png sweep_05_settings_open.png || true
@@ -186,7 +186,7 @@ jobs:
             adb pull /sdcard/sweep_06_page_back.png sweep_06_page_back.png || true
             adb shell dumpsys window | grep -E "mCurrentFocus" >> focus.txt || true
             echo "=== sweep: Updates ==="
-            adb shell dumpsys window | grep -E "mCurrentFocus" | grep -q "com.tvplus.player" || { echo "sweep: app not focused, relaunching" >> focus.txt; adb shell am force-stop com.tvplus.player; sleep 1; adb shell am start -n com.tvplus.player/com.example.MainActivity; sleep 9; }
+            adb shell dumpsys window | grep -E "mCurrentFocus" | grep -q "com.tvplus.player" || { echo "sweep: app not focused, relaunching" >> focus.txt; adb shell am force-stop com.tvplus.player; sleep 1; adb shell am start -n com.tvplus.player/com.example.MainActivity; sleep 9; adb shell input keyevent 23; sleep 4; adb shell input keyevent 4; sleep 3; }
             adb shell input keyevent 20; sleep 0.6
             adb shell input keyevent 20; sleep 0.6
             adb shell input keyevent 20; sleep 0.6
@@ -198,7 +198,7 @@ jobs:
             adb shell dumpsys window | grep -E "mCurrentFocus" >> focus.txt || true
             adb shell input keyevent 4; sleep 2
             echo "=== sweep: About ==="
-            adb shell dumpsys window | grep -E "mCurrentFocus" | grep -q "com.tvplus.player" || { echo "sweep: app not focused, relaunching" >> focus.txt; adb shell am force-stop com.tvplus.player; sleep 1; adb shell am start -n com.tvplus.player/com.example.MainActivity; sleep 9; }
+            adb shell dumpsys window | grep -E "mCurrentFocus" | grep -q "com.tvplus.player" || { echo "sweep: app not focused, relaunching" >> focus.txt; adb shell am force-stop com.tvplus.player; sleep 1; adb shell am start -n com.tvplus.player/com.example.MainActivity; sleep 9; adb shell input keyevent 23; sleep 4; adb shell input keyevent 4; sleep 3; }
             adb shell input keyevent 20; sleep 0.8
             adb shell input keyevent 23; sleep 3
             # About page
@@ -207,7 +207,7 @@ jobs:
             adb shell dumpsys window | grep -E "mCurrentFocus" >> focus.txt || true
             adb shell input keyevent 4; sleep 2
             echo "=== sweep: rail search ==="
-            adb shell dumpsys window | grep -E "mCurrentFocus" | grep -q "com.tvplus.player" || { echo "sweep: app not focused, relaunching" >> focus.txt; adb shell am force-stop com.tvplus.player; sleep 1; adb shell am start -n com.tvplus.player/com.example.MainActivity; sleep 9; }
+            adb shell dumpsys window | grep -E "mCurrentFocus" | grep -q "com.tvplus.player" || { echo "sweep: app not focused, relaunching" >> focus.txt; adb shell am force-stop com.tvplus.player; sleep 1; adb shell am start -n com.tvplus.player/com.example.MainActivity; sleep 9; adb shell input keyevent 23; sleep 4; adb shell input keyevent 4; sleep 3; }
             adb shell input keyevent 21; sleep 1.2
             adb shell input keyevent 19; sleep 0.5
             adb shell input keyevent 19; sleep 0.5
@@ -225,10 +225,10 @@ jobs:
             adb pull /sdcard/sweep_09_search_back.png sweep_09_search_back.png || true
             adb shell dumpsys window | grep -E "mCurrentFocus" >> focus.txt || true
             echo "=== sweep: channel list paging ==="
-            adb shell dumpsys window | grep -E "mCurrentFocus" | grep -q "com.tvplus.player" || { echo "sweep: app not focused, relaunching" >> focus.txt; adb shell am force-stop com.tvplus.player; sleep 1; adb shell am start -n com.tvplus.player/com.example.MainActivity; sleep 9; }
+            adb shell dumpsys window | grep -E "mCurrentFocus" | grep -q "com.tvplus.player" || { echo "sweep: app not focused, relaunching" >> focus.txt; adb shell am force-stop com.tvplus.player; sleep 1; adb shell am start -n com.tvplus.player/com.example.MainActivity; sleep 9; adb shell input keyevent 23; sleep 4; adb shell input keyevent 4; sleep 3; }
             # relaunch so the app is guaranteed in front: the BACK above can land on the launcher,
             # and then every key below goes to the launcher instead of the channel list.
-            adb shell dumpsys window | grep -E "mCurrentFocus" | grep -q "com.tvplus.player" || { echo "sweep: app not focused, relaunching" >> focus.txt; adb shell am force-stop com.tvplus.player; sleep 1; adb shell am start -n com.tvplus.player/com.example.MainActivity; sleep 9; }
+            adb shell dumpsys window | grep -E "mCurrentFocus" | grep -q "com.tvplus.player" || { echo "sweep: app not focused, relaunching" >> focus.txt; adb shell am force-stop com.tvplus.player; sleep 1; adb shell am start -n com.tvplus.player/com.example.MainActivity; sleep 9; adb shell input keyevent 23; sleep 4; adb shell input keyevent 4; sleep 3; }
             adb shell input keyevent 20; sleep 0.8
             # channel list on open
             adb shell screencap -p /sdcard/sweep_10_list_open.png
@@ -250,7 +250,7 @@ jobs:
             adb pull /sdcard/sweep_10_list_back10.png sweep_10_list_back10.png || true
             adb shell dumpsys window | grep -E "mCurrentFocus" >> focus.txt || true
             echo "=== sweep: guide programme column ==="
-            adb shell dumpsys window | grep -E "mCurrentFocus" | grep -q "com.tvplus.player" || { echo "sweep: app not focused, relaunching" >> focus.txt; adb shell am force-stop com.tvplus.player; sleep 1; adb shell am start -n com.tvplus.player/com.example.MainActivity; sleep 9; }
+            adb shell dumpsys window | grep -E "mCurrentFocus" | grep -q "com.tvplus.player" || { echo "sweep: app not focused, relaunching" >> focus.txt; adb shell am force-stop com.tvplus.player; sleep 1; adb shell am start -n com.tvplus.player/com.example.MainActivity; sleep 9; adb shell input keyevent 23; sleep 4; adb shell input keyevent 4; sleep 3; }
             # The guide's programmes are fetched after the channels land, so give the fetch time
             # and then shoot the column itself.
             sleep 30
