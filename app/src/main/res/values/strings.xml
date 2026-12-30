@@ -263,6 +263,8 @@
     <string name="settings_about_title">About</string>
     <string name="settings_about_sub">Version, setup intro</string>
     <string name="settings_logo_refresh_title">Refresh logos</string>
-    <string name="guide_no_programme_data">No guide</string>
+    <string name="guide_no_programme_data">No programme data</string>
+    <string name="guide_no_source">No guide source</string>
+    <string name="guide_loading">Loading guide\u2026</string>
     <string name="msg_free_playlist_offline">Could not load the free playlist. Showing the offline demo. Open Settings, Playlists, to retry.</string>
 </resources>
