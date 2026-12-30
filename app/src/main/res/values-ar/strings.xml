@@ -138,6 +138,8 @@
     <string name="settings_update_available">التحديث %1$s متاح</string>
     <string name="settings_update_current">TV+ %1$s محدث بالكامل</string>
     <string name="settings_update_unreachable">TV+ %1$s (تعذر الاتصال بخادم التحديث)</string>
+    <string name="settings_update_install">تثبيت التحديث</string>
+    <string name="settings_update_retry">التحقق مرة أخرى</string>
     <string name="settings_theme_title">المظهر والألوان</string>
     <string name="settings_theme_sub">الألوان الجاهزة والخلفية والشفافية وتوهج التركيز</string>
     <string name="settings_language_title">اللغة</string>
