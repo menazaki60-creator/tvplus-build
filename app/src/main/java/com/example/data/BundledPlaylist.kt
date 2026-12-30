@@ -33,9 +33,15 @@ object BundledPlaylist {
      * different provider, a hand-built one) is consumed by pointing this at its manifest. Nothing
      * else in the app knows the file names.
      */
+    // Order matters here, and it is the opposite of the playlist's. The manifest is a few hundred
+    // bytes whose whole job is to change, so it must never be the cached copy: on 30 Dec jsDelivr
+    // was still serving the previous manifest twenty minutes after the commit that replaced it,
+    // which is hours of him reading a guide that no longer matched the file behind it. Raw serves
+    // the commit immediately, so raw answers first and the CDN is only the fallback. The guide the
+    // manifest names is content-addressed and immutable, which is exactly what a CDN should cache.
     val epgManifests: List<String> = listOf(
-        "https://cdn.jsdelivr.net/gh/menazaki60-creator/tvplus-build@main/docs/epg.json",
         "https://raw.githubusercontent.com/menazaki60-creator/tvplus-build/main/docs/epg.json",
+        "https://cdn.jsdelivr.net/gh/menazaki60-creator/tvplus-build@main/docs/epg.json",
     )
 
     /**
@@ -70,13 +76,19 @@ object BundledPlaylist {
                 return cached.second
             }
             for (manifestUrl in epgManifests) {
+                // The cache-buster goes on the manifest request only. A CDN, or a proxy in front of
+                // one, may ignore Cache-Control; a URL it has never seen cannot be served from its
+                // cache. The guide URL the manifest names stays clean, because it is named by
+                // content hash and must stay stable for that cache to be worth anything.
+                val manifestRequest = manifestUrl + "?t=" + System.currentTimeMillis()
                 val resolved = runCatching {
-                    val connection = java.net.URL(manifestUrl).openConnection()
+                    val connection = java.net.URL(manifestRequest).openConnection()
                     connection.connectTimeout = 4_000
                     connection.readTimeout = 4_000
                     connection.setRequestProperty("Cache-Control", "no-cache")
                     val text = connection.getInputStream().bufferedReader().use { it.readText() }
                     val name = org.json.JSONObject(text).optString("guide").trim()
+                    // Joined to the clean manifest URL, never to the busted one.
                     if (name.isEmpty()) null else manifestUrl.substringBeforeLast('/') + "/" + name
                 }.getOrNull()
                 if (resolved != null) {
