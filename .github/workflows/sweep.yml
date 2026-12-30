@@ -92,8 +92,9 @@ jobs:
             sleep 1
             adb shell am start -n com.tvplus.player/com.example.MainActivity
             # His opening is drawn, not played, so it can be photographed: three stills inside the
-            # three seconds, then the app it hands over to.
-            sleep 1
+            # three seconds, then the app it hands over to. The sleeps are short because
+            # screencap itself takes about 0.4s, which is what lands the shots near 0.5/1.5/2.5.
+            sleep 0.3
             adb shell screencap -p /sdcard/sweep_intro_05.png
             adb pull /sdcard/sweep_intro_05.png sweep_intro_05.png || true
             sleep 1
