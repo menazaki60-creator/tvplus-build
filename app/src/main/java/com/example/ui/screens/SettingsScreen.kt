@@ -151,6 +151,14 @@ fun SettingsScreen(
     modifier: Modifier = Modifier,
 ) {
     var selectedRowId by remember { mutableStateOf("playlists") }
+    // The panel is a sibling of the rail. Geometry-based focus search does not reliably
+    // enter it (RIGHT from the rail's Settings item lands on the rail's search button),
+    // so the first row takes focus explicitly when Settings opens.
+    val firstRowFocus = remember { FocusRequester() }
+    LaunchedEffect(Unit) {
+        withFrameNanos { }
+        runCatching { firstRowFocus.requestFocus() }
+    }
     var settingsPage by remember { mutableStateOf<String?>(initialPage) }
     var showPlaylistsDialog by remember { mutableStateOf(openPlaylistsOnEnter) }
     var showHiddenDialog by remember { mutableStateOf(false) }
@@ -333,6 +341,7 @@ fun SettingsScreen(
                 when (settingsPage) {
                     null -> {
                         SettingsRowChevron(
+                            sharedFocusRequester = firstRowFocus,
                             id = "page_playlists",
                             icon = Icons.AutoMirrored.Rounded.PlaylistPlay,
                             title = tr(R.string.settings_playlists_title),
@@ -776,11 +785,13 @@ private fun SettingsRowChevron(
     onFocus: () -> Unit,
     onClick: () -> Unit,
     trailingValue: String? = null,
+    sharedFocusRequester: FocusRequester? = null,
 ) {
     var focused by remember { mutableStateOf(false) }
     // Focus stays on the row the user activated. Without this, a setting change recomposes the
     // list, the row loses its focus node, and focus falls back to the first row.
-    val rowFocus = remember { FocusRequester() }
+    val ownFocus = remember { FocusRequester() }
+    val rowFocus = sharedFocusRequester ?: ownFocus
     val scope = rememberCoroutineScope()
     val active = focused || isFocusedOrSelected
     val iconTint = if (active) SettingsIconFocused else SettingsIconIdle
