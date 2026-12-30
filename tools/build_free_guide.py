@@ -1,0 +1,187 @@
+#!/usr/bin/env python3
+"""Build the compact guide that ships beside the bundled playlist.
+
+The free playlist is ours, so the guide for its channels is ours to precompute. The provider's
+guide is 39MB of XML covering a whole country, and walking it on a TV box takes 75 seconds. This
+writes a line-based file instead: one programme per line, only the channels that exist in
+docs/free.m3u, only a short window ahead, gzipped. Parsing it is a split per line, not an XML walk.
+
+Format (tab separated, gzip):
+    <channel id>\t<start epoch ms>\t<stop epoch ms>\t<channel display name>\t<title>\t<description>
+
+The display name is carried because the app indexes a programme by its channel id and by the
+channel's display name, exactly as it does for the provider's XML, so a playlist whose tvg-ids do
+not line up still matches on the name.
+
+Usage: python3 tools/build_free_guide.py [--guide URL] [--playlist PATH] [--out PATH]
+"""
+import argparse
+import datetime as dt
+import gzip
+import io
+import os
+import sys
+import time
+import urllib.request
+import xml.etree.ElementTree as ET
+
+DEFAULT_GUIDE = "https://epg.kanya.io/us/guide.xml.gz"
+DEFAULT_PLAYLIST = "docs/free.m3u"
+DEFAULT_OUT = "docs/free-guide.tsv.gz"
+# The provider's document is six days long. Keeping all of it costs almost nothing over keeping
+# three days (the file is gzipped and the rows are short), and it keeps every channel that has
+# any data covered, so the coverage line does not shrink. Only the past is trimmed.
+HOURS_BACK = 2
+HOURS_AHEAD = 24 * 7
+
+
+def playlist_ids(path):
+    ids = set()
+    with open(path, encoding="utf-8", errors="replace") as handle:
+        for line in handle:
+            if not line.startswith("#EXTINF"):
+                continue
+            marker = 'tvg-id="'
+            at = line.find(marker)
+            if at < 0:
+                continue
+            end = line.find('"', at + len(marker))
+            if end < 0:
+                continue
+            value = line[at + len(marker):end].strip().lower()
+            if value:
+                ids.add(value)
+    return ids
+
+
+def parse_xmltv_time(text):
+    """XMLTV timestamps look like 20261230123000 +0200."""
+    text = (text or "").strip()
+    if len(text) < 14:
+        return None
+    try:
+        stamp = dt.datetime.strptime(text[:14], "%Y%m%d%H%M%S")
+    except ValueError:
+        return None
+    offset = text[14:].strip()
+    if offset and (offset[0] in "+-") and len(offset) >= 5:
+        sign = 1 if offset[0] == "+" else -1
+        hours, minutes = int(offset[1:3]), int(offset[3:5])
+        stamp = stamp - sign * dt.timedelta(hours=hours, minutes=minutes)
+    return int(stamp.replace(tzinfo=dt.timezone.utc).timestamp() * 1000)
+
+
+def clean(text):
+    return " ".join((text or "").replace("\t", " ").replace("\n", " ").split())
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--guide", default=DEFAULT_GUIDE)
+    ap.add_argument("--playlist", default=DEFAULT_PLAYLIST)
+    ap.add_argument("--out", default=DEFAULT_OUT)
+    ap.add_argument("--hours-back", type=int, default=HOURS_BACK)
+    ap.add_argument("--hours-ahead", type=int, default=HOURS_AHEAD)
+    args = ap.parse_args()
+
+    wanted = playlist_ids(args.playlist)
+    if not wanted:
+        print("no tvg-id in %s" % args.playlist, file=sys.stderr)
+        return 1
+
+    started = time.time()
+    request = urllib.request.Request(
+        args.guide,
+        headers={"User-Agent": "TVPlus/1.0 (Android TV)", "Accept-Encoding": "identity"},
+    )
+    with urllib.request.urlopen(request, timeout=120) as response:
+        raw = response.read()
+    downloaded = time.time() - started
+
+    now = int(time.time() * 1000)
+    earliest = now - args.hours_back * 3600 * 1000
+    latest = now + args.hours_ahead * 3600 * 1000
+
+    rows = []
+    seen = 0
+    names = {}
+    channel_of = None
+    title_of = ""
+    desc_of = ""
+    display_of = ""
+    for event, element in ET.iterparse(io.BytesIO(gzip.decompress(raw)), events=("start", "end")):
+        if event == "start":
+            if element.tag == "programme":
+                channel_of = (element.get("channel") or "").strip()
+                title_of = ""
+                desc_of = ""
+            elif element.tag == "channel":
+                display_of = ""
+            continue
+        if element.tag == "title":
+            title_of = clean("".join(element.itertext()))
+            continue
+        if element.tag == "desc":
+            if not desc_of:
+                desc_of = clean("".join(element.itertext()))[:100]
+            continue
+        if element.tag == "display-name":
+            if not display_of:
+                display_of = clean("".join(element.itertext()))
+            continue
+        if element.tag == "channel":
+            channel_id = (element.get("id") or "").strip()
+            if channel_id and display_of:
+                names[channel_id] = display_of
+            element.clear()
+            continue
+        if element.tag != "programme":
+            continue
+        seen += 1
+        if channel_of and channel_of.lower() in wanted:
+            start = parse_xmltv_time(element.get("start"))
+            stop = parse_xmltv_time(element.get("stop"))
+            if start is not None and stop is not None and stop > earliest and start < latest:
+                rows.append(
+                    "%s\t%d\t%d\t%s\t%s\t%s"
+                    % (
+                        channel_of,
+                        start,
+                        stop,
+                        names.get(channel_of, ""),
+                        title_of or "Programme",
+                        desc_of,
+                    )
+                )
+        element.clear()
+
+    rows.sort()
+    body = ("\n".join(rows) + "\n").encode("utf-8")
+    os.makedirs(os.path.dirname(args.out) or ".", exist_ok=True)
+    with open(args.out, "wb") as handle:
+        with gzip.GzipFile(fileobj=handle, mode="wb", compresslevel=9, mtime=0) as gz:
+            gz.write(body)
+
+    size = os.path.getsize(args.out)
+    channels = len({row.split("\t", 1)[0] for row in rows})
+    print(
+        "guide=%s downloaded=%.0fms xml=%d bytes programmes=%d kept=%d channels=%d "
+        "raw=%d bytes out=%d bytes (%.0f%%) in %.1fs"
+        % (
+            args.guide,
+            downloaded * 1000,
+            len(raw),
+            seen,
+            len(rows),
+            channels,
+            len(body),
+            size,
+            100.0 * size / max(1, len(body)),
+            time.time() - started,
+        )
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
