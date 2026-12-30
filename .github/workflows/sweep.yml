@@ -262,7 +262,14 @@ jobs:
             # A BACK on the app's home screen exits to the launcher; everything after that would
             # be driven against the launcher. Put the app back in front before the guide leg.
             bash tools/ensure_app.sh
-            # A fresh launch lands on Live TV with the rail focused; one DOWN is Guide.
+            bash tools/shot.sh sweep_16_intro_after_relaunch.png
+            # The intro card ignores DOWN and stays up until ENTER walks it through. Five ENTERs,
+            # shooting each, and stop as soon as its Get Started button is gone from the hierarchy.
+            for i in 1 2 3 4 5; do adb shell input keyevent 23; sleep 2; bash tools/shot.sh sweep_17_intro_step$i.png; adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; if ! adb shell cat /sdcard/ui.xml 2>/dev/null | grep -q "Get Started"; then echo "intro cleared after $i ENTERs" >> focus.txt; break; fi; done
+            # If five ENTERs did not clear it, one BACK and one more ENTER, then shoot and stop
+            # pressing: a screen that ignores keys is a blocker, not something to keep hammering.
+            adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; if adb shell cat /sdcard/ui.xml 2>/dev/null | grep -q "Get Started"; then adb shell input keyevent 4; sleep 2; adb shell input keyevent 23; sleep 3; bash tools/shot.sh sweep_18_intro_back_retry.png; fi
+            # A launch lands on Live TV with the rail focused; one DOWN is Guide.
             adb shell input keyevent 20
             sleep 1
             adb shell input keyevent 23
