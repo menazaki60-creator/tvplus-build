@@ -1130,7 +1130,10 @@ private fun PlaylistsManagerDialog(
     }
 
     AlertDialog(
-        onDismissRequest = onDismiss,
+        // BACK inside a form goes back to the playlist list, the way a remote expects. Only BACK
+        // from the list closes the dialog; before this, one BACK inside a form threw the whole
+        // dialog away and the next BACK left the app.
+        onDismissRequest = { if (mode == "list") onDismiss() else mode = "list" },
         containerColor = TvSurface,
         titleContentColor = TvTextPrimary,
         title = {
