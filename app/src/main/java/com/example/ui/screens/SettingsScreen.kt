@@ -1338,7 +1338,7 @@ private fun HiddenItemsDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) { Text(tr(R.string.close), color = TvCyan) }
+            TextButton(onClick = onDismiss, modifier = Modifier.focusRequester(com.example.ui.components.rememberOpenFocus())) { Text(tr(R.string.close), color = TvCyan) }
         },
     )
 }
@@ -1381,7 +1381,7 @@ private fun CrashReportsDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) { Text(tr(R.string.close), color = TvCyan) }
+            TextButton(onClick = onDismiss, modifier = Modifier.focusRequester(com.example.ui.components.rememberOpenFocus())) { Text(tr(R.string.close), color = TvCyan) }
         },
         dismissButton = {
             if (reports.isNotEmpty()) {
@@ -1449,7 +1449,7 @@ private fun LanguagePickerDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) { Text(tr(R.string.close), color = TvCyan) }
+            TextButton(onClick = onDismiss, modifier = Modifier.focusRequester(com.example.ui.components.rememberOpenFocus())) { Text(tr(R.string.close), color = TvCyan) }
         },
     )
 }
