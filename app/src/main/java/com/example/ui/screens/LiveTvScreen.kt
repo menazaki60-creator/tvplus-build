@@ -213,13 +213,17 @@ fun LiveTvScreen(
 
     LaunchedEffect(showChannelDrawer) {
         if (showChannelDrawer) {
-            overlayFocusPane = 1
+            // The drawer opens on the group column. The left/right pane switch was not reaching
+            // the handler on his remote, so the groups were unreachable and every group looked
+            // empty. OK on a group drops the focus into that group's channels.
+            overlayFocusPane = 0
+            overlayGroupIndex = overlayGroups.indexOf(overlaySelectedGroup).coerceAtLeast(0)
             val currentIdx = overlayChannels.indexOfFirst { it.id == currentChannel?.id }.coerceAtLeast(0)
             overlayChannelIndex = currentIdx
             if (overlayChannels.isNotEmpty()) {
                 channelListState.scrollToItem(currentIdx)
             }
-            runCatching { channelColumnFocus.requestFocus() }
+            runCatching { groupColumnFocus.requestFocus() }
         } else {
             runCatching { playerSurfaceFocus.requestFocus() }
         }
@@ -343,6 +347,8 @@ fun LiveTvScreen(
                                     if (overlayFocusPane == 0) {
                                         overlaySelectedGroup = overlayGroups[overlayGroupIndex.coerceIn(0, overlayGroups.lastIndex)]
                                         overlayChannelIndex = 0
+                                        // OK on a group moves the focus into that group's channels.
+                                        overlayFocusPane = 1
                                     } else {
                                         overlayChannels.getOrNull(overlayChannelIndex)?.let { ch ->
                                             onSelectChannel(ch)
