@@ -40,5 +40,9 @@ jobs:
               gh release delete-asset "$tag" "$asset" --yes
               echo "  removed $asset from $tag"
             done
+            # And make it a pre-release, so the release page's "latest" cannot resolve to a build
+            # nobody has driven. The tag and its notes stay; only the flag and the asset go.
+            gh release edit "$tag" --prerelease
+            echo "  $tag is now a pre-release"
           done
           echo "done"
