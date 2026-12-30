@@ -725,7 +725,7 @@ class TvPlusViewModel(application: Application) : AndroidViewModel(application) 
             delay(5_000)
             val state = _uiState.value
             val guides = state.playlists.filter { it.enabled }.flatMap { playlist ->
-                if (playlist.type == PlaylistType.BUNDLED) BundledPlaylist.guideMirrors else playlist.epgUrls
+                if (playlist.type == PlaylistType.BUNDLED) BundledPlaylist.epgManifests else playlist.epgUrls
             }
             if (guides.any { it.startsWith("http") } && state.epgByMatchKey.isEmpty()) {
                 runCatching { refreshEpgInternal() }
@@ -959,6 +959,53 @@ class TvPlusViewModel(application: Application) : AndroidViewModel(application) 
      */
     private val epgMutex = Mutex()
 
+    /** The manifest last read, and when. A cold start costs one small request, not one per draw. */
+    private var epgManifestCache: Pair<Long, List<String>>? = null
+
+    /**
+     * The guide URLs named by our own manifest, in mirror order.
+     *
+     * The manifest names the current build of the guide by content hash; the guide itself sits
+     * beside it in the same directory. A fixed file name is never used for it, because a CDN
+     * caches files independently and a fixed name is what let a guide and an index from two
+     * different builds be paired.
+     *
+     * If no manifest answers, or it names nothing usable, the provider's own guide is used
+     * exactly as before and one log line says so. That is the behaviour of today, kept as the
+     * floor rather than as the plan: the provider's guide covers the provider's channels, not his.
+     */
+    private fun bundledGuideUrls(): List<String> {
+        val cached = epgManifestCache
+        if (cached != null && System.currentTimeMillis() - cached.first < 10 * 60 * 1000L && cached.second.isNotEmpty()) {
+            return cached.second
+        }
+        for (manifestUrl in BundledPlaylist.epgManifests) {
+            val started = System.currentTimeMillis()
+            val resolved = runCatching {
+                val connection = java.net.URL(manifestUrl).openConnection()
+                connection.connectTimeout = 4_000
+                connection.readTimeout = 4_000
+                connection.setRequestProperty("Cache-Control", "no-cache")
+                val text = connection.getInputStream().bufferedReader().use { it.readText() }
+                val manifest = org.json.JSONObject(text)
+                val name = manifest.optString("guide").trim()
+                if (name.isEmpty()) null else manifestUrl.substringBeforeLast('/') + "/" + name
+            }.getOrNull()
+            if (resolved != null) {
+                val host = manifestUrl.substringAfter("//").substringBefore('/')
+                android.util.Log.i(
+                    "TVPERF",
+                    "epg manifest host=$host file=${resolved.substringAfterLast('/')} " +
+                        "ms=${System.currentTimeMillis() - started}",
+                )
+                epgManifestCache = System.currentTimeMillis() to listOf(resolved)
+                return listOf(resolved)
+            }
+        }
+        android.util.Log.i("TVPERF", "epg manifest none answered, falling back to the provider guide")
+        return BundledPlaylist.providerGuideMirrors
+    }
+
     private suspend fun refreshEpgInternal(force: Boolean = false) = epgMutex.withLock {
         refreshEpgLocked(force)
     }
@@ -971,7 +1018,7 @@ class TvPlusViewModel(application: Application) : AndroidViewModel(application) 
         val chains: List<List<String>> = _uiState.value.playlists
             .filter { it.enabled }
             .map { playlist ->
-                if (playlist.type == PlaylistType.BUNDLED) BundledPlaylist.guideMirrors
+                if (playlist.type == PlaylistType.BUNDLED) bundledGuideUrls()
                 else playlist.epgUrls
             }
             .map { urls -> urls.map { it.trim() }.filter { it.startsWith("http") }.distinct() }
