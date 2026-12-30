@@ -1,7 +1,16 @@
 name: Refresh the free playlist copy
 
-# The app no longer starts at GitHub Pages: it asks a CDN copy of this file first. This keeps
-# that copy fresh without ever letting a bad fetch replace a good file.
+# docs/free.m3u is grouped by hand: Arabic countries first in Mena's order, then MBC, OSN,
+# News, Movies and so on. iptv-org's index.m3u holds the same channels but in 193 upstream
+# groups with thousands lumped into General and Undefined, so copying it over the file would
+# quietly undo that grouping.
+#
+# tools/refresh_free_playlist.py does the refresh instead. It updates a channel's stream URL
+# when the same tvg-id has moved upstream, and drops a channel iptv-org no longer carries at
+# all. It never rewrites a group-title, never reorders an entry, and never adds a channel:
+# adding one would mean inventing a group for it, which is a person's call, not a job's.
+# It refuses the run outright if the fetch looks short or if it would drop more than a tenth
+# of the file, so a bad fetch can never replace a good list.
 on:
   schedule:
     - cron: '17 3 * * 1'
@@ -21,30 +30,17 @@ jobs:
       - name: Check out
         uses: actions/checkout@v4
 
-      - name: Fetch the free playlist
+      - name: Fetch the upstream list
         run: |
           set -euo pipefail
-          mkdir -p docs
           curl -fsSL --retry 3 --retry-delay 5 -A 'TVPlus/1.0 (Android TV)' \
-            -o /tmp/free.m3u https://iptv-org.github.io/iptv/index.m3u
-          newsize=$(stat -c%s /tmp/free.m3u)
-          newlines=$(grep -c '^#EXTINF' /tmp/free.m3u || true)
-          echo "fetched bytes=$newsize extinf=$newlines"
-          if [ "$newlines" -lt 5000 ]; then
-            echo "refusing: fewer than 5000 channels"
-            exit 1
-          fi
-          if [ -f docs/free.m3u ]; then
-            oldsize=$(stat -c%s docs/free.m3u)
-            echo "previous bytes=$oldsize"
-            if [ "$newsize" -lt $((oldsize / 2)) ]; then
-              echo "refusing: smaller than half the previous file"
-              exit 1
-            fi
-          fi
-          cp /tmp/free.m3u docs/free.m3u
+            -o /tmp/upstream.m3u https://iptv-org.github.io/iptv/index.m3u
+          echo "fetched bytes=$(stat -c%s /tmp/upstream.m3u) extinf=$(grep -c '^#EXTINF' /tmp/upstream.m3u || true)"
 
-      - name: Commit the new copy
+      - name: Apply stream URLs and drop dead channels, keeping the grouping
+        run: python3 tools/refresh_free_playlist.py docs/free.m3u /tmp/upstream.m3u --write
+
+      - name: Commit the refreshed copy
         run: |
           git config user.name "TV+ playlist bot"
           git config user.email "tvplus-bot@users.noreply.github.com"
@@ -53,5 +49,5 @@ jobs:
             echo "the playlist has not changed"
             exit 0
           fi
-          git commit -m "Refresh the free playlist copy [skip ci]"
+          git commit -m "Refresh the free playlist: stream URLs updated, dead channels dropped, grouping untouched [skip ci]"
           git push
