@@ -54,6 +54,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
@@ -153,6 +154,7 @@ fun SettingsScreen(
     var selectedRowId by remember { mutableStateOf("playlists") }
     var settingsPage by remember { mutableStateOf<String?>(initialPage) }
     var showPlaylistsDialog by remember { mutableStateOf(openPlaylistsOnEnter) }
+    var settingsFocusRestore by remember { mutableIntStateOf(0) }
     var showHiddenDialog by remember { mutableStateOf(false) }
     var showCrashDialog by remember { mutableStateOf(false) }
     var showLanguageDialog by remember { mutableStateOf(false) }
@@ -160,6 +162,14 @@ fun SettingsScreen(
     // enter it (RIGHT from the rail's Settings item lands on the rail's search button),
     // so the first row takes focus explicitly when Settings opens.
     val firstRowFocus = remember { FocusRequester() }
+    LaunchedEffect(settingsFocusRestore) {
+        if (settingsFocusRestore > 0) {
+            withFrameNanos { }
+            withFrameNanos { }
+            runCatching { firstRowFocus.requestFocus() }
+        }
+    }
+
     LaunchedEffect(settingsPage) {
         withFrameNanos { }
         withFrameNanos { }
@@ -741,7 +751,11 @@ SettingsRowChevron(
             onToggleEnabled = onTogglePlaylistEnabled,
             onDelete = onDeletePlaylist,
             onRefresh = onRefreshPlaylists,
-            onDismiss = { showPlaylistsDialog = false },
+            onDismiss = {
+                showPlaylistsDialog = false
+                // BACK must put the ring back where it came from, not on the rail's search button.
+                settingsFocusRestore += 1
+            },
         )
     }
 
@@ -1166,7 +1180,6 @@ private fun PlaylistsManagerDialog(
                                 Switch(
                                     checked = p.enabled,
                                     onCheckedChange = { onToggleEnabled(p.id, it) },
-                                    modifier = Modifier.focusRequester(dialogFocus),
                                 )
                                 if (!p.isDefault || playlists.size > 1) {
                                     IconButton(onClick = { onDelete(p.id) }) {
@@ -1183,7 +1196,7 @@ private fun PlaylistsManagerDialog(
                                     mode = "m3u"
                                 },
                                 colors = ButtonDefaults.buttonColors(containerColor = TvCyan, contentColor = Color.White),
-                                modifier = Modifier.weight(1f),
+                                modifier = Modifier.weight(1f).focusRequester(dialogFocus),
                             ) {
                                 Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(modifier = Modifier.width(4.dp))
