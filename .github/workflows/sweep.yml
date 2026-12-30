@@ -251,13 +251,20 @@ jobs:
             adb shell dumpsys window | grep -E "mCurrentFocus" >> focus.txt || true
             echo "=== sweep: guide programme column ==="
             adb shell dumpsys window | grep -E "mCurrentFocus" | grep -q "com.tvplus.player" || { echo "sweep: app not focused, relaunching" >> focus.txt; adb shell am force-stop com.tvplus.player; sleep 1; adb shell am start -n com.tvplus.player/com.example.MainActivity; sleep 9; adb shell input keyevent 23; sleep 4; adb shell input keyevent 4; sleep 3; }
-            # The guide's programmes are fetched after the channels land, so give the fetch time
-            # and then shoot the column itself.
-            sleep 30
+            # The guide file is 4.7MB gzipped, 39MB of XML, 62,872 programmes: give the fetch and
+            # the parse real time, shoot the column three times, and measure the process.
+            sleep 45
             adb shell screencap -p /sdcard/sweep_12_guide_epg.png
             adb pull /sdcard/sweep_12_guide_epg.png sweep_12_guide_epg.png || true
+            sleep 55
+            adb shell screencap -p /sdcard/sweep_13_guide_epg_late.png
+            adb pull /sdcard/sweep_13_guide_epg_late.png sweep_13_guide_epg_late.png || true
+            sleep 60
+            adb shell screencap -p /sdcard/sweep_14_guide_epg_final.png
+            adb pull /sdcard/sweep_14_guide_epg_final.png sweep_14_guide_epg_final.png || true
+            adb shell dumpsys meminfo com.tvplus.player > meminfo_guide.txt || true
             adb shell dumpsys window | grep -E "mCurrentFocus" >> focus.txt || true
-            adb logcat -d | grep -E "epg url=|epg fail|guide page start" > epg.txt || true
+            adb logcat -d | grep -E "epg url=|epg coverage|epg fail|guide page start" > epg.txt || true
             cat epg.txt || true
             sleep 1
             adb shell pkill -INT screenrecord || true
@@ -321,13 +328,14 @@ jobs:
             sweep_*.png
             focus.txt
             epg.txt
+            meminfo_guide.txt
           if-no-files-found: warn
 
       - name: Publish the stills into the repo so they can be read back
         if: always()
         run: |
           mkdir -p docs/record
-          for f in focus.txt logcat.txt epg.txt sweep_*.png rec.mp4; do
+          for f in focus.txt logcat.txt epg.txt meminfo_guide.txt sweep_*.png rec.mp4; do
             [ -f "$f" ] && cp "$f" "docs/record/$f" || true
           done
           # The evidence branch must never carry a change to .github/workflows: the job token is
