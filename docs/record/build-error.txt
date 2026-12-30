@@ -1,2 +1,1 @@
-e: file:///home/runner/work/tvplus-build/tvplus-build/app/src/main/java/com/example/ui/screens/GuideScreen.kt:833:33 Unresolved reference 'epgLoading'.
-e: file:///home/runner/work/tvplus-build/tvplus-build/app/src/main/java/com/example/ui/screens/GuideScreen.kt:834:34 Unresolved reference 'epgConfigured'.
+e: file:///home/runner/work/tvplus-build/tvplus-build/app/src/main/java/com/example/ui/TvPlusPreviews.kt:180:43 Argument type mismatch: actual type is '(String, String, String, String) -> Unit', but '(String, String, String, String, String) -> Unit' was expected.
