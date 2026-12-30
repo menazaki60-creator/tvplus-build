@@ -8,6 +8,7 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.common.Tracks
+import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.ExoPlayer
 import com.example.data.TrackOption
 
@@ -38,6 +39,19 @@ class TvPlayerController(
         return runCatching {
             ExoPlayer.Builder(context)
                 .setHandleAudioBecomingNoisy(true)
+                // Live IPTV: start on a couple of seconds, hold a fifteen to thirty second window
+                // so a stall at the source does not turn into a stutter in front of him, and do
+                // not wait for a long buffer before the first frame.
+                .setLoadControl(
+                    DefaultLoadControl.Builder()
+                        .setBufferDurationsMs(
+                            15_000,
+                            30_000,
+                            2_000,
+                            5_000,
+                        )
+                        .build(),
+                )
                 .build()
                 .also { player ->
                     player.addListener(
