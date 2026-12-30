@@ -18,6 +18,9 @@ jobs:
     steps:
       - name: Check out
         uses: actions/checkout@v4
+        with:
+          # The version reservation pushes to main, so the clone needs enough history to rebase.
+          fetch-depth: 0
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -45,10 +48,36 @@ jobs:
       - name: Make gradlew executable
         run: chmod +x ./gradlew
 
-      - name: Stamp the build number
+      - name: Reserve the build version
         run: |
-          sed -i "s/versionCode = 1$/versionCode = $((1000 + GITHUB_RUN_NUMBER))/" app/build.gradle.kts
-          sed -i "s/versionName = \"1.0.0\"/versionName = \"1.0.${GITHUB_RUN_NUMBER}\"/" app/build.gradle.kts
+          set -e
+          # The version lives in version.txt, never in a run counter. Two workflows with their own
+          # counters produced 1.0.33 (1033) for a build he already had 1.0.306 (1306) of, which
+          # cannot install over it. The number is taken here, before the compile, so a build can
+          # never ship a code another build already used.
+          code=$(grep '^versionCode=' version.txt | cut -d= -f2 | tr -d ' ')
+          [ -n "$code" ] || { echo "version.txt has no versionCode"; exit 1; }
+          vname="1.0.$((code - 1000))"
+          echo "code=$code" >> "$GITHUB_ENV"
+          echo "vname=$vname" >> "$GITHUB_ENV"
+          echo "this build: versionName $vname versionCode $code"
+          printf '# App version, held here so it never comes from a workflow run counter.\n#\n# versionCode is this number; versionName is 1.0.<versionCode - 1000>, which keeps the\n# release tags in the v1.0.<patch> shape promote.yml parses. The build job reserves the\n# number here before it compiles, so two builds cannot share one and the code always rises.\nversionCode=%s\n' "$((code + 1))" > version.txt
+          git config user.name "tvplus-ci"
+          git config user.email "tvplus-ci@users.noreply.github.com"
+          git add version.txt
+          git commit -m "version: $code is being built, next is $((code + 1)) [skip ci]"
+          if ! git push origin HEAD:main; then
+            git pull --rebase origin main
+            git push origin HEAD:main
+          fi
+          # The reservation must be on main before the APK can be published.
+          git fetch origin main --depth=1
+          grep -q "versionCode=$((code + 1))" <(git show FETCH_HEAD:version.txt) || { echo "version.txt on main did not take the reservation"; exit 1; }
+
+      - name: Stamp the build version
+        run: |
+          sed -i "s/versionCode = 1$/versionCode = ${{ env.code }}/" app/build.gradle.kts
+          sed -i "s/versionName = \"1.0.0\"/versionName = \"${{ env.vname }}\"/" app/build.gradle.kts
           grep -n "versionCode\|versionName" app/build.gradle.kts
 
       - name: Build debug APK
@@ -92,14 +121,14 @@ jobs:
           # purpose: `latest` is a pointer held by hand, and an automated build must never be
           # reachable from it. A build is promoted to `latest` only after someone has driven it
           # and looked at it, and that promotion is done by hand, not by this workflow.
-          gh release create "v1.0.${GITHUB_RUN_NUMBER}" \
-            --title "TV+ 1.0.${GITHUB_RUN_NUMBER}" \
-            --notes "Automated debug build from main, run ${GITHUB_RUN_NUMBER}. Unverified; not promoted to latest." \
+          gh release create "v${{ env.vname }}" \
+            --title "TV+ ${{ env.vname }}" \
+            --notes "Automated debug build from main, version ${{ env.vname }} (versionCode ${{ env.code }}). Unverified; not promoted to latest." \
             --prerelease \
             out/*.apk || true
           # This build's own link must serve its APK before the run is called green.
           code=$(curl -s -o /dev/null -w '%{http_code}' -L --retry 5 --retry-delay 3 \
-            "https://github.com/${GITHUB_REPOSITORY}/releases/download/v1.0.${GITHUB_RUN_NUMBER}/app-debug.apk")
+            "https://github.com/${GITHUB_REPOSITORY}/releases/download/v${{ env.vname }}/app-debug.apk")
           echo "build link status: $code"
           if [ "$code" != "200" ]; then
             echo "This build's own link is not serving its APK."
@@ -121,10 +150,12 @@ jobs:
       - name: Make gradlew executable
         run: chmod +x ./gradlew
 
-      - name: Stamp the build number
+      - name: Stamp the build version
         run: |
-          sed -i "s/versionCode = 1$/versionCode = $((1000 + GITHUB_RUN_NUMBER))/" app/build.gradle.kts
-          sed -i "s/versionName = \"1.0.0\"/versionName = \"1.0.${GITHUB_RUN_NUMBER}\"/" app/build.gradle.kts
+          code=$(grep '^versionCode=' version.txt | cut -d= -f2 | tr -d ' ')
+          [ -n "$code" ] || { echo "version.txt has no versionCode"; exit 1; }
+          sed -i "s/versionCode = 1$/versionCode = $code/" app/build.gradle.kts
+          sed -i "s/versionName = \"1.0.0\"/versionName = \"1.0.$((code - 1000))\"/" app/build.gradle.kts
           grep -n "versionCode\|versionName" app/build.gradle.kts
 
       - name: Render every screen at the 1344x756 TV canvas

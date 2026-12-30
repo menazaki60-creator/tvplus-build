@@ -34,10 +34,12 @@ jobs:
           fi
           if [ -d app ] && [ ! -f app/debug.keystore ]; then cp debug.keystore app/debug.keystore; fi
 
-      - name: Stamp the build number
+      - name: Stamp the build version
         run: |
-          sed -i "s/versionCode = 1$/versionCode = $((1000 + GITHUB_RUN_NUMBER))/" app/build.gradle.kts
-          sed -i "s/versionName = \"1.0.0\"/versionName = \"1.0.${GITHUB_RUN_NUMBER}\"/" app/build.gradle.kts
+          code=$(grep '^versionCode=' version.txt | cut -d= -f2 | tr -d ' ')
+          [ -n "$code" ] || { echo "version.txt has no versionCode"; exit 1; }
+          sed -i "s/versionCode = 1$/versionCode = $code/" app/build.gradle.kts
+          sed -i "s/versionName = \"1.0.0\"/versionName = \"1.0.$((code - 1000))\"/" app/build.gradle.kts
           grep -n "versionCode\|versionName" app/build.gradle.kts
 
       - name: Build the debug APK
