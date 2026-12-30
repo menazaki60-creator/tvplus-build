@@ -400,6 +400,9 @@ jobs:
           fail_on_unmatched_files: false
           tag_name: record-${{ github.run_number }}
           name: App recording ${{ github.run_number }}
+          # A pre-release, so `releases/latest` keeps resolving to the APK release he is sent.
+          # Run 23's recording became the latest release and the friendly URL served a video.
+          prerelease: true
           body: Real emulator run of the debug APK, free playlist over the network.
           files: |
             intro.mp4
