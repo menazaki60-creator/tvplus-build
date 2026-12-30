@@ -85,36 +85,17 @@ fi
 
 clear_card || exit 3
 
-# The onboarding dialog: Get Started leads here, Done is focused, and while it is up the rail is
-# not in the dump. One ENTER on Done closes it.
-if dump_ui && grep -q "Manage Playlists" /tmp/ui.xml; then
-  echo "guide_leg: onboarding dialog is up, pressing Done" >> focus.txt
-  adb shell input keyevent 23
-  sleep 3
-fi
-if dump_ui && grep -q "Manage Playlists" /tmp/ui.xml; then
-  echo "guide_leg: dialog still up, one BACK" >> focus.txt
-  adb shell input keyevent 4
-  sleep 2
-fi
-
-# Focus is on the Settings row of the rail after the dialog closes, because that is the row that
-# opened it. The rail is vertical, so UP alone walks it and clamps at Live TV, and one DOWN from
-# there is Guide. LEFT is what broke the earlier attempt: it moved focus out of the rail into the
-# settings content list, and UP then walked that list. BACK is worse still, because BACK on the
-# home screen exits the app.
-for i in 1 2 3 4 5 6 7 8 9 10; do adb shell input keyevent 19; sleep 0.3; done
-if ! dump_ui || ! grep -q "Movies" /tmp/ui.xml || ! grep -q "Series" /tmp/ui.xml; then
-  echo "guide_leg: UP x10 did not land on the rail, so ENTER was not pressed: $(focus)" >> focus.txt
+# Source-backed route to the Guide, not a guess: the app own BackHandler selects the GUIDE tab from
+# any other tab (MainActivity.kt: state.activeTab != NavTab.GUIDE -> selectTab(NavTab.GUIDE)). The
+# intro Get Started opens the playlists tab, so one BACK from there lands on the Guide. No dialog
+# pressing, no rail walking, no taps: every earlier attempt failed on one of those.
+adb shell input keyevent 4
+sleep 8
+echo "guide_leg: pressed BACK to select the Guide tab" >> focus.txt
+if ! app_front; then
+  echo "guide_leg: BACK left the app: $(focus)" >> focus.txt
   exit 4
 fi
-echo "guide_leg: rail visible after UP x10" >> focus.txt
-{ echo "guide_leg: focused node after UP x10:"; tr '>' '\n' < /tmp/ui.xml | grep 'focused="true"' | grep -o 'text="[^"]*"' | head -3; } >> focus.txt
-adb shell input keyevent 20
-sleep 1
-adb shell input keyevent 23
-sleep 8
-echo "guide_leg: opened with UP x10 clamp, DOWN x1, ENTER" >> focus.txt
 
 bash tools/shot.sh sweep_11_guide_open.png
 adb shell dumpsys window | grep -E "mCurrentFocus" >> focus.txt || true
