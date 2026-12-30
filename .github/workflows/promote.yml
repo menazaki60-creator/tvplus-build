@@ -1,0 +1,80 @@
+name: Promote or strip a release
+
+# The only way `latest` moves, and the only way a build becomes offerable in-app.
+#
+# promote  copies one version tag's APK into the `latest` release as app-debug.apk, atomically
+#          (upload under a temporary name, delete the old asset, rename), and clears the
+#          pre-release flag on that tag so the in-app updater and the release page can see it.
+# strip    removes the APK asset from every versioned tag above a given build, leaving the tag
+#          and its notes in place. Used to take undriven builds out of reach of the updater.
+#
+# Both are run by hand, and only when a build has been driven and looked at.
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: 'promote or strip'
+        default: 'promote'
+      tag:
+        description: 'promote: the version tag to promote (v1.0.306). strip: remove APKs above this tag.'
+        default: 'v1.0.306'
+
+permissions:
+  contents: write
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Promote or strip
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ACTION: ${{ inputs.action }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          num_of() { echo "$1" | sed -E 's/^v1\.0\.([0-9]+)$/\1/'; }
+          if [ "$ACTION" = "strip" ]; then
+            limit=$(num_of "$TAG")
+            gh release list --limit 300 --json tagName --jq '.[].tagName' |
+            while read -r tag; do
+              [ -n "$tag" ] || continue
+              n=$(num_of "$tag")
+              case "$n" in ''|*[!0-9]*) continue;; esac
+              if [ "$n" -le "$limit" ]; then continue; fi
+              echo "stripping APK assets from $tag"
+              gh release view "$tag" --json assets --jq '.assets[] | select(.name|endswith(".apk")) | .name' |
+              while read -r asset; do
+                [ -n "$asset" ] || continue
+                gh release delete-asset "$tag" "$asset" --yes
+                echo "  removed $asset from $tag"
+              done
+            done
+            exit 0
+          fi
+          # promote
+          rm -rf out && mkdir -p out
+          gh release download "$TAG" -p '*.apk' -D out --clobber
+          apk=$(ls out/*.apk | head -n1)
+          echo "promoting $apk from $TAG"
+          gh release view latest >/dev/null 2>&1 || gh release create latest --title "TV+ latest verified build" --notes "The build that was driven and verified. Moved by hand only."
+          cp "$apk" "out/app-debug-$(basename "$TAG").apk"
+          gh release upload latest "out/app-debug-$(basename "$TAG").apk" --clobber
+          new_id=$(gh api "repos/${GITHUB_REPOSITORY}/releases/tags/latest" --jq ".assets[] | select(.name==\"app-debug-$(basename "$TAG").apk\") | .id" | head -n1)
+          if [ -z "$new_id" ]; then echo "uploaded asset missing"; exit 1; fi
+          old_id=$(gh api "repos/${GITHUB_REPOSITORY}/releases/tags/latest" --jq '.assets[] | select(.name=="app-debug.apk") | .id' | head -n1)
+          if [ -n "$old_id" ]; then gh api -X DELETE "repos/${GITHUB_REPOSITORY}/releases/assets/${old_id}" >/dev/null; fi
+          gh api -X PATCH "repos/${GITHUB_REPOSITORY}/releases/assets/${new_id}" -f name=app-debug.apk >/dev/null
+          # Any older versioned copies on that release are dead weight.
+          gh api "repos/${GITHUB_REPOSITORY}/releases/tags/latest" --jq '.assets[] | select(.name|test("^app-debug-v1\\.0\\.[0-9]+\\.apk$")) | .id' |
+          while read -r stale; do [ -n "$stale" ] && gh api -X DELETE "repos/${GITHUB_REPOSITORY}/releases/assets/${stale}" >/dev/null || true; done
+          # The promoted build becomes the only offerable one: clear its pre-release flag, and make
+          # sure the `latest` release itself is not a pre-release.
+          gh release edit "$TAG" --prerelease=false
+          gh release edit latest --prerelease=false
+          # Prove both friendly forms serve an APK before this run is called green.
+          a=$(curl -s -o /dev/null -w '%{http_code}' -L --retry 5 --retry-delay 3 "https://github.com/${GITHUB_REPOSITORY}/releases/download/latest/app-debug.apk")
+          b=$(curl -s -o /dev/null -w '%{http_code}' -L --retry 5 --retry-delay 3 "https://github.com/${GITHUB_REPOSITORY}/releases/latest/download/app-debug.apk")
+          echo "releases/download/latest: $a ; releases/latest/download: $b"
+          if [ "$a" != "200" ] || [ "$b" != "200" ]; then echo "a friendly link is not serving the APK"; exit 1; fi
