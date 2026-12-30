@@ -446,10 +446,11 @@ fun GuideScreen(
                         // Measure the cell's two lines in the user's own font scale. sp.toDp()
                         // applies fontScale, so a larger system font asks for taller rows
                         // instead of pushing the time line under the next row.
-                        val cellTitleLine: Dp = with(LocalDensity.current) {
+                        val density = LocalDensity.current
+                        val cellTitleLine: Dp = with(density) {
                             (if (isCompactHeight) 10.5.sp else 12.5.sp).toDp()
                         }
-                        val cellTimeLine: Dp = with(LocalDensity.current) {
+                        val cellTimeLine: Dp = with(density) {
                             (if (isCompactHeight) 9.sp else 11.sp).toDp()
                         }
                         val cellPadV: Dp = if (isCompactHeight) 1.dp else 3.dp
@@ -469,7 +470,7 @@ fun GuideScreen(
                                 "guide rows=$rowsThatFit of $baseRowCount rowHeight=${gridRowHeight.value} " +
                                     "needed=${neededRowHeight.value} inner=${innerMaxH.value} " +
                                     "ruler=${rulerHeight.value} gap=${rowGap.value} " +
-                                    "fontScale=${LocalDensity.current.fontScale}",
+                                    "fontScale=${density.fontScale}",
                             )
                         }
 
