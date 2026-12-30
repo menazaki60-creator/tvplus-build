@@ -98,30 +98,16 @@ if dump_ui && grep -q "Manage Playlists" /tmp/ui.xml; then
   sleep 2
 fi
 
-# Open the Guide: tap the rail's own label when the dump has it, otherwise tap the label's fixed
-# place on the 1920x1080 canvas (the layout is a fixed TV geometry), then ENTER to activate.
-opened=0
-for attempt in 1 2 3; do
-  if tap_text "Guide"; then
-    sleep 2
-    adb shell input keyevent 23
-    sleep 8
-    opened=1
-    break
-  fi
-  if dump_ui; then
-    echo "guide_leg: no Guide label in the dump, tapping its fixed place (attempt $attempt)" >> focus.txt
-    adb shell input tap 216 395
-    sleep 2
-    adb shell input keyevent 23
-    sleep 8
-    opened=1
-    break
-  fi
-  echo "guide_leg: dump failed (attempt $attempt)" >> focus.txt
-  sleep 2
-done
-echo "guide_leg: opened=$opened" >> focus.txt
+# Open the Guide with the d-pad only. A tap does nothing on this app, and d-pad focus clamps at the
+# ends, so LEFT walks out of the settings list into the rail and UP lands on Live TV, one DOWN from
+# Guide.
+for i in 1 2 3 4 5; do adb shell input keyevent 21; sleep 0.3; done
+for i in 1 2 3 4 5 6 7 8 9 10; do adb shell input keyevent 19; sleep 0.3; done
+adb shell input keyevent 20
+sleep 1
+adb shell input keyevent 23
+sleep 8
+echo "guide_leg: opened with LEFT x5, UP x10, DOWN x1, ENTER" >> focus.txt
 
 bash tools/shot.sh sweep_11_guide_open.png
 adb shell dumpsys window | grep -E "mCurrentFocus" >> focus.txt || true
