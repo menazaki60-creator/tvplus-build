@@ -16,6 +16,8 @@ jobs:
     timeout-minutes: 20
     env:
       GH_TOKEN: ${{ github.token }}
+      # gh resolves the repo from git, and these jobs never check the tree out.
+      GH_REPO: ${{ github.repository }}
       PROMOTED: v1.0.306
     steps:
       - name: Remove APK assets from every versioned tag above the promoted build
