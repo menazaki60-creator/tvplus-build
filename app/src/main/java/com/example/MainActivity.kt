@@ -385,6 +385,7 @@ fun TvPlusApp(viewModel: TvPlusViewModel) {
                                 SettingsScreen(
                                     settings = state.settings,
                                     playlists = state.playlists,
+                                    epgSummary = state.epgSummary,
                                     allChannels = state.allChannels,
                                     crashReports = state.crashReports,
                                     updateStatus = state.updateStatus,
