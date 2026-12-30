@@ -252,8 +252,20 @@ fun TvPlusApp(viewModel: TvPlusViewModel) {
                 ) {
                     val canvasWidth = maxWidth
                     val isTvCanvas = maxWidth >= 1320.dp && maxHeight >= 720.dp
-                    val padH = if (isTvCanvas) 36.dp else 10.dp
-                    val padV = if (isTvCanvas) 20.dp else 8.dp
+                    // A playing channel takes the whole screen: no frame, no rail gutter. The
+                    // padding is the design margin for the rail and the panels; leaving it on
+                    // while the player is fullscreen put a border of backdrop round the picture.
+                    val playerTakesScreen = state.playback.isFullscreen && state.activeTab == NavTab.LIVE_TV
+                    val padH = when {
+                        playerTakesScreen -> 0.dp
+                        isTvCanvas -> 36.dp
+                        else -> 10.dp
+                    }
+                    val padV = when {
+                        playerTakesScreen -> 0.dp
+                        isTvCanvas -> 20.dp
+                        else -> 8.dp
+                    }
                     val railGap = if (isTvCanvas) 16.dp else 10.dp
                     Row(
                         modifier = Modifier
