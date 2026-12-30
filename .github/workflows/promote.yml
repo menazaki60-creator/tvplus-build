@@ -34,6 +34,9 @@ jobs:
           TAG: ${{ inputs.tag }}
         run: |
           set -euo pipefail
+          # A dispatch that arrives with an empty payload must still do something sane.
+          ACTION="${ACTION:-promote}"
+          TAG="${TAG:-v1.0.306}"
           num_of() { echo "$1" | sed -E 's/^v1\.0\.([0-9]+)$/\1/'; }
           if [ "$ACTION" = "strip" ]; then
             limit=$(num_of "$TAG")

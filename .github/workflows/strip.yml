@@ -1,0 +1,42 @@
+name: Strip undriven builds from the updater
+
+# Takes every automated build above the promoted one out of the in-app updater's reach, by
+# removing its APK asset. The tag and its notes stay, so the history is intact and an asset can be
+# restored the moment a build is promoted. The promoted build is the constant below; change it
+# when a different build is promoted.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  strip:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PROMOTED: v1.0.306
+    steps:
+      - name: Remove APK assets from every versioned tag above the promoted build
+        run: |
+          set -euo pipefail
+          num_of() { echo "$1" | sed -E 's/^v1\.0\.([0-9]+)$/\1/'; }
+          limit=$(num_of "$PROMOTED")
+          case "$limit" in ''|*[!0-9]*) echo "bad promoted tag: $PROMOTED"; exit 1;; esac
+          echo "promoted build: $PROMOTED ($limit)"
+          gh release list --limit 300 --json tagName --jq '.[].tagName' |
+          while read -r tag; do
+            [ -n "$tag" ] || continue
+            n=$(num_of "$tag")
+            case "$n" in ''|*[!0-9]*) continue;; esac
+            if [ "$n" -le "$limit" ]; then continue; fi
+            echo "stripping APK assets from $tag"
+            gh release view "$tag" --json assets --jq '.assets[] | select(.name|endswith(".apk")) | .name' |
+            while read -r asset; do
+              [ -n "$asset" ] || continue
+              gh release delete-asset "$tag" "$asset" --yes
+              echo "  removed $asset from $tag"
+            done
+          done
+          echo "done"
