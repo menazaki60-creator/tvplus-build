@@ -132,6 +132,7 @@ fun SettingsScreen(
     onToggleCrashReporting: (Boolean) -> Unit,
     onToggleAutoplay: (Boolean) -> Unit,
     onAddM3uPlaylist: (name: String, url: String, epgUrl: String) -> Unit,
+    epgSummary: String = "",
     onAddXtreamPlaylist: (name: String, serverUrl: String, username: String, password: String) -> Unit,
     onTogglePlaylistEnabled: (String, Boolean) -> Unit,
     onDeletePlaylist: (String) -> Unit,
@@ -439,6 +440,16 @@ fun SettingsScreen(
                         )
                     }
                     "playlists" -> {
+                        if (epgSummary.isNotBlank()) {
+                            // Read-only, so he can see whether the guide is the reason the column
+                            // is empty without typing anything with a remote.
+                            Text(
+                                text = epgSummary,
+                                color = TvTextMuted,
+                                fontSize = 11.5.sp,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                            )
+                        }
                         SettingsRowChevron(
                             sharedFocusRequester = firstRowFocus,
                             id = "page_back",
