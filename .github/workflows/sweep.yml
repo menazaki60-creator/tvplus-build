@@ -147,6 +147,21 @@ jobs:
             for i in $(seq 1 16); do echo "shot $i at $(date +%s.%N)" >> intro_times.txt; adb exec-out screencap -p > sweep_intro_$i.png || true; done
             echo "shots done at $(date +%s.%N)" >> intro_times.txt
             sleep 3
+            # He reports the opening finishing early: a still logo and half the sound. The opening
+            # is three seconds of animation, so it is photographed at known offsets from its own
+            # start with the wall clock beside every shot, and the app's own opening log lines are
+            # kept, so a frame and a timestamp can be lined up instead of guessed at.
+            adb shell am force-stop com.tvplus.player || true
+            sleep 2
+            adb logcat -c || true
+            adb shell am start -n com.tvplus.player/com.example.MainActivity
+            echo "opening leg start $(date +%s.%N)" >> opening_leg.txt
+            for i in 1 2 3 4 5 6 7 8; do echo "shot $i at $(date +%s.%N)" >> opening_leg.txt; adb exec-out screencap -p > opening_$i.png || true; echo "shot $i done $(date +%s.%N)" >> opening_leg.txt; done
+            echo "after hand-over $(date +%s.%N)" >> opening_leg.txt
+            adb exec-out screencap -p > opening_after.png || true
+            adb logcat -d | grep -E "TVPERF.*(opening composed|opening finished|opening frame1|opening t=|opening player|opening animation finish)" >> opening_leg.txt
+            adb shell dumpsys window | grep -E "mCurrentFocus" >> opening_leg.txt
+            sleep 2
 
             echo "=== sweep: launch / intro card ==="
             adb shell dumpsys window | grep -E "mCurrentFocus" | grep -q "com.tvplus.player" || { echo "sweep: app not focused, relaunching" >> focus.txt; adb shell am force-stop com.tvplus.player; sleep 1; adb shell am start -n com.tvplus.player/com.example.MainActivity; sleep 9; adb shell input keyevent 23; sleep 4; adb shell input keyevent 4; sleep 3; }
@@ -384,7 +399,7 @@ jobs:
           # "refusing to allow a GitHub App to create or update workflow" (run 9 lost all its
           # stills that way). Keep the branch's own workflow files in the tree.
           git rev-parse --verify FETCH_HEAD >/dev/null 2>&1 && git checkout FETCH_HEAD -- .github/workflows || true
-          for f in focus.txt logcat.txt epg.txt epg_rows.txt meminfo_guide.txt audio.txt opening.txt intro_times.txt build-error.txt sweep_*.png rec.mp4; do
+          for f in focus.txt logcat.txt epg.txt epg_rows.txt meminfo_guide.txt audio.txt opening.txt intro_times.txt build-error.txt opening_leg.txt opening_*.png sweep_*.png rec.mp4; do
             [ -f "$f" ] && cp "$f" "docs/record/$f" || true
           done
           git config user.name "tvplus-ci"
