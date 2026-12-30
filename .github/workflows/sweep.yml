@@ -364,15 +364,20 @@ jobs:
         if: always()
         run: |
           mkdir -p docs/record
-          for f in focus.txt logcat.txt epg.txt meminfo_guide.txt audio.txt opening.txt intro_times.txt sweep_*.png rec.mp4; do
-            [ -f "$f" ] && cp "$f" "docs/record/$f" || true
-          done
+          # Build on the branch, never replace it. This step used to force-push a tree made from
+          # main plus only the files this run produced, so one failed run (22) wiped every still
+          # that runs 18 to 21 had published. The branch's own docs/record is put back in place
+          # first, then this run's files land on top of it.
+          git fetch origin record-evidence --depth=1 || true
+          git rev-parse --verify FETCH_HEAD >/dev/null 2>&1 && git checkout FETCH_HEAD -- docs/record || true
           # The evidence branch must never carry a change to .github/workflows: the job token is
           # not allowed to update workflow files there, and the whole push is rejected with
           # "refusing to allow a GitHub App to create or update workflow" (run 9 lost all its
           # stills that way). Keep the branch's own workflow files in the tree.
-          git fetch origin record-evidence --depth=1 || true
-          git checkout FETCH_HEAD -- .github/workflows 2>/dev/null || true
+          git rev-parse --verify FETCH_HEAD >/dev/null 2>&1 && git checkout FETCH_HEAD -- .github/workflows || true
+          for f in focus.txt logcat.txt epg.txt meminfo_guide.txt audio.txt opening.txt intro_times.txt sweep_*.png rec.mp4; do
+            [ -f "$f" ] && cp "$f" "docs/record/$f" || true
+          done
           git config user.name "tvplus-ci"
           git config user.email "tvplus-ci@users.noreply.github.com"
           for f in intro_t_*.png; do [ -f "$f" ] && cp "$f" "docs/record/$f" || true; done
