@@ -217,12 +217,48 @@ class LanHandoffServer(
           <input id="pass" name="pass" type="password">
           <label for="name">Name (optional)</label>
           <input id="name" name="name" placeholder="My playlist">
-          <label for="guide">Guide URL (optional)</label>
-          <input id="guide" name="guide" inputmode="url" autocapitalize="off" autocorrect="off" placeholder="http://example.com/guide.xml.gz">
-          <p style="margin:6px 0 0;color:#6B7075;font-size:13px">A guide that covers your channels fills the programme column. Leave it empty and the app uses the one the playlist declares.</p>
+          <label>Guides (optional)</label>
+          <div id="guides"></div>
+          <div style="display:flex;gap:8px;margin-top:8px">
+            <input id="guideadd" inputmode="url" autocapitalize="off" autocorrect="off" placeholder="http://example.com/guide.xml.gz" style="flex:1">
+            <button type="button" onclick="addGuide()" style="width:auto;margin-top:0;padding:13px 16px">Add</button>
+          </div>
+          <input type="hidden" id="guidesfield" name="guides">
+          <p style="margin:8px 0 0;color:#6B7075;font-size:13px">Add as many guides as you have. Each one is matched on its own, so a channel shows programmes if any of them covers it. Leave the list empty and the app uses the guide the playlist declares.</p>
           <button type="submit">Send to the TV</button>
           ${if (error) "<p class=\"err\">The TV needs a playlist URL or an Xtream server.</p>" else ""}
         </form>
+        <script>
+        var guides = [];
+        function render() {
+          var box = document.getElementById('guides');
+          box.innerHTML = '';
+          guides.forEach(function (g, i) {
+            var row = document.createElement('div');
+            row.style.cssText = 'display:flex;align-items:center;gap:8px;margin-top:8px;background:#141417;border:1px solid #2A2A30;border-radius:11px;padding:10px 12px';
+            var text = document.createElement('div');
+            text.style.cssText = 'flex:1;font-size:13px;color:#C9CDD2;word-break:break-all';
+            text.textContent = g;
+            var remove = document.createElement('button');
+            remove.type = 'button';
+            remove.textContent = 'Remove';
+            remove.style.cssText = 'width:auto;margin:0;padding:8px 10px;background:#2A2A30;color:#F2F2F5;font-size:13px';
+            remove.onclick = function () { guides.splice(i, 1); render(); };
+            row.appendChild(text);
+            row.appendChild(remove);
+            box.appendChild(row);
+          });
+          document.getElementById('guidesfield').value = guides.join('\n');
+        }
+        function addGuide() {
+          var input = document.getElementById('guideadd');
+          var value = (input.value || '').trim();
+          if (!value) return;
+          if (guides.indexOf(value) < 0) guides.push(value);
+          input.value = '';
+          render();
+        }
+        </script>
         """,
     )
 
