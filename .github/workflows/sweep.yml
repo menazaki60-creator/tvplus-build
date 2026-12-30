@@ -215,9 +215,12 @@ jobs:
             adb pull /sdcard/sweep_09_search_back.png sweep_09_search_back.png || true
             adb shell dumpsys window | grep -E "mCurrentFocus" >> focus.txt || true
             echo "=== sweep: channel list paging ==="
-            adb shell input keyevent 21; sleep 1.2
+            # relaunch so the app is guaranteed in front: the BACK above can land on the launcher,
+            # and then every key below goes to the launcher instead of the channel list.
+            adb shell am force-stop com.tvplus.player; sleep 1
+            adb shell am start -n com.tvplus.player/.MainActivity; sleep 9
+            adb shell dumpsys window | grep -E "mCurrentFocus" >> focus.txt || true
             adb shell input keyevent 20; sleep 0.8
-            adb shell input keyevent 23; sleep 4
             # channel list on open
             adb shell screencap -p /sdcard/sweep_10_list_open.png
             adb pull /sdcard/sweep_10_list_open.png sweep_10_list_open.png || true
