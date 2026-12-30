@@ -953,26 +953,24 @@ class TvPlusViewModel(application: Application) : AndroidViewModel(application) 
         _uiState.value.playlists
             .filter { it.enabled && it.epgUrl.startsWith("http") }
             .forEach { src ->
-                // The free playlist's guide is served gzipped; fetching it as text would hand the
-                // parser compressed bytes and yield nothing.
-                val fetched = if (src.epgUrl.endsWith(".gz", ignoreCase = true)) {
-                    PlaylistParsers.fetchGunzipped(src.epgUrl, connectTimeoutSeconds = 8, readTimeoutSeconds = 60)
-                } else {
-                    PlaylistParsers.fetchText(src.epgUrl, connectTimeoutSeconds = 8, readTimeoutSeconds = 60)
+                // Only the programmes for channels this playlist actually has, and only up to a
+                // hard cap: the guide is 39MB of XML covering a whole country, most of which is
+                // not in his list.
+                val wanted = _uiState.value.allChannels.mapNotNullTo(HashSet()) {
+                    it.tvgId.takeIf { id -> id.isNotBlank() }?.lowercase()
                 }
-                fetched.onSuccess { xml ->
-                    // Only the programmes for channels this playlist actually has, and only up to
-                    // a hard cap: the guide is 39MB of XML covering a whole country, most of which
-                    // is not in his list.
-                    val wanted = _uiState.value.allChannels.mapNotNullTo(HashSet()) {
-                        it.tvgId.takeIf { id -> id.isNotBlank() }?.lowercase()
-                    }
-                    val startedParse = System.currentTimeMillis()
-                    val progs = PlaylistParsers.parseXmltv(xml, allowedChannelIds = wanted)
+                val startedParse = System.currentTimeMillis()
+                // Read the document as it arrives. Holding it as a String needs a 134MB
+                // allocation, which is an OutOfMemoryError on the emulator and would be worse
+                // on his stick, so the gzip is decompressed straight into the pull parser.
+                val parsed = PlaylistParsers.openGuideStream(src.epgUrl).mapCatching { stream ->
+                    stream.use { PlaylistParsers.parseXmltvStreaming(it, allowedChannelIds = wanted) }
+                }
+                parsed.onSuccess { progs ->
                     android.util.Log.i(
                         "TVPERF",
-                        "epg url=${src.epgUrl.substringAfter("//").take(40)} bytes=${xml.length} " +
-                            "wanted=${wanted.size} programmes=${progs.size} parseMs=${System.currentTimeMillis() - startedParse}",
+                        "epg url=${src.epgUrl.substringAfter("//").take(40)} wanted=${wanted.size} " +
+                            "programmes=${progs.size} parseMs=${System.currentTimeMillis() - startedParse}",
                     )
                     remoteProgs.addAll(progs)
                 }.onFailure { e ->
