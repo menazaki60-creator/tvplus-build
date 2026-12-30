@@ -1062,6 +1062,55 @@ private fun PlaylistsManagerDialog(
     var user by remember { mutableStateOf("") }
     var pass by remember { mutableStateOf("") }
 
+    // Phone hand-off: the TV serves a one-time page on the local network so the long URL and the
+    // Xtream credentials never have to be typed with the remote. It stops on its own after five
+    // minutes, or as soon as the values arrive, or when this dialog closes.
+    val handoffContext = androidx.compose.ui.platform.LocalContext.current
+    val handoffHandler = remember { android.os.Handler(android.os.Looper.getMainLooper()) }
+    var handoffUrl by remember { mutableStateOf<String?>(null) }
+    var handoffCode by remember { mutableStateOf("") }
+    var handoffNote by remember { mutableStateOf<String?>(null) }
+    androidx.compose.runtime.DisposableEffect(mode) {
+        if (mode == "m3u" || mode == "xtream") {
+            val server = com.example.net.LanHandoffServer(
+                context = handoffContext,
+                onValues = { values ->
+                    handoffHandler.post {
+                        val m3uUrl = values["url"].orEmpty().trim()
+                        val serverUrl = values["server"].orEmpty().trim()
+                        val given = values["name"].orEmpty().trim()
+                        if (m3uUrl.isNotEmpty()) {
+                            onAddM3u(if (given.isEmpty()) "M3U" else given, m3uUrl, "")
+                            onDismiss()
+                        } else if (serverUrl.isNotEmpty()) {
+                            onAddXtream(
+                                if (given.isEmpty()) "Xtream" else given,
+                                serverUrl,
+                                values["user"].orEmpty().trim(),
+                                values["pass"].orEmpty(),
+                            )
+                            onDismiss()
+                        }
+                    }
+                },
+                onExpired = {
+                    handoffHandler.post {
+                        handoffNote = "The link expired. Scan the code again or type the details below."
+                    }
+                },
+            )
+            server.start()
+            handoffCode = server.token
+            handoffUrl = server.url
+            handoffNote = if (server.url == null) {
+                "This TV is not on Wi-Fi, so a phone cannot reach it. Type the details below with the remote."
+            } else null
+            onDispose { server.stop() }
+        } else {
+            onDispose { }
+        }
+    }
+
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = TvSurface,
@@ -1151,6 +1200,7 @@ private fun PlaylistsManagerDialog(
                         }
                     }
                     "m3u" -> {
+                        HandoffPanel(url = handoffUrl, code = handoffCode, note = handoffNote)
                         val fieldColors = OutlinedTextFieldDefaults.colors(
                             focusedBorderColor = TvCyan,
                             unfocusedBorderColor = TvBorderSubtle,
@@ -1162,6 +1212,7 @@ private fun PlaylistsManagerDialog(
                         OutlinedTextField(value = epgUrl, onValueChange = { epgUrl = it }, label = { Text(tr(R.string.field_epg_url)) }, singleLine = true, colors = fieldColors, modifier = Modifier.fillMaxWidth())
                     }
                     "xtream" -> {
+                        HandoffPanel(url = handoffUrl, code = handoffCode, note = handoffNote)
                         val fieldColors = OutlinedTextFieldDefaults.colors(
                             focusedBorderColor = TvCyan,
                             unfocusedBorderColor = TvBorderSubtle,
@@ -1203,6 +1254,32 @@ private fun PlaylistsManagerDialog(
             }
         },
     )
+}
+
+@Composable
+private fun HandoffPanel(url: String?, code: String, note: String?) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        if (url != null) {
+            com.example.ui.components.QrCode(
+                payload = url,
+                modifier = Modifier.size(168.dp),
+            )
+            Text(
+                text = "Scan with your phone, or open this on it:",
+                color = TvTextSecondary,
+                fontSize = 11.5.sp,
+            )
+            Text(text = url, color = TvCyan, fontSize = 12.sp)
+            Text(text = "Code " + code, color = TvTextPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+        }
+        if (note != null) {
+            Text(text = note, color = TvLiveRed, fontSize = 11.5.sp)
+        }
+    }
 }
 
 @Composable
