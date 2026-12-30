@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -36,6 +37,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -122,6 +124,10 @@ fun LiveChannelBrowserScreen(
     modifier: Modifier = Modifier,
 ) {
     var optionsTargetChannel by remember { mutableStateOf<Channel?>(null) }
+    // The list used to start at the top every time it came back from the player, so the channel he
+    // had just picked was off screen and it read as "it goes back to the first". Keep the chosen
+    // channel in view whenever the selection changes.
+    val channelListState = rememberLazyListState()
 
     val filteredChannels = remember(allChannels, selectedGroup, settings.favoriteChannelIds) {
         when (selectedGroup) {
@@ -129,6 +135,11 @@ fun LiveChannelBrowserScreen(
             "Favourites" -> allChannels.filter { it.id in settings.favoriteChannelIds }
             else -> allChannels.filter { it.group.equals(selectedGroup, ignoreCase = true) }
         }
+    }
+
+    LaunchedEffect(focusedChannelId, filteredChannels) {
+        val index = filteredChannels.indexOfFirst { it.id == focusedChannelId }
+        if (index >= 0) channelListState.animateScrollToItem(index)
     }
 
     val groupCounts = remember(allChannels, settings.favoriteChannelIds) {
@@ -385,6 +396,7 @@ fun LiveChannelBrowserScreen(
                             }
                         } else {
                             LazyColumn(
+                                state = channelListState,
                                 modifier = Modifier.fillMaxSize(),
                                 contentPadding = PaddingValues(vertical = 2.dp),
                                 verticalArrangement = Arrangement.spacedBy(6.dp),
