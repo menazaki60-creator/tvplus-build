@@ -80,6 +80,8 @@ data class TvUiState(
     val isLoadingContent: Boolean = false,
     /** True while the guide is being fetched and parsed, so the column can say so. */
     val epgLoading: Boolean = false,
+    /** One read-only line for Settings: which guide is in use and how much of the list it covers. */
+    val epgSummary: String = "",
     val isStartupDataReady: Boolean = false,
     val nowMs: Long = System.currentTimeMillis(),
 )
@@ -968,9 +970,25 @@ class TvPlusViewModel(application: Application) : AndroidViewModel(application) 
         val merged = local + remoteProgs
         repo.saveCachedEpg(merged)
         val byKey = indexEpg(merged)
+        // He should be able to see at a glance whether his guide is the reason the column is empty,
+        // so count how many channels in the list the guide actually has programmes for.
+        val all = _uiState.value.allChannels
+        val covered = all.count { ch ->
+            (ch.tvgId.isNotBlank() && byKey.containsKey(NameCleaner.epgMatchKey(ch.tvgId))) ||
+                byKey.containsKey(NameCleaner.epgMatchKey(ch.rawName))
+        }
+        val guideUrl = _uiState.value.playlists.firstOrNull { it.enabled && it.epgUrl.startsWith("http") }?.epgUrl
+        val shortGuide = guideUrl?.let { u ->
+            val host = u.substringAfter("//").substringBefore("/")
+            val file = u.substringAfterLast("/")
+            "$host/$file"
+        }
+        val summary = if (shortGuide == null) "" else "$shortGuide covers $covered of ${all.size} channels"
+        android.util.Log.i("TVPERF", "epg coverage covered=$covered total=${all.size} guide=${shortGuide ?: "none"}")
         _uiState.update {
             it.copy(
                 epgLoading = false,
+                epgSummary = summary,
                 epgByMatchKey = byKey,
                 syncStatusMessage = if (remoteProgs.isEmpty()) "Guide refreshed (local EPG ready)" else "EPG synced (${remoteProgs.size} programmes)",
                 syncStatus = if (remoteProgs.isEmpty()) {
