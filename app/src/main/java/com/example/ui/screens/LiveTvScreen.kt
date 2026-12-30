@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
@@ -1035,115 +1036,91 @@ fun LiveTvScreen(
             }
         }
 
-        // Channel change banner: channel, current and next programme, for 5 seconds
+        // Channel banner: logo tile, current programme with progress, then the next one. 5 seconds.
         AnimatedVisibility(
             visible = showZapBanner && currentChannel != null && !playback.isMultiView,
             enter = fadeIn(),
             exit = fadeOut(),
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(bottom = 102.dp),
+            modifier = Modifier.align(Alignment.BottomCenter).padding(24.dp),
         ) {
             currentChannel?.let { ch ->
-                val displayName = remember(ch.rawName, settings.cleanChannelNames) {
+                val name = remember(ch.rawName, settings.cleanChannelNames) {
                     NameCleaner.displayName(ch.rawName, settings.cleanChannelNames)
                 }
-                Row(
-                    modifier = Modifier
-                        .testTag("channel_change_banner")
-                        .tvPanelCanvas(
-                            cornerRadius = 14.dp,
-                            fillColor = TvPanelDark,
-                            useGradientBorder = true,
-                            showGlow = true,
-                            activeBorderWidth = 1.2.dp,
-                        )
-                        .padding(horizontal = 14.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                val clock = android.text.format.DateFormat.getTimeFormat(LocalContext.current)
+                fun at(ms: Long) = clock.format(java.util.Date(ms))
+                Column(
+                    modifier = Modifier.widthIn(max = 620.dp).testTag("channel_change_banner"),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    ChannelLogoBadge(
-                        channel = ch,
-                        useRuntimeLogoLibrary = settings.useRuntimeLogoLibrary,
-                        width = 36.dp,
-                        height = 20.dp,
-                    )
-                    Text(
-                        text = ch.number.toString().padStart(3, '0'),
-                        style = MaterialTheme.typography.labelMedium.copy(
-                            color = TvCyan,
-                            fontWeight = FontWeight.Bold,
-                            fontFeatureSettings = "tnum",
-                        ),
-                    )
-                    Column(modifier = Modifier.widthIn(max = 420.dp)) {
-                        Text(
-                            text = displayName,
-                            style = MaterialTheme.typography.titleSmall.copy(
-                                color = TvTextPrimary,
-                                fontWeight = FontWeight.SemiBold,
-                            ),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        listOfNotNull(currentProgramme, nextProgramme).forEach { programme ->
-                            val time = android.text.format.DateFormat.getTimeFormat(LocalContext.current)
-                                .format(java.util.Date(programme.startMs))
+                    Box(contentAlignment = Alignment.TopEnd) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().height(116.dp)
+                            .clip(RoundedCornerShape(18.dp)).background(Color(0xF2101014)),
+                    ) {
+                        Column(
+                            modifier = Modifier.width(132.dp).fillMaxHeight().background(Color(0xFFF4F4F6)),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center,
+                        ) {
+                            ChannelLogoBadge(
+                                channel = ch,
+                                useRuntimeLogoLibrary = settings.useRuntimeLogoLibrary,
+                                width = 96.dp,
+                                height = 60.dp,
+                            )
                             Text(
-                                text = "$time  ${programme.title}",
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    color = if (programme === currentProgramme) TvTextPrimary else TvTextSecondary,
-                                ),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
+                                ch.number.toString().padStart(3, '0'),
+                                style = MaterialTheme.typography.titleMedium.copy(color = Color(0xFF15151A)),
                             )
                         }
+                        Column(
+                            modifier = Modifier.weight(1f).fillMaxHeight().padding(start = 16.dp, end = 60.dp),
+                            verticalArrangement = Arrangement.Center,
+                        ) {
+                            Text(name, style = MaterialTheme.typography.labelLarge.copy(color = TvCyan), maxLines = 1)
+                            currentProgramme?.let { p ->
+                                Text(
+                                    p.title,
+                                    style = MaterialTheme.typography.headlineSmall.copy(color = Color.White),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                val left = ((p.endMs - nowMs) / 60_000L).coerceAtLeast(0)
+                                Text(
+                                    "${at(p.startMs)} – ${at(p.endMs)}  ·  $left min left",
+                                    style = MaterialTheme.typography.labelMedium.copy(color = Color(0xFFA8A8B2)),
+                                )
+                                Box(
+                                    Modifier.padding(top = 10.dp).fillMaxWidth().height(4.dp)
+                                        .background(Color(0xFF2E2E36)),
+                                ) {
+                                    Box(Modifier.fillMaxWidth(progress).fillMaxHeight().background(TvCyan))
+                                }
+                            }
+                        }
                     }
+                    // The plus from the TV+ mark, over the top right corner as if it holds the card.
                     Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(5.dp))
-                            .background(TvCyan.copy(alpha = 0.18f))
-                            .border(0.75.dp, TvCyan.copy(alpha = 0.55f), RoundedCornerShape(5.dp))
-                            .padding(horizontal = 6.dp, vertical = 2.dp),
+                        modifier = Modifier.offset(x = 22.dp, y = (-22).dp).size(64.dp),
+                        contentAlignment = Alignment.Center,
                     ) {
+                        Box(Modifier.width(22.dp).fillMaxHeight().background(TvMarkCrimson))
+                        Box(Modifier.fillMaxWidth().height(22.dp).background(TvMarkCrimson))
+                    }
+                    }
+                    nextProgramme?.let { n ->
                         Text(
-                            text = "${ch.resolution} ${ch.frameRate}".trim(),
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                color = TvTextPrimary,
-                                fontSize = 9.5.sp,
-                                fontWeight = FontWeight.SemiBold,
-                            ),
+                            "Next  ${at(n.startMs)}  ${n.title}",
+                            style = MaterialTheme.typography.bodyMedium.copy(color = Color.White),
                             maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                                .background(Color(0xD0101014)).padding(horizontal = 14.dp, vertical = 8.dp),
                         )
                     }
                 }
             }
-        }
-
-        // Reference 6 Playback control bar pinned cleanly at bottom (hidden in Multi-View)
-        if (showZapBanner && !playback.isMultiView) {
-            PlaybackControlBar(
-                isPlaying = playback.isPlaying,
-                progress = progress,
-                volume = playback.volume,
-                isMuted = playback.isMuted,
-                isFullscreen = playback.isFullscreen,
-                isMultiView = playback.isMultiView,
-                onSeekFraction = onSeekFraction,
-                onPlayPause = onTogglePlayPause,
-                onPrevious = onPreviousChannel,
-                onNext = onNextChannel,
-                onVolumeChange = onVolumeChange,
-                onToggleMute = onToggleMute,
-                onOpenAudio = { showAudioDialog = true },
-                onOpenSubtitles = { showSubtitleDialog = true },
-                onToggleMultiView = onToggleMultiView,
-                onToggleFullscreen = onToggleFullscreen,
-                onOpenSettings = onOpenSettings,
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(12.dp),
-            )
         }
     }
 
