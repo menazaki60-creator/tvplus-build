@@ -91,16 +91,41 @@ jobs:
             adb shell "screenrecord --time-limit 60 --size 1280x720 --bit-rate 6000000 /sdcard/rec.mp4 > /dev/null 2>&1 &"
             sleep 1
             adb shell am start -n com.tvplus.player/com.example.MainActivity
-            # His opening is drawn, not played, so it can be photographed: three stills inside the
-            # three seconds, then the app it hands over to. The sleeps are short because
-            # screencap itself takes about 0.4s, which is what lands the shots near 0.5/1.5/2.5.
-            # The first frame lands 2-3s after am start, so the opening is sampled every half
-            # second across its whole three seconds instead of at three guessed instants.
-            sleep 1.5
-            for i in 1 2 3 4 5 6 7 8 9 10 11; do adb shell screencap -p /sdcard/sweep_intro_$i.png; adb pull /sdcard/sweep_intro_$i.png sweep_intro_$i.png || true; sleep 0.2; done
-            sleep 9
-            # A still cannot show sound, so record what the audio stack did.
-            adb logcat -d | grep -iE "MediaPlayer|AudioTrack|AudioFlinger.*start" > audio.txt || true
+            # His opening is drawn, not played, so it can be photographed. The first frame lands
+            # two to three seconds after am start, so it is sampled in a burst with the clock
+            # beside every shot rather than at three guessed instants.
+            # Launch A answers the two questions a still cannot: whether the sound actually
+            # started and went away again, and whether a key can cut the opening short. The
+            # audio stack is asked directly, because the app's own silence in logcat proves
+            # nothing either way.
+            sleep 1.0
+            for t in 1 2 3 4 5; do
+              echo "--- sample $t at $(date +%s.%N) ---" >> audio.txt
+              adb shell dumpsys audio | grep -iE "players:|piid|state:" | head -30 >> audio.txt || true
+              adb shell dumpsys media.audio_flinger | grep -iE "Tracks of|active|Client" | head -20 >> audio.txt || true
+              adb shell input keyevent 23 || true
+              adb shell input keyevent 20 || true
+              sleep 0.6
+            done
+            sleep 3
+            echo "--- after hand-over at $(date +%s.%N) ---" >> audio.txt
+            adb shell dumpsys audio | grep -iE "players:|piid|state:" | head -30 >> audio.txt || true
+            adb logcat -d | grep -iE "MediaPlayer|AudioTrack|AudioFlinger.*start" >> audio.txt || true
+            adb logcat -d | grep -E "TVPERF.*(opening|intro state)" > opening.txt || true
+            adb shell dumpsys window | grep -E "mCurrentFocus" >> opening.txt || true
+            # Launch B is the stills alone: a burst from half a second with the wall clock
+            # written beside each, so every frame can be placed on the opening's own timeline
+            # instead of guessed at from the sleep in the script.
+            adb shell am force-stop com.tvplus.player || true
+            sleep 2
+            adb shell am start -n com.tvplus.player/com.example.MainActivity
+            sleep 0.5
+            for i in $(seq 1 16); do
+              echo "shot $i at $(date +%s.%N)" >> intro_times.txt
+              adb exec-out screencap -p > sweep_intro_$i.png || true
+            done
+            echo "shots done at $(date +%s.%N)" >> intro_times.txt
+            sleep 3
 
             echo "=== sweep: launch / intro card ==="
             adb shell dumpsys window | grep -E "mCurrentFocus" | grep -q "com.tvplus.player" || { echo "sweep: app not focused, relaunching" >> focus.txt; adb shell am force-stop com.tvplus.player; sleep 1; adb shell am start -n com.tvplus.player/com.example.MainActivity; sleep 9; adb shell input keyevent 23; sleep 4; adb shell input keyevent 4; sleep 3; }
@@ -339,13 +364,15 @@ jobs:
             epg.txt
             meminfo_guide.txt
             audio.txt
+            opening.txt
+            intro_times.txt
           if-no-files-found: warn
 
       - name: Publish the stills into the repo so they can be read back
         if: always()
         run: |
           mkdir -p docs/record
-          for f in focus.txt logcat.txt epg.txt meminfo_guide.txt audio.txt sweep_*.png rec.mp4; do
+          for f in focus.txt logcat.txt epg.txt meminfo_guide.txt audio.txt opening.txt intro_times.txt sweep_*.png rec.mp4; do
             [ -f "$f" ] && cp "$f" "docs/record/$f" || true
           done
           # The evidence branch must never carry a change to .github/workflows: the job token is
