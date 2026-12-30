@@ -151,6 +151,11 @@ fun SettingsScreen(
     modifier: Modifier = Modifier,
 ) {
     var selectedRowId by remember { mutableStateOf("playlists") }
+    var settingsPage by remember { mutableStateOf<String?>(initialPage) }
+    var showPlaylistsDialog by remember { mutableStateOf(openPlaylistsOnEnter) }
+    var showHiddenDialog by remember { mutableStateOf(false) }
+    var showCrashDialog by remember { mutableStateOf(false) }
+    var showLanguageDialog by remember { mutableStateOf(false) }
     // The panel is a sibling of the rail. Geometry-based focus search does not reliably
     // enter it (RIGHT from the rail's Settings item lands on the rail's search button),
     // so the first row takes focus explicitly when Settings opens.
@@ -160,11 +165,6 @@ fun SettingsScreen(
         withFrameNanos { }
         runCatching { firstRowFocus.requestFocus() }
     }
-    var settingsPage by remember { mutableStateOf<String?>(initialPage) }
-    var showPlaylistsDialog by remember { mutableStateOf(openPlaylistsOnEnter) }
-    var showHiddenDialog by remember { mutableStateOf(false) }
-    var showCrashDialog by remember { mutableStateOf(false) }
-    var showLanguageDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(openPlaylistsOnEnter) {
         if (openPlaylistsOnEnter) {
