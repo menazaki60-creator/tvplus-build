@@ -259,6 +259,15 @@ jobs:
             bash tools/shot.sh sweep_10_list_back10.png
             adb shell dumpsys window | grep -E "mCurrentFocus" >> focus.txt || true
             echo "=== sweep: guide programme column ==="
+            # A BACK on the app's home screen exits to the launcher; everything after that would
+            # be driven against the launcher. Put the app back in front before the guide leg.
+            bash tools/ensure_app.sh
+            # A fresh launch lands on Live TV with the rail focused; one DOWN is Guide.
+            adb shell input keyevent 20
+            sleep 1
+            adb shell input keyevent 23
+            sleep 8
+            bash tools/shot.sh sweep_11_guide_open.png
             adb shell dumpsys window | grep -E "mCurrentFocus" | grep -q "com.tvplus.player" || { echo "sweep: app not focused, relaunching" >> focus.txt; adb shell am force-stop com.tvplus.player; sleep 1; adb shell am start -n com.tvplus.player/com.example.MainActivity; sleep 9; adb shell input keyevent 23; sleep 4; adb shell input keyevent 4; sleep 3; }
             # The guide file is 4.7MB gzipped, 39MB of XML, 62,872 programmes: give the fetch and
             # the parse real time, shoot the column three times, and measure the process.
