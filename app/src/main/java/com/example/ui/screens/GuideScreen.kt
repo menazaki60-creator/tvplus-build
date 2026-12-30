@@ -534,6 +534,8 @@ fun GuideScreen(
                                         isRtl = isRtl,
                                         isCompact = isCompactHeight,
                                         timeFmt = timeFmt,
+                                        epgLoading = epgLoading,
+                                        epgConfigured = epgConfigured,
                                         onFocus = { onFocusChannel(ch) },
                                         onWatch = { onWatchChannel(ch) },
                                     )
@@ -723,6 +725,8 @@ private fun GuideChannelRow(
     isRtl: Boolean,
     isCompact: Boolean,
     timeFmt: SimpleDateFormat,
+    epgLoading: Boolean = false,
+    epgConfigured: Boolean = true,
     onFocus: () -> Unit,
     onWatch: () -> Unit,
 ) {
