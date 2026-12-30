@@ -1,0 +1,142 @@
+{
+  "schemaVersion": 1,
+  "checkedAt": "2026-12-30T18:08:00+02:00",
+  "manifest": {
+    "path": "docs/epg.json",
+    "hash": "33d8cba9d12c",
+    "guide": "free-epg-33d8cba9d12c.tsv.gz",
+    "channels": 4,
+    "lines": 15,
+    "guideBytes": 1551,
+    "guideGzBytes": 488,
+    "built": "2026-12-30T16:09:11Z"
+  },
+  "timezone": "Asia/Beirut",
+  "covered": [
+    {
+      "name": "LBCI",
+      "playlistId": "LBCInternational.lb@SD",
+      "rows": 3,
+      "horizonLocal": "2026-12-30 18:00 to 21:00",
+      "source": "MENA Channels current/next/later table; explicit timed titles"
+    },
+    {
+      "name": "MTV Lebanon",
+      "playlistId": "MTVLebanon.lb@SD",
+      "rows": 3,
+      "horizonLocal": "2026-12-30 17:00 to 20:30",
+      "source": "MENA Channels current/next/later table; explicit timed titles"
+    },
+    {
+      "name": "MBC 2",
+      "playlistId": "MBC2.ae@SD",
+      "rows": 2,
+      "horizonLocal": "2026-12-30 18:00 to 21:34",
+      "source": "MENA Channels current/next/later table; explicit timed titles"
+    },
+    {
+      "name": "Al-Manar",
+      "playlistId": "AlManar.lb@SD",
+      "rows": 7,
+      "horizonLocal": "2026-12-30 17:15 to 2026-12-31 00:30",
+      "source": "Official Al-Manar dated daily schedule; the builder accepted the current Beirut date"
+    }
+  ],
+  "notCovered": [
+    {
+      "name": "MBC 1",
+      "playlistId": "MBC1.ae@SD",
+      "reason": "MENA shows titles but no explicit start/stop spans in the current/next/later cells; no other verified current timed schedule found."
+    },
+    {
+      "name": "MBC Masr",
+      "playlistId": "MBCMasr.eg@SD",
+      "reason": "No MBC Masr row in the current MENA table. ElCinema has a Dec 30 timetable with start times and durations but states no timezone; Shahid's official live-channels page has no timed grid. The FASEL page is not a current-date verified source. No schedule was imported."
+    },
+    {
+      "name": "Al Jadeed",
+      "playlistId": "AlJadeed.lb@SD",
+      "reason": "No usable titled row was included from this fetch: the Now cell lacked a timed programme, the Next cell showed a time range without a title, and the Later cell showed an early-morning title/time. Because the page is a current/next/later table and does not label dates, that Later span may be next local day; this snapshot leaves it out pending rollover validation, not as proof no schedule exists."
+    },
+    {
+      "name": "MBC 4",
+      "playlistId": "MBC4.ae@SD",
+      "reason": "MENA shows titles without explicit spans. ElCinema has a Dec 30 start/duration list but no stated timezone; another current MENA row is untimed, so it cannot ground the exact UAE edition/time conversion. FASEL's displayed day is Dec 25 and its schedule data was last checked Nov 25. TV Guide API's page identifies Asia/Dubai but its displayed day is Oct 17, and its Dec 30 endpoint fetch returned HTTP 401. No source was used."
+    },
+    {
+      "name": "OSN",
+      "playlistId": null,
+      "reason": "No exact playlist edition resolved; do not map the apparent OSN.ru@SD label by guess."
+    },
+    {
+      "name": "Discovery IDX",
+      "playlistId": null,
+      "reason": "No exact playlist entry resolved."
+    }
+  ],
+  "sources": [
+    {
+      "title": "MENA Channels TV Guide",
+      "url": "https://menachannels.com/tv-guide/",
+      "publisher": "MENA Channels",
+      "sourceType": "Current/next/later schedule table",
+      "claimsUsed": "The page labels its timezone Beirut Time and provides explicit spans for LBCI, MTV Lebanon, and MBC 2. MBC 1 and MBC 4 rows are title-only. It was checked twice; Al Jadeed did not yield a usable current/future timed row."
+    },
+    {
+      "title": "Al-Manar programme schedule",
+      "url": "https://www.almanar.com.lb/programs-schedule/",
+      "publisher": "Al-Manar official site",
+      "sourceType": "Official dated schedule",
+      "claimsUsed": "The builder validated the displayed schedule date against Dec 30, 2026 in Asia/Beirut and retained 7 titled future/current entries for AlManar.lb@SD."
+    },
+    {
+      "title": "MBC Shahid live channels",
+      "url": "https://shahid.mbc.net/en/mbcchannels",
+      "publisher": "MBC Shahid",
+      "sourceType": "Official live channel catalogue",
+      "claimsUsed": "Confirms live-channel discovery paths but exposes no date-specific timed programme grid in the fetched page."
+    },
+    {
+      "title": "MBC Masr TV guide",
+      "url": "https://elcinema.com/tvguide/1239/",
+      "publisher": "ElCinema",
+      "sourceType": "Third-party channel timetable",
+      "claimsUsed": "Displays Wednesday Dec 30 and a time/duration list, but does not state a timezone; not imported."
+    },
+    {
+      "title": "MBC 4 TV guide",
+      "url": "https://elcinema.com/tvguide/1129/",
+      "publisher": "ElCinema",
+      "sourceType": "Third-party channel timetable",
+      "claimsUsed": "Displays Wednesday Dec 30 and a time/duration list, but does not state a timezone; not imported."
+    },
+    {
+      "title": "MBC Masr schedule page",
+      "url": "https://fasel23.com/channel/mbcmasr-eg/",
+      "publisher": "FASEL / City Lights Guide",
+      "sourceType": "Third-party schedule",
+      "claimsUsed": "Labels times Saudi time and displays its schedule data as last checked Nov 25, with the displayed calendar day Dec 29; not used as a current-date source."
+    },
+    {
+      "title": "MBC 4 schedule page",
+      "url": "https://fasel23.com/channel/mbc4-ae/",
+      "publisher": "FASEL / City Lights Guide",
+      "sourceType": "Third-party schedule",
+      "claimsUsed": "Labels times Saudi time and displays Friday Dec 25; the displayed data is last checked Nov 25, so not used as a current-date source."
+    },
+    {
+      "title": "MBC 4 TV Guide API page",
+      "url": "https://tvguideapi.com/channels/mbc-4-hs7ghd",
+      "publisher": "TV Guide API",
+      "sourceType": "Third-party schedule and API reference",
+      "claimsUsed": "Page identifies Asia/Dubai and shows its day as Oct 17, 2026. Fetching its documented Dec 30 API schedule endpoint returned HTTP 401, so current rows were unavailable."
+    },
+    {
+      "title": "MBC Masr TV listings",
+      "url": "https://www.ontvtonight.com/guide/listings/channel/868349733/mbc-masr.html",
+      "publisher": "On TV Tonight",
+      "sourceType": "Third-party TV listing",
+      "claimsUsed": "Lists programme names and times but did not expose a current local date or usable timezone; not used."
+    }
+  ]
+}

@@ -1,0 +1,59 @@
+{
+  "almanar": {
+    "basis": "official Al-Manar daily programme schedule; unique matching Lebanon playlist ID",
+    "editionCode": "lb",
+    "playlistId": "AlManar.lb@SD"
+  },
+  "mena": [
+    {
+      "basis": "current site channel key and schedule row label match this single exact playlist country edition",
+      "editionCode": "lb",
+      "optionLabel": "LBCI",
+      "playlistId": "LBCInternational.lb@SD",
+      "rowLabel": "LBCI",
+      "sourceKey": "ch-lbcinternational-lb"
+    },
+    {
+      "basis": "current site channel key and schedule row label match this single exact playlist country edition",
+      "editionCode": "lb",
+      "optionLabel": "MTV",
+      "playlistId": "MTVLebanon.lb@SD",
+      "rowLabel": "MTV",
+      "sourceKey": "ch-mtv-lbsd"
+    },
+    {
+      "basis": "current site channel key and schedule row label match this single exact playlist country edition",
+      "editionCode": "lb",
+      "optionLabel": "الجديد",
+      "playlistId": "AlJadeed.lb@SD",
+      "rowLabel": "الجديد",
+      "sourceKey": "ch-aljadeed-lb"
+    },
+    {
+      "basis": "current site channel key and schedule row label match this single exact playlist country edition",
+      "editionCode": "ae",
+      "optionLabel": "MBC 1",
+      "playlistId": "MBC1.ae@SD",
+      "rowLabel": "MBC 1",
+      "sourceKey": "ch-mbc1-ae"
+    },
+    {
+      "basis": "current site channel key and schedule row label match this single exact playlist country edition",
+      "editionCode": "ae",
+      "optionLabel": "MBC 2",
+      "playlistId": "MBC2.ae@SD",
+      "rowLabel": "MBC 2",
+      "sourceKey": "ch-mbc2-aesd"
+    }
+  ],
+  "researchOnly": [
+    {
+      "basis": "official Arabic Al Jazeera page identifies Arabic service; MENA schedule table lacks this channel; page schedule has no current date and its Now marker does not align with current Makkah time, so it is not used",
+      "editionCode": "qa",
+      "playlistId": "AlJazeera.qa@Arabic",
+      "sourceUrl": "https://www.aljazeera.net/video/live"
+    }
+  ],
+  "schemaVersion": 1,
+  "xmltv": []
+}
