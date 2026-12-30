@@ -14,6 +14,12 @@ on:
       font-scale:
         description: 'System font scale for the run (1.0 = default)'
         default: '1.0'
+      seek-channel:
+        description: 'Guide channel to seek to and photograph (empty = skip)'
+        default: ''
+      seek-row:
+        description: 'Approximate playlist row of that channel (0 = unknown)'
+        default: '0'
 
 permissions:
   contents: write
@@ -279,6 +285,10 @@ jobs:
             # multi-line if-block is a syntax error and kills the step (run 32). The whole leg
             # lives in tools/guide_leg.sh: recover without BACK, walk the card with ENTER, then 125 DOWNs.
             rc=0; bash tools/guide_leg.sh || rc=$?; if [ "$rc" = "3" ]; then bash tools/shot.sh sweep_18_intro_blocker.png; fi; if [ "$rc" = "4" ]; then bash tools/shot.sh sweep_19_no_front.png; fi; echo "guide leg exit code: $rc" >> focus.txt
+            # Optional: land on one of his own channels and photograph it, so the guide is proven
+            # on a channel he watches rather than on a US filler row. One line, because this runner
+            # hands every line of script to its own shell.
+            if [ -n "${{ inputs['seek-channel'] || '' }}" ]; then bash tools/guide_seek.sh "${{ inputs['seek-channel'] }}" "${{ inputs['seek-row'] || '0' }}"; fi
             sleep 1
             adb shell pkill -INT screenrecord || true
             sleep 4
