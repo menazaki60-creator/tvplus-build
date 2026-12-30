@@ -291,16 +291,24 @@ object PlaylistParsers {
         val apiUrl = "$base/player_api.php?username=${source.username}&password=${source.password}&action=get_live_streams"
         val body = fetchText(apiUrl).getOrThrow()
         val array = JSONArray(body)
+        // Live streams carry only category_id, so the names have to be fetched separately.
+        val categories = runCatching {
+            val list = JSONArray(fetchText(apiUrl.replace("get_live_streams", "get_live_categories")).getOrThrow())
+            (0 until list.length()).associate { i ->
+                val c = list.getJSONObject(i)
+                c.optString("category_id") to c.optString("category_name").trim()
+            }
+        }.getOrDefault(emptyMap())
         val result = ArrayList<Channel>(array.length())
         for (i in 0 until array.length()) {
             val obj: JSONObject = array.getJSONObject(i)
             val streamId = obj.optString("stream_id", obj.optInt("stream_id").toString())
             val name = obj.optString("name", "Channel ${i + 1}")
             val icon = obj.optString("stream_icon", "")
-            val epgChannelId = obj.optString("epg_channel_id", "")
+            val epgChannelId = obj.optString("epg_channel_id", "").takeIf { it != "null" }.orEmpty()
             val ext = obj.optString("container_extension", "m3u8").ifEmpty { "m3u8" }
             val streamUrl = "$base/live/${source.username}/${source.password}/$streamId.$ext"
-            val category = normalizeGroup(obj.optString("category_name", "Entertainment"))
+            val category = categories[obj.optString("category_id")]?.takeIf { it.isNotEmpty() } ?: "Entertainment"
             result.add(
                 Channel(
                     id = "${source.id}_xtream_$streamId",
