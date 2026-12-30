@@ -22,11 +22,28 @@ object BundledPlaylist {
     )
 
     /**
-     * The guide built for this playlist by tools/build_free_guide.py and served beside it, in the
-     * same order as the playlist mirrors. It holds only channels this playlist has, only the
-     * provider's own programmes, and it is read line by line instead of walked as XML.
+     * Manifests for the guide built for this playlist, in the same order as the playlist mirrors.
+     *
+     * The guide and its index are never fetched by a fixed name. A CDN caches the two files
+     * independently, so a fixed pair can be served from two different moments and the app ends up
+     * with one build's guide beside another build's index. The manifest names the current build's
+     * files by content hash, so a stale cache can only ever hand back the previous complete pair.
+     *
+     * The shape is deliberately generic: any guide published this way (a different playlist, a
+     * different provider, a hand-built one) is consumed by pointing this at its manifest. Nothing
+     * else in the app knows the file names.
      */
-    val guideMirrors: List<String> = listOf(
+    val epgManifests: List<String> = listOf(
+        "https://cdn.jsdelivr.net/gh/menazaki60-creator/tvplus-build@main/docs/epg.json",
+        "https://raw.githubusercontent.com/menazaki60-creator/tvplus-build/main/docs/epg.json",
+    )
+
+    /**
+     * The provider's own guide, by fixed name. Only used when no manifest answers, and only as a
+     * fallback: it covers the provider's American channels, not his, so it is not what he should
+     * be reading. Nothing new is published under these names.
+     */
+    val providerGuideMirrors: List<String> = listOf(
         "https://cdn.jsdelivr.net/gh/menazaki60-creator/tvplus-build@main/docs/free-guide.tsv.gz",
         "https://raw.githubusercontent.com/menazaki60-creator/tvplus-build/main/docs/free-guide.tsv.gz",
     )
