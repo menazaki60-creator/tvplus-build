@@ -157,7 +157,7 @@ class TvPlusViewModel(application: Application) : AndroidViewModel(application) 
             val cachedChannels = loaded.second
             val cachedEpg = loaded.third.first
             val crashes = loaded.third.second
-            val epgMap = cachedEpg.groupBy { it.channelMatchKey }
+            val epgMap = indexEpg(cachedEpg)
             val firstChannel = cachedChannels.firstOrNull()
             _uiState.update { state ->
                 state.copy(
@@ -705,6 +705,16 @@ class TvPlusViewModel(application: Application) : AndroidViewModel(application) 
         if (openingFinished) return
         openingFinished = true
         loadBundledPlaylistIfNeeded()
+        // A cold start that finds the channel list in the cache never refetches the playlist, so
+        // the guide has to be fetched on its own or it stays empty for ever.
+        viewModelScope.launch(Dispatchers.IO) {
+            delay(5_000)
+            val state = _uiState.value
+            val url = state.playlists.firstOrNull { it.enabled && it.epgUrl.startsWith("http") }?.epgUrl
+            if (url != null && state.epgByMatchKey.isEmpty()) {
+                runCatching { refreshEpgInternal() }
+            }
+        }
     }
 
     /**
@@ -900,6 +910,23 @@ class TvPlusViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
+    /**
+     * The guide carries a tvg-id on every row and the guide file keys its programmes by that same
+     * id, so each programme is indexed under both its channel id and its display name: the id is
+     * an exact match, the name is the fallback for a guide whose ids do not line up.
+     */
+    private fun indexEpg(programmes: List<Programme>): Map<String, List<Programme>> {
+        val byKey = LinkedHashMap<String, MutableList<Programme>>()
+        programmes.forEach { p ->
+            byKey.getOrPut(p.channelMatchKey) { mutableListOf() }.add(p)
+            if (p.epgChannelId.isNotBlank()) {
+                val idKey = NameCleaner.epgMatchKey(p.epgChannelId)
+                if (idKey != p.channelMatchKey) byKey.getOrPut(idKey) { mutableListOf() }.add(p)
+            }
+        }
+        return byKey
+    }
+
     private suspend fun refreshEpgInternal() = withContext(Dispatchers.IO) {
         // The hardcoded schedule only describes the ten demo names. Merging it into a real
         // playlist invents programmes for channels that happen to share a name.
@@ -929,17 +956,7 @@ class TvPlusViewModel(application: Application) : AndroidViewModel(application) 
             }
         val merged = local + remoteProgs
         repo.saveCachedEpg(merged)
-        // The guide carries a tvg-id on every row and the guide file keys its programmes by that
-        // same id, so index each programme under both its channel id and its display name: the id
-        // matches exactly, the name is the fallback for a guide whose ids do not line up.
-        val byKey = LinkedHashMap<String, MutableList<Programme>>()
-        merged.forEach { p ->
-            byKey.getOrPut(p.channelMatchKey) { mutableListOf() }.add(p)
-            if (p.epgChannelId.isNotBlank()) {
-                val idKey = NameCleaner.epgMatchKey(p.epgChannelId)
-                if (idKey != p.channelMatchKey) byKey.getOrPut(idKey) { mutableListOf() }.add(p)
-            }
-        }
+        val byKey = indexEpg(merged)
         _uiState.update {
             it.copy(
                 epgByMatchKey = byKey,
