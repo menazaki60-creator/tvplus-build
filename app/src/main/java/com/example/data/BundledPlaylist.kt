@@ -21,6 +21,16 @@ object BundledPlaylist {
         "https://iptv-org.github.io/iptv/index.m3u",
     )
 
+    /**
+     * The guide built for this playlist by tools/build_free_guide.py and served beside it, in the
+     * same order as the playlist mirrors. It holds only channels this playlist has, only the
+     * provider's own programmes, and it is read line by line instead of walked as XML.
+     */
+    val guideMirrors: List<String> = listOf(
+        "https://cdn.jsdelivr.net/gh/menazaki60-creator/tvplus-build@main/docs/free-guide.tsv.gz",
+        "https://raw.githubusercontent.com/menazaki60-creator/tvplus-build/main/docs/free-guide.tsv.gz",
+    )
+
     val defaultSource = PlaylistSource(
         id = PLAYLIST_ID,
         name = "TV+ Free Live",

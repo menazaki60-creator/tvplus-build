@@ -367,6 +367,64 @@ object PlaylistParsers {
         return programmes
     }
 
+    /** True when the guide at this URL is the compact, line-based file this app also builds. */
+    fun isCompactGuide(url: String): Boolean = url.endsWith(".tsv.gz", ignoreCase = true)
+
+    /**
+     * The compact guide: one programme per line, tab separated, gzipped, built by
+     * tools/build_free_guide.py for the bundled playlist. Reading it is a split per line instead
+     * of an XML walk, which is the whole point: the provider's document takes 75 seconds to walk
+     * on a TV box and this takes a fraction of a second for the same programmes.
+     *
+     * Columns: channel id, start epoch ms, stop epoch ms, channel display name, title, description.
+     */
+    fun parseCompactGuideStreaming(
+        input: java.io.InputStream,
+        allowedChannelIds: Set<String> = emptySet(),
+        maxProgrammes: Int = 40_000,
+    ): List<Programme> {
+        val guide = input as? GuideStream
+        val startedAt = System.currentTimeMillis()
+        val programmes = ArrayList<Programme>(4096)
+        var lines = 0
+        java.io.BufferedReader(java.io.InputStreamReader(input, Charsets.UTF_8), 1 shl 16).use { reader ->
+            while (true) {
+                val line = reader.readLine() ?: break
+                if (line.isEmpty()) continue
+                lines++
+                val parts = line.split('\t', limit = 6)
+                if (parts.size < 5) continue
+                val channelId = parts[0]
+                if (allowedChannelIds.isNotEmpty() && !allowedChannelIds.contains(channelId.lowercase())) continue
+                val start = parts[1].toLongOrNull() ?: continue
+                val stop = parts[2].toLongOrNull() ?: continue
+                if (stop <= start) continue
+                val display = parts[3].ifEmpty { channelId }
+                programmes.add(
+                    Programme(
+                        id = "epg_${channelId}_$start",
+                        channelMatchKey = NameCleaner.epgMatchKey(display),
+                        title = parts[4],
+                        // Only what the guide actually says. Nothing is written in for it.
+                        description = parts.getOrNull(5).orEmpty(),
+                        startMs = start,
+                        endMs = stop,
+                        epgChannelId = channelId,
+                    ),
+                )
+                if (programmes.size >= maxProgrammes) break
+            }
+        }
+        if (guide != null) {
+            android.util.Log.i(
+                "TVPERF",
+                "epg compact totalMs=${System.currentTimeMillis() - startedAt} rawBytes=${guide.rawBytes} " +
+                    "xmlBytes=${guide.outBytes} lines=$lines programmes=${programmes.size}",
+            )
+        }
+        return programmes
+    }
+
     /** Opens a guide URL and decompresses it on the fly when it is served as .gz. */
     fun openGuideStream(url: String, connectTimeoutSeconds: Long = 8, readTimeoutSeconds: Long = 60): Result<java.io.InputStream> = runCatching {
         val client = httpClient.newBuilder()
