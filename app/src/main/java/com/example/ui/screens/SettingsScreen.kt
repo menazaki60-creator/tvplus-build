@@ -133,7 +133,7 @@ fun SettingsScreen(
     onToggleAutoplay: (Boolean) -> Unit,
     onAddM3uPlaylist: (name: String, url: String, epgUrl: String) -> Unit,
     epgSummary: String = "",
-    onAddXtreamPlaylist: (name: String, serverUrl: String, username: String, password: String) -> Unit,
+    onAddXtreamPlaylist: (name: String, serverUrl: String, username: String, password: String, epgUrl: String) -> Unit,
     onTogglePlaylistEnabled: (String, Boolean) -> Unit,
     onDeletePlaylist: (String) -> Unit,
     onRefreshPlaylists: () -> Unit,
@@ -1108,8 +1108,9 @@ private fun PlaylistsManagerDialog(
                         val m3uUrl = values["url"].orEmpty().trim()
                         val serverUrl = values["server"].orEmpty().trim()
                         val given = values["name"].orEmpty().trim()
+                        val guideUrl = values["guide"].orEmpty().trim()
                         if (m3uUrl.isNotEmpty()) {
-                            onAddM3u(if (given.isEmpty()) "M3U" else given, m3uUrl, "")
+                            onAddM3u(if (given.isEmpty()) "M3U" else given, m3uUrl, guideUrl)
                             onDismiss()
                         } else if (serverUrl.isNotEmpty()) {
                             onAddXtream(
@@ -1117,6 +1118,7 @@ private fun PlaylistsManagerDialog(
                                 serverUrl,
                                 values["user"].orEmpty().trim(),
                                 values["pass"].orEmpty(),
+                                guideUrl,
                             )
                             onDismiss()
                         }
