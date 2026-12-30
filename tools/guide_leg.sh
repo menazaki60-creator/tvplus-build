@@ -98,16 +98,26 @@ if dump_ui && grep -q "Manage Playlists" /tmp/ui.xml; then
   sleep 2
 fi
 
-# Open the Guide with the d-pad only. A tap does nothing on this app, and d-pad focus clamps at the
-# ends, so LEFT walks out of the settings list into the rail and UP lands on Live TV, one DOWN from
-# Guide.
-for i in 1 2 3 4 5; do adb shell input keyevent 21; sleep 0.3; done
-for i in 1 2 3 4 5 6 7 8 9 10; do adb shell input keyevent 19; sleep 0.3; done
+# Get back to the home screen before touching the rail. LEFT does not leave the settings screen,
+# so this walks back with BACK and checks the dump for the rail own labels, then uses the one DOWN
+# that a fresh launch has always needed: run 27 proved DOWN then ENTER opens the Guide from home.
+for i in 1 2 3; do
+  if dump_ui && grep -q "Movies" /tmp/ui.xml && grep -q "Series" /tmp/ui.xml; then
+    echo "guide_leg: home screen after $((i-1)) BACKs" >> focus.txt
+    break
+  fi
+  adb shell input keyevent 4
+  sleep 2
+done
+if ! app_front; then
+  echo "guide_leg: BACK left the app: $(focus)" >> focus.txt
+  exit 4
+fi
 adb shell input keyevent 20
 sleep 1
 adb shell input keyevent 23
 sleep 8
-echo "guide_leg: opened with LEFT x5, UP x10, DOWN x1, ENTER" >> focus.txt
+echo "guide_leg: opened with BACK-to-home, DOWN x1, ENTER" >> focus.txt
 
 bash tools/shot.sh sweep_11_guide_open.png
 adb shell dumpsys window | grep -E "mCurrentFocus" >> focus.txt || true
