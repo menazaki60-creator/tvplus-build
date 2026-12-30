@@ -109,6 +109,11 @@ jobs:
           apk=$(find . -name "*.apk" -path "*debug*" | head -n1)
           test -n "$apk"
           cp "$apk" "out/TVPlus-${{ env.vname }}.apk"
+          # The same bytes under the old name as well. GitHub's releases/latest/download/app-debug.apk
+          # resolves against the newest non-prerelease release, so once a versioned release becomes
+          # that release the friendly form 404s unless the asset is there too. An alias inside a
+          # release is invisible; a broken permanent link is not.
+          cp "$apk" "out/app-debug.apk"
           ls -l out
 
       - name: Upload APK
