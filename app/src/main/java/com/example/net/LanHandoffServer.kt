@@ -217,6 +217,9 @@ class LanHandoffServer(
           <input id="pass" name="pass" type="password">
           <label for="name">Name (optional)</label>
           <input id="name" name="name" placeholder="My playlist">
+          <label for="guide">Guide URL (optional)</label>
+          <input id="guide" name="guide" inputmode="url" autocapitalize="off" autocorrect="off" placeholder="http://example.com/guide.xml.gz">
+          <p style="margin:6px 0 0;color:#6B7075;font-size:13px">A guide that covers your channels fills the programme column. Leave it empty and the app uses the one the playlist declares.</p>
           <button type="submit">Send to the TV</button>
           ${if (error) "<p class=\"err\">The TV needs a playlist URL or an Xtream server.</p>" else ""}
         </form>
