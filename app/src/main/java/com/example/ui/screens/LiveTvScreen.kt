@@ -272,6 +272,12 @@ fun LiveTvScreen(
                     event.key == Key.Enter ||
                     event.key == Key.NumPadEnter
                 if (event.type == KeyEventType.KeyDown) {
+                    // Any key brings the info bar back and restarts its five seconds, the same way
+                    // a channel change does.
+                    if (currentChannel != null && !playback.isMultiView) {
+                        if (!showZapBanner) showZapBanner = true
+                        bannerShownAt = System.currentTimeMillis()
+                    }
                     when {
                         moveGroupChannel != null -> false
                         overlayActionChannel != null && (event.key == Key.Escape || event.key == Key.Back) -> {
@@ -493,11 +499,17 @@ fun LiveTvScreen(
             )
         }
 
-        // Top zap / status overlay bar
+        // Top zap / status overlay bar. Same state as the card underneath: it comes up when the
+        // channel changes or a key is pressed, and goes away five seconds later. It used to be
+        // drawn unconditionally, so the back button, the number, the logo and the two icons sat
+        // over the picture the whole time he was watching.
+        AnimatedVisibility(
+            visible = showZapBanner,
+            modifier = Modifier.align(Alignment.TopCenter),
+        ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .align(Alignment.TopCenter)
                 .padding(14.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -1123,6 +1135,7 @@ fun LiveTvScreen(
             }
         }
     }
+        }
 
     // Move to group dialog triggered from overlay channel long-press actions
     moveGroupChannel?.let { target ->
