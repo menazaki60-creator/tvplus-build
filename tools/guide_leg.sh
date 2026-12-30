@@ -83,7 +83,12 @@ if ! app_front; then
   exit 4
 fi
 
-clear_card || exit 3
+# No ENTER here. The intro is not a card to walk: TvPlusViewModel sets showIntro =
+# updatedPlaylists.isEmpty(), so it is the empty-playlist splash and it clears itself the moment the
+# bundled playlist loads, leaving the app on its default tab, which is NavTab.GUIDE. Every ENTER sent
+# into that window landed on Get Started, which opens the playlists page, and that cost five runs.
+sleep 15
+adb logcat -d | grep -E "intro state" | tail -3 >> focus.txt || true
 
 # Source-backed route to the Guide, not a guess: the app own BackHandler selects the GUIDE tab from
 # any other tab (MainActivity.kt: state.activeTab != NavTab.GUIDE -> selectTab(NavTab.GUIDE)). The
