@@ -101,12 +101,17 @@ fun OpeningScreen(onFinished: () -> Unit) {
     LaunchedEffect(Unit) {
         var frames = 0
         var lastFrameMs = -1L
+        var firstFrameMs = -1L
         var nextLog = 0L
+        var endedBy = "animMs"
         while (true) {
             withFrameNanos { }
             frames++
             val now = SystemClock.elapsedRealtime() - composedAt
-            if (lastFrameMs < 0L) lastFrameMs = now
+            if (lastFrameMs < 0L) {
+                lastFrameMs = now
+                firstFrameMs = now
+            }
             // Clamped advance: a frame that arrives late moves the animation by at most one
             // frame's worth, so a stalled main thread cannot jump it to the settled logo.
             val delta = (now - lastFrameMs).coerceIn(0L, FRAME_CLAMP_MS)
@@ -119,12 +124,22 @@ fun OpeningScreen(onFinished: () -> Unit) {
                 Log.i("TVPERF", "opening t=${now}ms value=${time.value} frames=$frames animMs=$next")
                 nextLog = now + 500
             }
-            if (next >= OPENING_MS) break
+            if (next >= OPENING_MS) {
+                endedBy = "animMs"
+                break
+            }
+            // The clamp can only ever lengthen the opening, so it is capped: a struggling device
+            // must not leave him staring at a logo. Whichever comes first ends it, and the log
+            // says which, so the next report can tell whether his device hits the cap.
+            if (now - firstFrameMs >= WALL_CAP_MS) {
+                endedBy = "wallCap"
+                break
+            }
         }
         Log.i(
             "TVPERF",
             "opening animation finish value=${time.value} animMs=${animMs.get()} " +
-                "wallMs=${SystemClock.elapsedRealtime() - composedAt} frames=$frames",
+                "wallMs=${SystemClock.elapsedRealtime() - composedAt} frames=$frames endedBy=$endedBy",
         )
         done()
     }
@@ -166,3 +181,7 @@ fun OpeningScreen(onFinished: () -> Unit) {
 // frame deltas with each delta clamped to FRAME_CLAMP_MS so a stalled frame cannot skip ahead.
 private const val OPENING_MS = 3000L
 private const val FRAME_CLAMP_MS = 100L
+
+// Wall-clock ceiling measured from the opening's first drawn frame. Three seconds of animation is
+// the target; this only bites when a device is too slow to draw them in four and a half seconds.
+private const val WALL_CAP_MS = 4500L
