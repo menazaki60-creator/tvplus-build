@@ -259,43 +259,18 @@ jobs:
             bash tools/shot.sh sweep_10_list_back10.png
             adb shell dumpsys window | grep -E "mCurrentFocus" >> focus.txt || true
             echo "=== sweep: guide programme column ==="
-            # A BACK on the app's home screen exits to the launcher; everything after that would
-            # be driven against the launcher. Put the app back in front before the guide leg.
-            bash tools/ensure_app.sh
-            bash tools/shot.sh sweep_16_intro_after_relaunch.png
-            # The intro card ignores DOWN and stays up until ENTER walks it through. Five ENTERs,
-            # shooting each, and stop as soon as its Get Started button is gone from the hierarchy.
-            for i in 1 2 3 4 5; do adb shell input keyevent 23; sleep 2; bash tools/shot.sh sweep_17_intro_step$i.png; adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; if ! adb shell cat /sdcard/ui.xml 2>/dev/null | grep -q "Get Started"; then echo "intro cleared after $i ENTERs" >> focus.txt; break; fi; done
-            # If five ENTERs did not clear it, one BACK and one more ENTER, then shoot and stop
-            # pressing: a screen that ignores keys is a blocker, not something to keep hammering.
-            adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; if adb shell cat /sdcard/ui.xml 2>/dev/null | grep -q "Get Started"; then adb shell input keyevent 4; sleep 2; adb shell input keyevent 23; sleep 3; bash tools/shot.sh sweep_18_intro_back_retry.png; fi
-            # A launch lands on Live TV with the rail focused; one DOWN is Guide.
-            adb shell input keyevent 20
-            sleep 1
-            adb shell input keyevent 23
-            sleep 8
-            bash tools/shot.sh sweep_11_guide_open.png
-            adb shell dumpsys window | grep -E "mCurrentFocus" | grep -q "com.tvplus.player" || { echo "sweep: app not focused, relaunching" >> focus.txt; adb shell am force-stop com.tvplus.player; sleep 1; adb shell am start -n com.tvplus.player/com.example.MainActivity; sleep 9; adb shell input keyevent 23; sleep 4; adb shell input keyevent 4; sleep 3; }
-            # The guide file is 4.7MB gzipped, 39MB of XML, 62,872 programmes: give the fetch and
-            # the parse real time, shoot the column three times, and measure the process.
-            sleep 45
-            bash tools/shot.sh sweep_12_guide_epg.png
-            # The guide covers 438 of his channels and the first is 24 Hour Free Movies at
-            # playlist position 123. Walk down to it so a cell with a real programme name is
-            # on screen; row 36, where the old sweep stopped, is outside the guide's coverage.
-            for i in $(seq 125); do adb shell input keyevent 20; sleep 0.08; done
-            sleep 3
-            bash tools/shot.sh sweep_15_guide_covered_row.png
-            adb logcat -d | grep -E "guide page start|epg title|epg hit" | tail -20 > epg_rows.txt || true
-            cat epg_rows.txt || true
-            sleep 55
-            bash tools/shot.sh sweep_13_guide_epg_late.png
-            sleep 60
-            bash tools/shot.sh sweep_14_guide_epg_final.png
-            adb shell dumpsys meminfo com.tvplus.player > meminfo_guide.txt || true
-            adb shell dumpsys window | grep -E "mCurrentFocus" >> focus.txt || true
-            adb logcat -d | grep -E "epg url=|epg coverage|epg fail|guide page start" > epg.txt || true
-            cat epg.txt || true
+            # The whole leg lives in tools/guide_leg.sh: recover the app without pressing BACK,
+            # walk the intro card with ENTER only, relaunch for a known screen, then the 125 DOWNs.
+            rc=0
+            bash tools/guide_leg.sh || rc=$?
+            if [ "$rc" = "3" ]; then
+              bash tools/shot.sh sweep_18_intro_blocker.png
+              echo "guide leg stopped: the intro card would not clear" >> focus.txt
+            fi
+            if [ "$rc" = "4" ]; then
+              echo "guide leg stopped: the app never came to the front" >> focus.txt
+            fi
+            echo "guide leg exit code: $rc" >> focus.txt
             sleep 1
             adb shell pkill -INT screenrecord || true
             sleep 4
