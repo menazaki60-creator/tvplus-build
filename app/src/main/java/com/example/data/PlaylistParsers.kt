@@ -283,6 +283,56 @@ object PlaylistParsers {
         }
     }
 
+    private fun xtreamApi(source: PlaylistSource, action: String): String =
+        "${source.url.trimEnd('/')}/player_api.php?username=${source.username}&password=${source.password}&action=$action"
+
+    /** Movies (series = false) or series from an Xtream server, grouped by the provider's categories. */
+    fun fetchXtreamVod(source: PlaylistSource, series: Boolean): Result<List<VodItem>> = runCatching {
+        val kind = if (series) "series" else "vod"
+        val cats = JSONArray(fetchText(xtreamApi(source, "get_${kind}_categories")).getOrThrow())
+        val names = (0 until cats.length()).associate {
+            val c = cats.getJSONObject(it)
+            c.optString("category_id") to c.optString("category_name").trim()
+        }
+        val array = JSONArray(fetchText(xtreamApi(source, if (series) "get_series" else "get_vod_streams")).getOrThrow())
+        (0 until array.length()).map { i ->
+            val o = array.getJSONObject(i)
+            val id = o.optString(if (series) "series_id" else "stream_id")
+            val ext = o.optString("container_extension").ifEmpty { "mp4" }
+            VodItem(
+                id = "${source.id}_${kind}_$id",
+                title = o.optString("name"),
+                isSeries = series,
+                genres = listOf(names[o.optString("category_id")] ?: "Other"),
+                runtime = "",
+                year = o.optString("releaseDate").take(4).toIntOrNull() ?: 0,
+                rating = o.optString("rating").toDoubleOrNull() ?: 0.0,
+                audioSpec = "",
+                qualityBadge = "",
+                description = o.optString("plot").takeIf { it != "null" }.orEmpty(),
+                streamUrl = if (series) "series:$id"
+                    else "${source.url.trimEnd('/')}/movie/${source.username}/${source.password}/$id.$ext",
+                posterUrl = o.optString(if (series) "cover" else "stream_icon"),
+                playlistId = source.id,
+            )
+        }
+    }
+
+    /** Every episode as (label, stream URL), in season order. */
+    fun xtreamEpisodes(source: PlaylistSource, seriesId: String): List<Pair<String, String>> = runCatching {
+        val info = JSONObject(fetchText(xtreamApi(source, "get_series_info&series_id=$seriesId")).getOrThrow())
+        val seasons = info.getJSONObject("episodes")
+        seasons.keys().asSequence().sortedBy { it.toIntOrNull() ?: Int.MAX_VALUE }.flatMap { season ->
+            val list = seasons.getJSONArray(season)
+            (0 until list.length()).asSequence().map { i ->
+                val e = list.getJSONObject(i)
+                val ext = e.optString("container_extension").ifEmpty { "mp4" }
+                "S$season E${e.optString("episode_num")}  ${e.optString("title")}" to
+                    "${source.url.trimEnd('/')}/series/${source.username}/${source.password}/${e.getString("id")}.$ext"
+            }
+        }.toList()
+    }.getOrDefault(emptyList())
+
     /**
      * Fetches live streams from an Xtream Codes server (`player_api.php`).
      */
