@@ -115,6 +115,8 @@ fun GuideScreen(
     // group is selected. Falls back to the visible list when a caller has only that.
     countChannels: List<Channel> = channels,
     epgByMatchKey: Map<String, List<Programme>>,
+    epgLoading: Boolean = false,
+    epgConfigured: Boolean = true,
     selectedCategory: String,
     focusedChannelId: String?,
     settings: AppSettings,
@@ -827,7 +829,11 @@ private fun GuideChannelRow(
                         // No programme data for this channel: say so plainly. A cell that reads
                         // "Live - <channel name>" looks like a programme and is not one.
                         Text(
-                            text = tr(R.string.guide_no_programme_data),
+                            text = when {
+                                epgLoading -> tr(R.string.guide_loading)
+                                !epgConfigured -> tr(R.string.guide_no_source)
+                                else -> tr(R.string.guide_no_programme_data)
+                            },
                             style = MaterialTheme.typography.labelSmall.copy(
                                 color = TvTextMuted,
                                 fontSize = if (isCompact) 9.5.sp else 11.sp,
