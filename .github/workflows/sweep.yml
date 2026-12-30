@@ -156,7 +156,12 @@ jobs:
             adb logcat -c || true
             adb shell am start -n com.tvplus.player/com.example.MainActivity
             echo "opening leg start $(date +%s.%N)" >> opening_leg.txt
-            for i in 1 2 3 4 5 6 7 8; do echo "shot $i at $(date +%s.%N)" >> opening_leg.txt; adb exec-out screencap -p > opening_$i.png || true; echo "shot $i done $(date +%s.%N)" >> opening_leg.txt; done
+            # Photographed on the device, not over adb: exec-out screencap costs up to a second a
+            # frame, which is why run 50's burst stepped over the plus mid-rotation entirely. The
+            # on-device loop writes a frame every ~200 ms and stamps each one with the device clock,
+            # so a frame can be placed on the animation's timeline exactly.
+            adb shell "for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25; do screencap -p /sdcard/op\$i.png; echo \$i \$(date +%s.%N); done" >> opening_leg.txt 2>&1
+            for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25; do adb pull /sdcard/op$i.png opening_b$i.png >/dev/null 2>&1 || true; done
             echo "after hand-over $(date +%s.%N)" >> opening_leg.txt
             adb exec-out screencap -p > opening_after.png || true
             adb logcat -d | grep -E "TVPERF.*(opening composed|opening finished|opening frame1|opening t=|opening player|opening animation finish)" >> opening_leg.txt
