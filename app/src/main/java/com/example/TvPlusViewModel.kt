@@ -981,8 +981,12 @@ class TvPlusViewModel(application: Application) : AndroidViewModel(application) 
         }
         for (manifestUrl in BundledPlaylist.epgManifests) {
             val started = System.currentTimeMillis()
+            // Cache-buster on the manifest only: the manifest must always be the current one, and
+            // the guide it names is content-addressed so its URL must stay stable. See the note on
+            // BundledPlaylist.epgManifests for the day this cost us.
+            val manifestRequest = manifestUrl + "?t=" + System.currentTimeMillis()
             val resolved = runCatching {
-                val connection = java.net.URL(manifestUrl).openConnection()
+                val connection = java.net.URL(manifestRequest).openConnection()
                 connection.connectTimeout = 4_000
                 connection.readTimeout = 4_000
                 connection.setRequestProperty("Cache-Control", "no-cache")
