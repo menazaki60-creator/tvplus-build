@@ -94,18 +94,11 @@ jobs:
             # His opening is drawn, not played, so it can be photographed: three stills inside the
             # three seconds, then the app it hands over to. The sleeps are short because
             # screencap itself takes about 0.4s, which is what lands the shots near 0.5/1.5/2.5.
-            # The emulator's first frame lands 2-3s after am start (the 0.5s shots were black),
-            # so the three shots start once the window is up and run across the three seconds.
-            sleep 2.6
-            adb shell screencap -p /sdcard/sweep_intro_05.png
-            adb pull /sdcard/sweep_intro_05.png sweep_intro_05.png || true
-            sleep 1
-            adb shell screencap -p /sdcard/sweep_intro_15.png
-            adb pull /sdcard/sweep_intro_15.png sweep_intro_15.png || true
-            sleep 1
-            adb shell screencap -p /sdcard/sweep_intro_25.png
-            adb pull /sdcard/sweep_intro_25.png sweep_intro_25.png || true
-            sleep 12
+            # The first frame lands 2-3s after am start, so the opening is sampled every half
+            # second across its whole three seconds instead of at three guessed instants.
+            sleep 1.5
+            for i in 1 2 3 4 5 6 7 8 9 10 11; do adb shell screencap -p /sdcard/sweep_intro_$i.png; adb pull /sdcard/sweep_intro_$i.png sweep_intro_$i.png || true; sleep 0.2; done
+            sleep 9
             # A still cannot show sound, so record what the audio stack did.
             adb logcat -d | grep -iE "MediaPlayer|AudioTrack|AudioFlinger.*start" > audio.txt || true
 
