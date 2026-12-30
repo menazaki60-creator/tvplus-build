@@ -99,14 +99,9 @@ jobs:
             # audio stack is asked directly, because the app's own silence in logcat proves
             # nothing either way.
             sleep 1.0
-            for t in 1 2 3 4 5; do
-              echo "--- sample $t at $(date +%s.%N) ---" >> audio.txt
-              adb shell dumpsys audio | grep -iE "players:|piid|state:" | head -30 >> audio.txt || true
-              adb shell dumpsys media.audio_flinger | grep -iE "Tracks of|active|Client" | head -20 >> audio.txt || true
-              adb shell input keyevent 23 || true
-              adb shell input keyevent 20 || true
-              sleep 0.6
-            done
+            # One line, because the emulator runner hands each line of this script to its own
+            # /usr/bin/sh -c: a loop spread over lines is a syntax error, not a loop.
+            for t in 1 2 3 4 5; do echo "--- sample $t at $(date +%s.%N) ---" >> audio.txt; adb shell dumpsys audio | grep -iE "players:|piid|state:" | head -30 >> audio.txt || true; adb shell dumpsys media.audio_flinger | grep -iE "Tracks of|active|Client" | head -20 >> audio.txt || true; adb shell input keyevent 23 || true; adb shell input keyevent 20 || true; sleep 0.6; done
             sleep 3
             echo "--- after hand-over at $(date +%s.%N) ---" >> audio.txt
             adb shell dumpsys audio | grep -iE "players:|piid|state:" | head -30 >> audio.txt || true
@@ -120,10 +115,7 @@ jobs:
             sleep 2
             adb shell am start -n com.tvplus.player/com.example.MainActivity
             sleep 0.5
-            for i in $(seq 1 16); do
-              echo "shot $i at $(date +%s.%N)" >> intro_times.txt
-              adb exec-out screencap -p > sweep_intro_$i.png || true
-            done
+            for i in $(seq 1 16); do echo "shot $i at $(date +%s.%N)" >> intro_times.txt; adb exec-out screencap -p > sweep_intro_$i.png || true; done
             echo "shots done at $(date +%s.%N)" >> intro_times.txt
             sleep 3
 
