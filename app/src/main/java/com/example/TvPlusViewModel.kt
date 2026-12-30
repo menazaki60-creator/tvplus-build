@@ -200,10 +200,33 @@ class TvPlusViewModel(application: Application) : AndroidViewModel(application) 
             // An install that already has a list has seen the carousel. Record that, so it cannot
             // come back on a launch where the cache is empty for a moment.
             if (warm.playlists.isNotEmpty() && !warm.settings.hasCompletedIntro) {
-                repo.saveSettings { it.copy(hasCompletedIntro = true) }
+                viewModelScope.launch { repo.saveSettings { it.copy(hasCompletedIntro = true) } }
             }
         } else {
             android.util.Log.i("TVPERF", "warm start readMs=$warmMs no cache")
+            // If the blocking read failed, fall back to the asynchronous one rather than leaving
+            // the app on the skeleton for good.
+            viewModelScope.launch {
+                val loaded = withContext(Dispatchers.IO) {
+                    Triple(
+                        repo.loadCachedPlaylistsSync(),
+                        repo.loadCachedChannelsSync(),
+                        repo.loadCachedEpgSync(),
+                    )
+                }
+                val firstChannel = loaded.second.firstOrNull()
+                _uiState.update { state ->
+                    state.copy(
+                        playlists = loaded.first,
+                        allChannels = loaded.second,
+                        epgByMatchKey = indexEpg(loaded.third),
+                        focusedChannelId = state.focusedChannelId ?: firstChannel?.id,
+                        currentChannelId = state.currentChannelId ?: firstChannel?.id,
+                        isStartupDataReady = true,
+                        nowMs = System.currentTimeMillis(),
+                    )
+                }
+            }
         }
 
         // The fetch and parse run during the four-second opening, off the main thread, so the list
@@ -751,7 +774,7 @@ class TvPlusViewModel(application: Application) : AndroidViewModel(application) 
             delay(5_000)
             val state = _uiState.value
             val guides = state.playlists.filter { it.enabled }.flatMap { playlist ->
-                if (playlist.type == PlaylistType.BUNDLED) BundledPlaylist.epgManifests else playlist.epgUrls
+                if (playlist.type == PlaylistType.BUNDLED) BundledPlaylist.epgManifests else guideUrlsFor(playlist)
             }
             if (guides.any { it.startsWith("http") } && state.epgByMatchKey.isEmpty()) {
                 runCatching { refreshEpgInternal() }
@@ -1078,7 +1101,7 @@ class TvPlusViewModel(application: Application) : AndroidViewModel(application) 
             .filter { it.enabled }
             .map { playlist ->
                 if (playlist.type == PlaylistType.BUNDLED) bundledGuideUrls(force)
-                else playlist.epgUrls
+                else guideUrlsFor(playlist)
             }
             .map { urls -> urls.map { it.trim() }.filter { it.startsWith("http") }.distinct() }
             .filter { it.isNotEmpty() }
@@ -1117,13 +1140,13 @@ class TvPlusViewModel(application: Application) : AndroidViewModel(application) 
                 parsed.onSuccess { progs ->
                     android.util.Log.i(
                         "TVPERF",
-                        "epg url=${guideUrl.substringAfter("//").take(40)} compact=$compact wanted=${wanted.size} " +
+                        "epg url=${guideUrl.substringBefore("?").substringAfter("//").take(40)} compact=$compact wanted=${wanted.size} " +
                             "programmes=${progs.size} parseMs=${System.currentTimeMillis() - startedParse}",
                     )
                     remoteProgs.addAll(progs)
                     if (progs.isNotEmpty()) break
                 }.onFailure { e ->
-                    android.util.Log.i("TVPERF", "epg fail url=${guideUrl.substringAfter("//").take(40)} ${e.javaClass.simpleName}: ${e.message}")
+                    android.util.Log.i("TVPERF", "epg fail url=${guideUrl.substringBefore("?").substringAfter("//").take(40)} ${e.javaClass.simpleName}: ${e.message}")
                 }
             }
         }
@@ -1142,7 +1165,7 @@ class TvPlusViewModel(application: Application) : AndroidViewModel(application) 
         }
         val guideNames = guides.map { u ->
             val host = u.substringAfter("//").substringBefore("/")
-            val file = u.substringAfterLast("/")
+            val file = u.substringBefore("?").substringAfterLast("/")
             "$host/$file"
         }
         val summary = when {
@@ -1267,12 +1290,30 @@ class TvPlusViewModel(application: Application) : AndroidViewModel(application) 
         playerController.release()
     }
 
+    private fun programmesFor(channel: Channel?): List<Programme> {
+        if (channel == null || !_uiState.value.settings.epgEnabled) return emptyList()
+        val byKey = _uiState.value.epgByMatchKey
+        // The provider's channel id is the reliable match; the name is only the fallback.
+        val byId = channel.tvgId.takeIf { it.isNotBlank() }?.let { byKey[NameCleaner.epgMatchKey(it)] }
+        return byId ?: byKey[NameCleaner.epgMatchKey(channel.rawName)].orEmpty()
+    }
+
     fun activeProgrammeFor(channel: Channel?): Programme? {
-        if (channel == null || !_uiState.value.settings.epgEnabled) return null
-        val key = NameCleaner.epgMatchKey(channel.rawName)
-        val list = _uiState.value.epgByMatchKey[key].orEmpty()
         val now = _uiState.value.nowMs
-        return list.firstOrNull { now in it.startMs..it.endMs } ?: list.firstOrNull()
+        return programmesFor(channel).firstOrNull { now >= it.startMs && now < it.endMs }
+    }
+
+    fun nextProgrammeFor(channel: Channel?): Programme? {
+        val now = _uiState.value.nowMs
+        return programmesFor(channel).filter { it.startMs > now }.minByOrNull { it.startMs }
+    }
+
+    /** The playlist's own guides, or for Xtream the server's xmltv.php when none was added. */
+    private fun guideUrlsFor(playlist: PlaylistSource): List<String> {
+        if (playlist.type != PlaylistType.XTREAM || playlist.epgUrls.isNotEmpty()) return playlist.epgUrls
+        val user = java.net.URLEncoder.encode(playlist.username.orEmpty(), "UTF-8")
+        val pass = java.net.URLEncoder.encode(playlist.password.orEmpty(), "UTF-8")
+        return listOf("${playlist.url.trimEnd('/')}/xmltv.php?username=$user&password=$pass")
     }
 }
 
