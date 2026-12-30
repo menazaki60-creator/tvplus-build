@@ -138,6 +138,8 @@
     <string name="settings_update_available">Update v%1$s available</string>
     <string name="settings_update_current">TV+ v%1$s is up to date</string>
     <string name="settings_update_unreachable">Running TV+ v%1$s (update server unreachable)</string>
+    <string name="settings_update_install">Install update</string>
+    <string name="settings_update_retry">Check again</string>
     <string name="settings_theme_title">Theme &amp; Colours</string>
     <string name="settings_theme_sub">Presets, accent, background, panel colour, transparency &amp; focus glow</string>
     <string name="settings_language_title">Language</string>
