@@ -44,7 +44,8 @@ data class PlaylistSource(
     val url: String = "",
     val username: String = "",
     val password: String = "",
-    val epgUrl: String = "",
+    /** Every guide this playlist carries, unioned when matched. Empty means none. */
+    val epgUrls: List<String> = emptyList(),
     val enabled: Boolean = true,
     val isDefault: Boolean = false,
     val channelCount: Int = 0,

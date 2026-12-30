@@ -163,6 +163,26 @@ class TvRepository(private val context: Context) {
         }
     }
 
+    /**
+     * A playlist's guides, and the migration for the single guide the older builds saved under
+     * "epgUrl". Duplicates are dropped here so the union is counted once.
+     */
+    private fun readGuideList(o: JSONObject): List<String> {
+        val out = ArrayList<String>()
+        val arr = o.optJSONArray("epgUrls")
+        if (arr != null) {
+            for (i in 0 until arr.length()) {
+                val value = arr.optString(i, "").trim()
+                if (value.isNotEmpty() && !out.contains(value)) out.add(value)
+            }
+        }
+        if (out.isEmpty()) {
+            val legacy = o.optString("epgUrl", "").trim()
+            if (legacy.isNotEmpty()) out.add(legacy)
+        }
+        return out
+    }
+
     /** Instant synchronous read of cached playlists (falls back to bundled free playlist). */
     fun loadCachedPlaylistsSync(): List<PlaylistSource> {
         if (!playlistsFile.exists()) return listOf(BundledPlaylist.defaultSource)
@@ -179,7 +199,7 @@ class TvRepository(private val context: Context) {
                         url = o.optString("url", ""),
                         username = o.optString("username", ""),
                         password = o.optString("password", ""),
-                        epgUrl = o.optString("epgUrl", ""),
+                        epgUrls = readGuideList(o),
                         enabled = o.optBoolean("enabled", true),
                         isDefault = o.optBoolean("isDefault", false),
                         channelCount = o.optInt("channelCount", 0),
@@ -202,7 +222,7 @@ class TvRepository(private val context: Context) {
                     .put("url", p.url)
                     .put("username", p.username)
                     .put("password", p.password)
-                    .put("epgUrl", p.epgUrl)
+                    .put("epgUrls", org.json.JSONArray().apply { p.epgUrls.forEach { put(it) } })
                     .put("enabled", p.enabled)
                     .put("isDefault", p.isDefault)
                     .put("channelCount", p.channelCount)

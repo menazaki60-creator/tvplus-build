@@ -26,7 +26,6 @@ object BundledPlaylist {
         name = "TV+ Free Live",
         type = PlaylistType.BUNDLED,
         url = mirrors.first(),
-        epgUrl = "",
         enabled = true,
         isDefault = true,
         channelCount = 10,
