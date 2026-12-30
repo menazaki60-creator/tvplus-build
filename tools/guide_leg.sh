@@ -87,8 +87,25 @@ fi
 # updatedPlaylists.isEmpty(), so it is the empty-playlist splash and it clears itself the moment the
 # bundled playlist loads, leaving the app on its default tab, which is NavTab.GUIDE. Every ENTER sent
 # into that window landed on Get Started, which opens the playlists page, and that cost five runs.
-sleep 15
+# The intro does not clear itself in the emulator: run 42 waited fifteen seconds and the card was
+# still up with its Get Started and Next buttons. Get Started is the only exit and it calls
+# openPlaylistsFromIntro(), which moves to the SETTINGS tab with the playlists page open, so the leg
+# presses it once and then walks back out: the playlists dialog, the playlists page and the Settings
+# list each answer BACK, and the first screen without any of their text is the Guide.
+adb shell input keyevent 23
+sleep 4
 adb logcat -d | grep -E "intro state" | tail -3 >> focus.txt || true
+for i in 1 2 3 4 5; do
+  if ! dump_ui; then sleep 2; continue; fi
+  if grep -q "Manage Playlists" /tmp/ui.xml || grep -q "Parental controls" /tmp/ui.xml || grep -q "Playlists (M3U" /tmp/ui.xml || grep -q "Auto Dead-Channel Skip" /tmp/ui.xml; then
+    echo "guide_leg: settings or dialog up (attempt $i), BACK" >> focus.txt
+    adb shell input keyevent 4
+    sleep 3
+  else
+    echo "guide_leg: left settings after $((i-1)) BACKs" >> focus.txt
+    break
+  fi
+done
 
 # Source-backed route to the Guide, not a guess: the app own BackHandler selects the GUIDE tab from
 # any other tab (MainActivity.kt: state.activeTab != NavTab.GUIDE -> selectTab(NavTab.GUIDE)). The
