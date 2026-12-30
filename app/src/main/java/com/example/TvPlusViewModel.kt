@@ -722,7 +722,9 @@ class TvPlusViewModel(application: Application) : AndroidViewModel(application) 
         viewModelScope.launch(Dispatchers.IO) {
             delay(5_000)
             val state = _uiState.value
-            val guides = state.playlists.filter { it.enabled }.flatMap { it.epgUrls }
+            val guides = state.playlists.filter { it.enabled }.flatMap { playlist ->
+                if (playlist.type == PlaylistType.BUNDLED) BundledPlaylist.guideMirrors else playlist.epgUrls
+            }
             if (guides.any { it.startsWith("http") } && state.epgByMatchKey.isEmpty()) {
                 runCatching { refreshEpgInternal() }
             }
@@ -949,12 +951,18 @@ class TvPlusViewModel(application: Application) : AndroidViewModel(application) 
 
     private suspend fun refreshEpgInternal(force: Boolean = false) = withContext(Dispatchers.IO) {
         // Every guide every enabled playlist carries, in the order he added them, once each.
-        val guides = _uiState.value.playlists
+        // The bundled playlist is ours, so its guide is the compact one built for its own
+        // channels and served beside the playlist; its mirrors are tried in order and the first
+        // that answers is the one used. His own guides keep their own URLs.
+        val chains: List<List<String>> = _uiState.value.playlists
             .filter { it.enabled }
-            .flatMap { it.epgUrls }
-            .map { it.trim() }
-            .filter { it.startsWith("http") }
-            .distinct()
+            .map { playlist ->
+                if (playlist.type == PlaylistType.BUNDLED) BundledPlaylist.guideMirrors
+                else playlist.epgUrls
+            }
+            .map { urls -> urls.map { it.trim() }.filter { it.startsWith("http") }.distinct() }
+            .filter { it.isNotEmpty() }
+        val guides = chains.flatten().distinct()
         // Fetched once: a guide set already parsed in this session is not walked again just
         // because something else changed in the state. A manual refresh passes force.
         if (!force && guides == guideSourcesParsed && _uiState.value.epgByMatchKey.isNotEmpty()) {
@@ -972,23 +980,31 @@ class TvPlusViewModel(application: Application) : AndroidViewModel(application) 
         val wanted = _uiState.value.allChannels.mapNotNullTo(HashSet()) {
             it.tvgId.takeIf { id -> id.isNotBlank() }?.lowercase()
         }
-        guides.forEach { guideUrl ->
-            val startedParse = System.currentTimeMillis()
-            // Read the document as it arrives. Holding it as a String needs a 134MB allocation,
-            // which is an OutOfMemoryError on the emulator and would be worse on his stick, so
-            // the gzip is decompressed straight into the pull parser.
-            val parsed = PlaylistParsers.openGuideStream(guideUrl).mapCatching { stream ->
-                stream.use { PlaylistParsers.parseXmltvStreaming(it, allowedChannelIds = wanted) }
-            }
-            parsed.onSuccess { progs ->
-                android.util.Log.i(
-                    "TVPERF",
-                    "epg url=${guideUrl.substringAfter("//").take(40)} wanted=${wanted.size} " +
-                        "programmes=${progs.size} parseMs=${System.currentTimeMillis() - startedParse}",
-                )
-                remoteProgs.addAll(progs)
-            }.onFailure { e ->
-                android.util.Log.i("TVPERF", "epg fail url=${guideUrl.substringAfter("//").take(40)} ${e.javaClass.simpleName}: ${e.message}")
+        chains.forEach { chain ->
+            for (guideUrl in chain) {
+                val startedParse = System.currentTimeMillis()
+                // Read the document as it arrives. Holding it as a String needs a 134MB allocation,
+                // which is an OutOfMemoryError on the emulator and would be worse on his stick, so
+                // the gzip is decompressed straight into the parser. A compact guide is read line by
+                // line; the provider's XML is walked by the pull parser.
+                val compact = PlaylistParsers.isCompactGuide(guideUrl)
+                val parsed = PlaylistParsers.openGuideStream(guideUrl).mapCatching { stream ->
+                    stream.use {
+                        if (compact) PlaylistParsers.parseCompactGuideStreaming(it, allowedChannelIds = wanted)
+                        else PlaylistParsers.parseXmltvStreaming(it, allowedChannelIds = wanted)
+                    }
+                }
+                parsed.onSuccess { progs ->
+                    android.util.Log.i(
+                        "TVPERF",
+                        "epg url=${guideUrl.substringAfter("//").take(40)} compact=$compact wanted=${wanted.size} " +
+                            "programmes=${progs.size} parseMs=${System.currentTimeMillis() - startedParse}",
+                    )
+                    remoteProgs.addAll(progs)
+                    if (progs.isNotEmpty()) break
+                }.onFailure { e ->
+                    android.util.Log.i("TVPERF", "epg fail url=${guideUrl.substringAfter("//").take(40)} ${e.javaClass.simpleName}: ${e.message}")
+                }
             }
         }
         // Only a guide that actually produced programmes counts as parsed: a fetch that failed
