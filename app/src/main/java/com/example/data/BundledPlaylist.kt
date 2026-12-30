@@ -48,6 +48,52 @@ object BundledPlaylist {
         "https://raw.githubusercontent.com/menazaki60-creator/tvplus-build/main/docs/free-guide.tsv.gz",
     )
 
+    @Volatile
+    private var resolvedGuide: Pair<Long, List<String>>? = null
+
+    /**
+     * The guide URLs to read, resolved from our own manifest.
+     *
+     * The manifest names the current build of the guide by content hash, and the guide sits beside
+     * it in the same directory. A fixed file name is never used for it: a CDN caches files
+     * independently, and a fixed name is what let one build's guide be paired with another build's
+     * index. If no manifest answers, the provider's own guide is used exactly as before and one
+     * log line says so.
+     *
+     * Called only from IO threads (the guide fetch), and the answer is held for ten minutes so a
+     * cold start costs one small request rather than one per draw.
+     */
+    val guideMirrors: List<String>
+        get() {
+            val cached = resolvedGuide
+            if (cached != null && System.currentTimeMillis() - cached.first < 10 * 60 * 1000L) {
+                return cached.second
+            }
+            for (manifestUrl in epgManifests) {
+                val resolved = runCatching {
+                    val connection = java.net.URL(manifestUrl).openConnection()
+                    connection.connectTimeout = 4_000
+                    connection.readTimeout = 4_000
+                    connection.setRequestProperty("Cache-Control", "no-cache")
+                    val text = connection.getInputStream().bufferedReader().use { it.readText() }
+                    val name = org.json.JSONObject(text).optString("guide").trim()
+                    if (name.isEmpty()) null else manifestUrl.substringBeforeLast('/') + "/" + name
+                }.getOrNull()
+                if (resolved != null) {
+                    android.util.Log.i(
+                        "TVPERF",
+                        "epg manifest host=${manifestUrl.substringAfter("//").substringBefore('/')} " +
+                            "file=${resolved.substringAfterLast('/')}",
+                    )
+                    val fresh = System.currentTimeMillis() to listOf(resolved)
+                    resolvedGuide = fresh
+                    return fresh.second
+                }
+            }
+            android.util.Log.i("TVPERF", "epg manifest none answered, falling back to the provider guide")
+            return providerGuideMirrors
+        }
+
     val defaultSource = PlaylistSource(
         id = PLAYLIST_ID,
         name = "TV+ Free Live",
