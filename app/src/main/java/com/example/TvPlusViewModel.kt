@@ -5,6 +5,8 @@ import android.content.Intent
 import androidx.core.content.FileProvider
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.media3.common.C
 import com.example.data.AppSettings
 import com.example.data.BundledPlaylist
@@ -204,29 +206,6 @@ class TvPlusViewModel(application: Application) : AndroidViewModel(application) 
             }
         } else {
             android.util.Log.i("TVPERF", "warm start readMs=$warmMs no cache")
-            // If the blocking read failed, fall back to the asynchronous one rather than leaving
-            // the app on the skeleton for good.
-            viewModelScope.launch {
-                val loaded = withContext(Dispatchers.IO) {
-                    Triple(
-                        repo.loadCachedPlaylistsSync(),
-                        repo.loadCachedChannelsSync(),
-                        repo.loadCachedEpgSync(),
-                    )
-                }
-                val firstChannel = loaded.second.firstOrNull()
-                _uiState.update { state ->
-                    state.copy(
-                        playlists = loaded.first,
-                        allChannels = loaded.second,
-                        epgByMatchKey = indexEpg(loaded.third),
-                        focusedChannelId = state.focusedChannelId ?: firstChannel?.id,
-                        currentChannelId = state.currentChannelId ?: firstChannel?.id,
-                        isStartupDataReady = true,
-                        nowMs = System.currentTimeMillis(),
-                    )
-                }
-            }
         }
 
         // The fetch and parse run during the four-second opening, off the main thread, so the list
@@ -369,6 +348,9 @@ class TvPlusViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun playChannel(channel: Channel, resetHops: Boolean = true) {
+        _uiState.value.currentChannelId?.takeIf { it != channel.id }?.let { previousChannelId = it }
+        resumed = true
+        prefs.edit().putString("last", channel.id).apply()
         _uiState.update {
             it.copy(
                 activeTab = NavTab.LIVE_TV,
@@ -392,7 +374,67 @@ class TvPlusViewModel(application: Application) : AndroidViewModel(application) 
         playerController.playUrl(channel.streamUrl, resetHopCounter = resetHops)
     }
 
+    private var vodSources: List<String> = emptyList()
+
+    /** Episodes of the series being picked from; empty when no picker is open. */
+    var episodes by androidx.compose.runtime.mutableStateOf<List<VodItem>>(emptyList())
+
+    private val prefs get() = getApplication<Application>().getSharedPreferences("watch", 0)
+    private var previousChannelId: String? = null
+    private var resumed = false
+    private var typed = ""
+    private var typedJob: kotlinx.coroutines.Job? = null
+
+    fun resumeLastChannel() {
+        if (resumed || _uiState.value.showIntro) return
+        val id = prefs.getString("last", null) ?: return
+        val channel = _uiState.value.allChannels.firstOrNull { it.id == id } ?: return
+        resumed = true
+        playChannel(channel)
+    }
+
+    fun playPreviousChannel() {
+        _uiState.value.allChannels.firstOrNull { it.id == previousChannelId }?.let { playChannel(it) }
+    }
+
+    /** Number keys: digits collect for 1.5 s, then that channel opens. */
+    fun typeDigit(digit: Int) {
+        typed = (typed + digit).takeLast(5)
+        typedJob?.cancel()
+        typedJob = viewModelScope.launch {
+            kotlinx.coroutines.delay(1_500)
+            val number = typed.toIntOrNull()
+            typed = ""
+            visibleChannels().firstOrNull { it.number == number }?.let { playChannel(it) }
+        }
+    }
+
+    fun loadVod() {
+        val sources = _uiState.value.playlists.filter { it.enabled && it.type == PlaylistType.XTREAM }
+        val ids = sources.map { it.id }
+        if (ids.isEmpty() || ids == vodSources) return
+        vodSources = ids
+        viewModelScope.launch(Dispatchers.IO) {
+            val movies = sources.flatMap { PlaylistParsers.fetchXtreamVod(it, series = false).getOrDefault(emptyList()) }
+            val series = sources.flatMap { PlaylistParsers.fetchXtreamVod(it, series = true).getOrDefault(emptyList()) }
+            // Nothing came back: allow another try the next time the tab opens.
+            if (movies.isEmpty() || series.isEmpty()) vodSources = emptyList()
+            _uiState.update {
+                it.copy(movies = movies.ifEmpty { it.movies }, series = series.ifEmpty { it.series })
+            }
+        }
+    }
+
     fun watchVod(item: VodItem) {
+        if (item.streamUrl.startsWith("series:")) {
+            val source = _uiState.value.playlists.firstOrNull { it.id == item.playlistId } ?: return
+            viewModelScope.launch(Dispatchers.IO) {
+                val list = PlaylistParsers.xtreamEpisodes(source, item.streamUrl.removePrefix("series:"))
+                withContext(Dispatchers.Main) { episodes = list.map { item.copy(title = it.first, streamUrl = it.second) } }
+            }
+            return
+        }
+        episodes = emptyList()
         _uiState.update {
             it.copy(
                 activeTab = NavTab.LIVE_TV,
@@ -959,7 +1001,7 @@ class TvPlusViewModel(application: Application) : AndroidViewModel(application) 
                 // A guide URL that arrived with the playlist is only worth anything once the
                 // programmes are fetched for it - and only after the new channel list is in state,
                 // or the guide is filtered against the demo list and covers nothing.
-                if (!offlineDemo && updatedPlaylists.any { it.id == source.id && it.epgUrls.isNotEmpty() }) {
+                if (!offlineDemo && updatedPlaylists.any { it.id == source.id && guideUrlsFor(it).isNotEmpty() }) {
                     runCatching { refreshEpgInternal() }
                 }
             },

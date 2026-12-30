@@ -420,6 +420,7 @@ fun LiveChannelBrowserScreen(
                                                 focused = it
                                                 if (it) onFocusChannel(ch)
                                             },
+                                            onLongClick = { optionsTargetChannel = ch },
                                             onClick = { onPlayChannel(ch) },
                                         )
                                         .tvPanelCanvas(
@@ -475,7 +476,7 @@ fun LiveChannelBrowserScreen(
                                                 text = displayName,
                                                 style = MaterialTheme.typography.titleMedium.copy(
                                                     color = TvTextPrimary,
-                                                    fontSize = 13.5.sp,
+                                                    fontSize = 18.sp,
                                                 ),
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis,
@@ -500,7 +501,7 @@ fun LiveChannelBrowserScreen(
                                             text = prog?.title ?: tr(R.string.group_live_broadcast_format, ch.group),
                                             style = MaterialTheme.typography.bodySmall.copy(
                                                 color = TvTextMuted,
-                                                fontSize = 11.sp,
+                                                fontSize = 14.sp,
                                             ),
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis,
@@ -523,36 +524,14 @@ fun LiveChannelBrowserScreen(
                                             )
                                         }
                                     }
-                                    IconButton(
-                                        onClick = { onToggleFavorite(ch.id) },
-                                        modifier = Modifier.size(36.dp),
-                                    ) {
+                                    if (isFav) {
                                         Icon(
-                                            imageVector = if (isFav) Icons.Rounded.Star else Icons.Rounded.StarBorder,
+                                            imageVector = Icons.Rounded.Star,
                                             contentDescription = tr(R.string.cd_favorite_channel, displayName),
-                                            tint = if (isFav) TvGold else TvTextMuted,
+                                            tint = TvGold,
                                             modifier = Modifier.size(18.dp),
                                         )
                                     }
-                                    IconButton(
-                                        onClick = { optionsTargetChannel = ch },
-                                        modifier = Modifier
-                                            .size(36.dp)
-                                            .testTag("live_channel_menu_${ch.number}"),
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Rounded.MoreVert,
-                                            contentDescription = tr(R.string.cd_options_for_channel, displayName),
-                                            tint = TvCyan,
-                                            modifier = Modifier.size(18.dp),
-                                        )
-                                    }
-                                    Icon(
-                                        imageVector = Icons.Rounded.PlayArrow,
-                                        contentDescription = tr(R.string.cd_play_channel, displayName),
-                                        tint = if (active) TvCyan else TvTextSecondary,
-                                        modifier = Modifier.size(20.dp),
-                                    )
                                 }
                             }
                         }

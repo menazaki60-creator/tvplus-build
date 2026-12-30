@@ -111,43 +111,6 @@ fun TopStatusBar(
                             ),
                         )
                     }
-                    Spacer(modifier = Modifier.width(12.dp))
-                    // Layered sun + cloud icon matching reference
-                    Box(modifier = Modifier.size(26.dp)) {
-                        Icon(
-                            imageVector = Icons.Rounded.WbSunny,
-                            contentDescription = null,
-                            tint = TvGold,
-                            modifier = Modifier
-                                .size(15.dp)
-                                .align(Alignment.TopEnd)
-                                .offset(x = 1.dp, y = (-1).dp),
-                        )
-                        Icon(
-                            imageVector = Icons.Rounded.Cloud,
-                            contentDescription = null,
-                            tint = TvTextSecondary,
-                            modifier = Modifier
-                                .size(20.dp)
-                                .align(Alignment.BottomStart),
-                        )
-                    }
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(50.dp))
-                            .background(TvPillSurface)
-                            .padding(horizontal = 8.dp, vertical = 3.dp),
-                    ) {
-                        Text(
-                            text = "${weather.tempCelsius}°C",
-                            style = MaterialTheme.typography.labelMedium.copy(
-                                fontWeight = FontWeight.Medium,
-                                color = TvTextSecondary,
-                                fontFeatureSettings = "tnum",
-                            ),
-                        )
-                    }
                 }
                 Text(
                     text = dateText,
@@ -159,9 +122,6 @@ fun TopStatusBar(
                 )
             }
         }
-
-        // Right: Status badges (4K, wifi, cast/signal, TV, TV+)
-        StatusBadgeRow(showLabel = !compactMode)
     }
 }
 
