@@ -475,8 +475,10 @@ class TvRepository(private val context: Context) {
         val res = PlaylistParsers.fetchText(manifestUrl)
         res.fold(
             onSuccess = { body ->
-                // Take the highest v1.0.N release that carries an APK. Anything else, including
-                // the "latest" release, is ignored for version comparison.
+                // Take the highest v1.0.N release that carries an APK and has been promoted. An
+                // automated build is published as a pre-release and is never offered: a build
+                // reaches him only after someone has driven it and cleared that flag by hand.
+                // The "latest" release is ignored for version comparison, as before.
                 var bestNum = -1
                 var bestVersion = current
                 var bestApk = ""
@@ -484,6 +486,8 @@ class TvRepository(private val context: Context) {
                     val arr = JSONArray(body)
                     for (i in 0 until arr.length()) {
                         val rel = arr.optJSONObject(i) ?: continue
+                        if (rel.optBoolean("prerelease", false)) continue
+                        if (rel.optBoolean("draft", false)) continue
                         val num = Regex("^v1\\.0\\.(\\d+)$")
                             .find(rel.optString("tag_name", ""))
                             ?.groupValues?.get(1)
