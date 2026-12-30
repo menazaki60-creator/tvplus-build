@@ -320,7 +320,18 @@ object PlaylistParsers {
     /**
      * Parses XMLTV EPG payloads and indexes programmes by normalized channel match key.
      */
-    fun parseXmltv(xml: String): List<Programme> {
+    fun parseXmltv(
+        xml: String,
+        /**
+         * The tvg-ids the loaded playlist actually has. A guide file covers far more channels
+         * than one playlist does (the free guide is US-only, the playlist is worldwide), and
+         * keeping every programme in it is what makes the parse slow and the memory spike.
+         * Empty means keep everything, for a caller that has no playlist to filter against.
+         */
+        allowedChannelIds: Set<String> = emptySet(),
+        /** Hard ceiling on what is kept, so one huge guide can never exhaust a 1GB stick. */
+        maxProgrammes: Int = 40_000,
+    ): List<Programme> {
         val channelNames = HashMap<String, String>()
         val programmes = ArrayList<Programme>()
         val parser = Xml.newPullParser()
@@ -339,6 +350,9 @@ object PlaylistParsers {
         var insideProgramme = false
 
         while (event != XmlPullParser.END_DOCUMENT) {
+            // Stop reading the moment the cap is reached: the rest of the document is a guide
+            // for channels this playlist does not have.
+            if (programmes.size >= maxProgrammes) break
             when (event) {
                 XmlPullParser.START_TAG -> {
                     currentTag = parser.name
@@ -381,7 +395,9 @@ object PlaylistParsers {
                             currentChannelId = ""
                         }
                         "programme" -> {
-                            if (insideProgramme && progTitle.isNotEmpty() && progEnd > progStart) {
+                            val wanted = allowedChannelIds.isEmpty() ||
+                                allowedChannelIds.contains(progChannelId.lowercase())
+                            if (insideProgramme && progTitle.isNotEmpty() && progEnd > progStart && wanted) {
                                 val display = channelNames[progChannelId] ?: progChannelId
                                 programmes.add(
                                     Programme(
