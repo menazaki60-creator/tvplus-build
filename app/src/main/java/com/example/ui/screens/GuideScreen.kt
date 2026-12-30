@@ -140,6 +140,9 @@ fun GuideScreen(
     showPlayerBand: Boolean = true,
     // Play the focused channel live in the band. Off by default so tests and previews stay inert.
     showLivePreview: Boolean = false,
+    // The coverage line from Settings. Shown in the grid when no guide has a programme for
+    // anything, so the empty column says what to do about it instead of just sitting empty.
+    guideNotice: String = "",
     modifier: Modifier = Modifier,
 ) {
     // Without the player band the guide has the whole height, so it shows more channels
@@ -373,7 +376,22 @@ fun GuideScreen(
                         .fillMaxSize()
                         .padding(horizontal = gridInnerPadH, vertical = gridInnerPadV),
                 ) {
-                    if (visibleChannels.isEmpty()) {
+                    if (visibleChannels.isNotEmpty() && epgByMatchKey.isEmpty() && guideNotice.isNotBlank()) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .testTag("guide_empty_notice"),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                text = guideNotice,
+                                color = TvTextMuted,
+                                fontSize = 14.sp,
+                                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                modifier = Modifier.padding(horizontal = 28.dp, vertical = 12.dp),
+                            )
+                        }
+                    } else if (visibleChannels.isEmpty()) {
                         val pulseAlpha = rememberSkeletonPulseAlpha()
                         val skelGap = if (isCompactHeight) 3.dp else 5.dp
                         Column(

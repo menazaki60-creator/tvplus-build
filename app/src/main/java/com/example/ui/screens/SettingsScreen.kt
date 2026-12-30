@@ -131,9 +131,9 @@ fun SettingsScreen(
     onToggleEpg: (Boolean) -> Unit,
     onToggleCrashReporting: (Boolean) -> Unit,
     onToggleAutoplay: (Boolean) -> Unit,
-    onAddM3uPlaylist: (name: String, url: String, epgUrl: String) -> Unit,
+    onAddM3uPlaylist: (name: String, url: String, guides: List<String>) -> Unit,
     epgSummary: String = "",
-    onAddXtreamPlaylist: (name: String, serverUrl: String, username: String, password: String, epgUrl: String) -> Unit,
+    onAddXtreamPlaylist: (name: String, serverUrl: String, username: String, password: String, guides: List<String>) -> Unit,
     onTogglePlaylistEnabled: (String, Boolean) -> Unit,
     onDeletePlaylist: (String) -> Unit,
     onRefreshPlaylists: () -> Unit,
@@ -1074,8 +1074,8 @@ private fun SettingsRowIcon(
 @Composable
 private fun PlaylistsManagerDialog(
     playlists: List<PlaylistSource>,
-    onAddM3u: (name: String, url: String, epgUrl: String) -> Unit,
-    onAddXtream: (name: String, serverUrl: String, username: String, password: String, epgUrl: String) -> Unit,
+    onAddM3u: (name: String, url: String, guides: List<String>) -> Unit,
+    onAddXtream: (name: String, serverUrl: String, username: String, password: String, guides: List<String>) -> Unit,
     onToggleEnabled: (String, Boolean) -> Unit,
     onDelete: (String) -> Unit,
     onRefresh: () -> Unit,
@@ -1108,9 +1108,12 @@ private fun PlaylistsManagerDialog(
                         val m3uUrl = values["url"].orEmpty().trim()
                         val serverUrl = values["server"].orEmpty().trim()
                         val given = values["name"].orEmpty().trim()
-                        val guideUrl = values["guide"].orEmpty().trim()
+                        // The phone can add any number of guides; each one is kept, and the
+                        // union is what fills the programme column.
+                        val guides = values["guides"].orEmpty()
+                            .split('\n').map { it.trim() }.filter { it.isNotEmpty() }.distinct()
                         if (m3uUrl.isNotEmpty()) {
-                            onAddM3u(if (given.isEmpty()) "M3U" else given, m3uUrl, guideUrl)
+                            onAddM3u(if (given.isEmpty()) "M3U" else given, m3uUrl, guides)
                             onDismiss()
                         } else if (serverUrl.isNotEmpty()) {
                             onAddXtream(
@@ -1118,7 +1121,7 @@ private fun PlaylistsManagerDialog(
                                 serverUrl,
                                 values["user"].orEmpty().trim(),
                                 values["pass"].orEmpty(),
-                                guideUrl,
+                                guides,
                             )
                             onDismiss()
                         }
@@ -1267,7 +1270,7 @@ private fun PlaylistsManagerDialog(
                 "m3u" -> TextButton(
                     onClick = {
                         if (name.isNotBlank() && url.isNotBlank()) {
-                            onAddM3u(name.trim(), url.trim(), epgUrl.trim())
+                            onAddM3u(name.trim(), url.trim(), listOf(epgUrl.trim()).filter { it.isNotEmpty() })
                             mode = "list"
                         }
                     }
@@ -1275,7 +1278,7 @@ private fun PlaylistsManagerDialog(
                 "xtream" -> TextButton(
                     onClick = {
                         if (name.isNotBlank() && url.isNotBlank() && user.isNotBlank()) {
-                            onAddXtream(name.trim(), url.trim(), user.trim(), pass.trim(), epgUrl.trim())
+                            onAddXtream(name.trim(), url.trim(), user.trim(), pass.trim(), listOf(epgUrl.trim()).filter { it.isNotEmpty() })
                             mode = "list"
                         }
                     }
