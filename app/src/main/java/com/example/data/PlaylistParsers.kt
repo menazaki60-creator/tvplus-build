@@ -390,12 +390,26 @@ object PlaylistParsers {
         // twenty-one thousand programmes for four hundred channels, and the key is a regex.
         val keyCache = HashMap<String, String>(1024)
         var lines = 0
+        var accepted = 0
+        var readNanos = 0L
+        var splitNanos = 0L
+        var buildNanos = 0L
+        // Per-chunk averages, so the log can say whether a row costs more as the list grows.
+        val chunkNanos = ArrayList<Long>(8)
+        var chunkStart = System.nanoTime()
+        var chunkCount = 0
+        val runtime = Runtime.getRuntime()
+        val heapStart = runtime.totalMemory() - runtime.freeMemory()
         java.io.BufferedReader(java.io.InputStreamReader(input, Charsets.UTF_8), 1 shl 16).use { reader ->
             while (true) {
+                val readStart = System.nanoTime()
                 val line = reader.readLine() ?: break
+                readNanos += System.nanoTime() - readStart
                 if (line.isEmpty()) continue
                 lines++
+                val splitStart = System.nanoTime()
                 val parts = line.split('\t', limit = 6)
+                splitNanos += System.nanoTime() - splitStart
                 if (parts.size < 5) continue
                 val channelId = parts[0]
                 if (allowedChannelIds.isNotEmpty() && !allowedChannelIds.contains(channelId.lowercase())) continue
@@ -403,6 +417,7 @@ object PlaylistParsers {
                 val stop = parts[2].toLongOrNull() ?: continue
                 if (stop <= start) continue
                 val display = parts[3].ifEmpty { channelId }
+                val buildStart = System.nanoTime()
                 val matchKey = keyCache.getOrPut(display) { NameCleaner.epgMatchKey(display) }
                 programmes.add(
                     Programme(
@@ -416,13 +431,31 @@ object PlaylistParsers {
                         epgChannelId = channelId,
                     ),
                 )
+                buildNanos += System.nanoTime() - buildStart
+                accepted++
+                chunkCount++
+                if (chunkCount == 2000) {
+                    chunkNanos.add((System.nanoTime() - chunkStart) / 2000L / 1000L)
+                    chunkStart = System.nanoTime()
+                    chunkCount = 0
+                }
                 if (programmes.size >= maxProgrammes) break
             }
         }
+        val totalMs = System.currentTimeMillis() - startedAt
+        if (chunkCount > 0) chunkNanos.add((System.nanoTime() - chunkStart) / chunkCount / 1000L)
+        val heapMb = (runtime.totalMemory() - runtime.freeMemory()) / (1024 * 1024)
+        android.util.Log.i(
+            "TVPERF",
+            "epg rows lines=$lines accepted=$accepted readMs=${readNanos / 1_000_000} " +
+                "splitMs=${splitNanos / 1_000_000} buildMs=${buildNanos / 1_000_000} " +
+                "perRowUs=${if (accepted > 0) (splitNanos + buildNanos) / accepted / 1000 else 0} " +
+                "chunkUs=$chunkNanos heapMb=${heapStart / (1024 * 1024)}->$heapMb names=${keyCache.size}",
+        )
         if (guide != null) {
             android.util.Log.i(
                 "TVPERF",
-                "epg compact totalMs=${System.currentTimeMillis() - startedAt} rawBytes=${guide.rawBytes} " +
+                "epg compact totalMs=$totalMs rawBytes=${guide.rawBytes} " +
                     "xmlBytes=${guide.outBytes} lines=$lines programmes=${programmes.size}",
             )
         }
