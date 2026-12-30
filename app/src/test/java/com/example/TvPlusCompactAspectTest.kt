@@ -560,7 +560,7 @@ class TvPlusLoadingLogoTest {
                         onToggleCrashReporting = {},
                         onToggleAutoplay = {},
                         onAddM3uPlaylist = { _, _, _ -> },
-                        onAddXtreamPlaylist = { _, _, _, _ -> },
+                        onAddXtreamPlaylist = { _, _, _, _, _ -> },
                         onTogglePlaylistEnabled = { _, _ -> },
                         onDeletePlaylist = {},
                         onRefreshPlaylists = {},
