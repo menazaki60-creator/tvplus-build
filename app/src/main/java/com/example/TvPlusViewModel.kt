@@ -949,7 +949,19 @@ class TvPlusViewModel(application: Application) : AndroidViewModel(application) 
     /** The guide URLs whose programmes are already in state, so a guide is fetched once. */
     private var guideSourcesParsed: List<String> = emptyList()
 
-    private suspend fun refreshEpgInternal(force: Boolean = false) = withContext(Dispatchers.IO) {
+    /**
+     * One guide fetch at a time. Two can be started by the same cold start (the demo list, then
+     * the real one), and the slower of the two used to finish last and overwrite the fuller result
+     * with its own empty one: the coverage line read 11 of 11,126 while 21,465 programmes were
+     * already in hand.
+     */
+    private val epgMutex = kotlinx.coroutines.sync.Mutex()
+
+    private suspend fun refreshEpgInternal(force: Boolean = false) = epgMutex.withLock {
+        refreshEpgLocked(force)
+    }
+
+    private suspend fun refreshEpgLocked(force: Boolean) = withContext(Dispatchers.IO) {
         // Every guide every enabled playlist carries, in the order he added them, once each.
         // The bundled playlist is ours, so its guide is the compact one built for its own
         // channels and served beside the playlist; its mirrors are tried in order and the first
