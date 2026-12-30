@@ -58,8 +58,17 @@ jobs:
       - name: Build the debug APK
         run: |
           chmod +x gradlew
-          ./gradlew :app:assembleDebug --no-daemon --stacktrace
-          ls -l app/build/outputs/apk/debug/
+          # This run's own compiler errors, so the evidence folder never shows an older
+          # run's failure as if it were this one (run 44 was read that way).
+          rm -f build-error.txt
+          set +e
+          ./gradlew :app:assembleDebug --no-daemon --stacktrace 2>&1 | tee build.log
+          status=${PIPESTATUS[0]}
+          if [ "$status" -ne 0 ]; then
+            grep -E "^e: |^w: .*error|error:" build.log | head -40 > build-error.txt || true
+          fi
+          ls -l app/build/outputs/apk/debug/ 2>/dev/null || true
+          exit "$status"
 
       - name: Enable KVM
         run: |
@@ -350,12 +359,15 @@ jobs:
           # it never reached, so its evidence folder showed "SKIPPED: wrong window" files that no
           # command in run 32 wrote. A still that this run did not take must not survive.
           rm -f docs/record/sweep_*.png
+          # build-error.txt is written by this run only when its build fails; the copy the
+          # branch already carries is from an older run and must not survive as evidence.
+          rm -f docs/record/build-error.txt
           # The evidence branch must never carry a change to .github/workflows: the job token is
           # not allowed to update workflow files there, and the whole push is rejected with
           # "refusing to allow a GitHub App to create or update workflow" (run 9 lost all its
           # stills that way). Keep the branch's own workflow files in the tree.
           git rev-parse --verify FETCH_HEAD >/dev/null 2>&1 && git checkout FETCH_HEAD -- .github/workflows || true
-          for f in focus.txt logcat.txt epg.txt epg_rows.txt meminfo_guide.txt audio.txt opening.txt intro_times.txt sweep_*.png rec.mp4; do
+          for f in focus.txt logcat.txt epg.txt epg_rows.txt meminfo_guide.txt audio.txt opening.txt intro_times.txt build-error.txt sweep_*.png rec.mp4; do
             [ -f "$f" ] && cp "$f" "docs/record/$f" || true
           done
           git config user.name "tvplus-ci"
