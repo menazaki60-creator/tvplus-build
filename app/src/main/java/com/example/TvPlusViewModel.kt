@@ -784,7 +784,10 @@ class TvPlusViewModel(application: Application) : AndroidViewModel(application) 
                 val elapsed = System.currentTimeMillis() - started
                 val body = fetched.getOrNull()
                 if (body != null && body.contains("#EXTINF")) {
-                    PlaylistParsers.parseHeaderEpgUrl(body)?.let(onEpgUrl)
+                    // Say out loud whether the playlist named a guide, so a run can prove it either way.
+                    val headerEpg = PlaylistParsers.parseHeaderEpgUrl(body)
+                    android.util.Log.i("TVPERF", "bundled epg header=${headerEpg ?: "none"}")
+                    headerEpg?.let(onEpgUrl)
                     val parseStart = System.currentTimeMillis()
                     val parsed = PlaylistParsers.parseM3u(body, source.id, startChannelNumber = 1)
                     android.util.Log.i(
