@@ -390,7 +390,19 @@ class TvPlusViewModel(application: Application) : AndroidViewModel(application) 
         val id = prefs.getString("last", null) ?: return
         val channel = _uiState.value.allChannels.firstOrNull { it.id == id } ?: return
         resumed = true
-        playChannel(channel)
+        // Land on the Live TV list with the last channel under the cursor. This used to call
+        // playChannel, which opened the player fullscreen on launch, so he never saw the lists
+        // unless he backed out of a channel he did not ask to watch. Nothing plays until he
+        // presses OK.
+        _uiState.update {
+            it.copy(
+                activeTab = NavTab.LIVE_TV,
+                isLivePlayerOpen = false,
+                focusedChannelId = channel.id,
+                currentChannelId = channel.id,
+                playback = it.playback.copy(isFullscreen = false),
+            )
+        }
     }
 
     fun playPreviousChannel() {
