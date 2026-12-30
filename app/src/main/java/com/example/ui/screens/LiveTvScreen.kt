@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -71,6 +72,7 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
@@ -120,16 +122,6 @@ import com.example.ui.theme.TvTextSecondary
 import com.example.ui.theme.TvThemeController
 import kotlinx.coroutines.delay
 
-private val OVERLAY_GROUPS = listOf(
-    "All",
-    "Favourites",
-    "Sports",
-    "Movies",
-    "Entertainment",
-    "News",
-    "Kids",
-)
-
 private val MOVE_TARGET_GROUPS = listOf(
     "Sports",
     "Movies",
@@ -144,6 +136,7 @@ fun LiveTvScreen(
     channels: List<Channel>,
     currentChannel: Channel?,
     currentProgramme: Programme?,
+    nextProgramme: Programme? = null,
     playback: PlaybackUiState,
     settings: AppSettings,
     nowMs: Long,
@@ -194,7 +187,7 @@ fun LiveTvScreen(
     }
     LaunchedEffect(bannerShownAt) {
         if (bannerShownAt != 0L) {
-            delay(10_000L)
+            delay(5_000L)
             showZapBanner = false
         }
     }
@@ -207,7 +200,11 @@ fun LiveTvScreen(
         }
     }
 
+    val overlayGroups = remember(channels) { listOf("All", "Favourites") + channels.map { it.group }.distinct() }
     val groupListState = rememberLazyListState()
+    LaunchedEffect(overlayGroupIndex, showChannelDrawer) {
+        if (showChannelDrawer) groupListState.animateScrollToItem(overlayGroupIndex.coerceIn(0, overlayGroups.lastIndex))
+    }
     val channelListState = rememberLazyListState()
     val groupColumnFocus = remember { FocusRequester() }
     val channelColumnFocus = remember { FocusRequester() }
@@ -274,11 +271,6 @@ fun LiveTvScreen(
                     event.key == Key.Enter ||
                     event.key == Key.NumPadEnter
                 if (event.type == KeyEventType.KeyDown) {
-                    // Any key brings the info bar back, then it fades again ten seconds later.
-                    if (!showZapBanner && !playback.isMultiView && currentChannel != null) {
-                        showZapBanner = true
-                        bannerShownAt = System.currentTimeMillis()
-                    }
                     when {
                         moveGroupChannel != null -> false
                         overlayActionChannel != null && (event.key == Key.Escape || event.key == Key.Back) -> {
@@ -324,7 +316,7 @@ fun LiveTvScreen(
                                 }
                                 event.key == Key.DirectionDown -> {
                                     if (overlayFocusPane == 0) {
-                                        overlayGroupIndex = (overlayGroupIndex + 1).coerceAtMost(OVERLAY_GROUPS.lastIndex)
+                                        overlayGroupIndex = (overlayGroupIndex + 1).coerceAtMost(overlayGroups.lastIndex)
                                     } else if (overlayChannels.isNotEmpty()) {
                                         overlayChannelIndex = (overlayChannelIndex + 1).coerceAtMost(overlayChannels.lastIndex)
                                     }
@@ -342,7 +334,7 @@ fun LiveTvScreen(
                                 }
                                 isOkKey -> {
                                     if (overlayFocusPane == 0) {
-                                        overlaySelectedGroup = OVERLAY_GROUPS[overlayGroupIndex]
+                                        overlaySelectedGroup = overlayGroups[overlayGroupIndex.coerceIn(0, overlayGroups.lastIndex)]
                                         overlayChannelIndex = 0
                                     } else {
                                         overlayChannels.getOrNull(overlayChannelIndex)?.let { ch ->
@@ -741,7 +733,7 @@ fun LiveTvScreen(
                     contentPadding = PaddingValues(vertical = 2.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    itemsIndexed(OVERLAY_GROUPS, key = { _, grp -> grp }) { idx, grp ->
+                    itemsIndexed(overlayGroups, key = { _, grp -> grp }) { idx, grp ->
                         val active = grp == overlaySelectedGroup
                         val focused = overlayFocusPane == 0 && idx == overlayGroupIndex
                         val accent = when (grp) {
@@ -1043,7 +1035,7 @@ fun LiveTvScreen(
             }
         }
 
-        // Non-blocking 3-second channel change banner (logo, number, name, quality)
+        // Channel change banner: channel, current and next programme, for 5 seconds
         AnimatedVisibility(
             visible = showZapBanner && currentChannel != null && !playback.isMultiView,
             enter = fadeIn(),
@@ -1084,15 +1076,29 @@ fun LiveTvScreen(
                             fontFeatureSettings = "tnum",
                         ),
                     )
-                    Text(
-                        text = displayName,
-                        style = MaterialTheme.typography.titleSmall.copy(
-                            color = TvTextPrimary,
-                            fontWeight = FontWeight.SemiBold,
-                        ),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                    Column(modifier = Modifier.widthIn(max = 420.dp)) {
+                        Text(
+                            text = displayName,
+                            style = MaterialTheme.typography.titleSmall.copy(
+                                color = TvTextPrimary,
+                                fontWeight = FontWeight.SemiBold,
+                            ),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        listOfNotNull(currentProgramme, nextProgramme).forEach { programme ->
+                            val time = android.text.format.DateFormat.getTimeFormat(LocalContext.current)
+                                .format(java.util.Date(programme.startMs))
+                            Text(
+                                text = "$time  ${programme.title}",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    color = if (programme === currentProgramme) TvTextPrimary else TvTextSecondary,
+                                ),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(5.dp))
