@@ -25,6 +25,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -45,6 +46,7 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -147,7 +149,12 @@ fun GuideScreen(
 ) {
     // Without the player band the guide has the whole height, so it shows more channels
     // at the ~50px row pitch instead of stretching seven rows.
-    val guideRowCount = if (showPlayerBand) VISIBLE_GUIDE_ROWS else VISIBLE_GUIDE_ROWS + 5
+    val baseRowCount = if (showPlayerBand) VISIBLE_GUIDE_ROWS else VISIBLE_GUIDE_ROWS + 5
+    // The EPG cell holds two lines: the programme title and its time. The row count has to
+    // follow from the height those lines need at the user's own font scale, not the other way
+    // round, or the time line gets cut by the bottom of the row. It starts at the reference
+    // count and settles to what fits on the first layout pass.
+    var guideRowCount by remember(baseRowCount) { mutableIntStateOf(baseRowCount) }
 
     // The grid is a fixed set of rows, so the window follows the focused channel instead of
     // the list being cut at the seventh entry. Without this the remote could never reach
@@ -436,9 +443,35 @@ fun GuideScreen(
                         val rulerHeight: Dp = if (isCompactHeight) 18.dp else 31.dp
                         val rowGap: Dp = if (isCompactHeight) 2.dp else 4.dp
                         val colGap: Dp = 8.dp
+                        // Measure the cell's two lines in the user's own font scale. sp.toDp()
+                        // applies fontScale, so a larger system font asks for taller rows
+                        // instead of pushing the time line under the next row.
+                        val cellTitleLine: Dp = with(LocalDensity.current) {
+                            (if (isCompactHeight) 10.5.sp else 12.5.sp).toDp()
+                        }
+                        val cellTimeLine: Dp = with(LocalDensity.current) {
+                            (if (isCompactHeight) 9.sp else 11.sp).toDp()
+                        }
+                        val cellPadV: Dp = if (isCompactHeight) 1.dp else 3.dp
+                        val cellGap: Dp = if (isCompactHeight) 0.5.dp else 1.5.dp
+                        val neededRowHeight: Dp = cellTitleLine + cellTimeLine + cellGap + cellPadV * 2 + 2.dp
+                        val rowsThatFit = ((innerMaxH - rulerHeight - 2.dp) / (neededRowHeight + rowGap))
+                            .toInt().coerceIn(1, baseRowCount)
+                        if (rowsThatFit != guideRowCount) {
+                            SideEffect { guideRowCount = rowsThatFit }
+                        }
                         // Reserve one more gap than the rows need: the last row was being clipped by the panel edge
                         val availRowsHeight = (innerMaxH - rulerHeight - (rowGap * guideRowCount) - 2.dp).coerceAtLeast(140.dp)
                         val gridRowHeight: Dp = availRowsHeight / guideRowCount.toFloat()
+                        LaunchedEffect(rowsThatFit, neededRowHeight, gridRowHeight) {
+                            Log.i(
+                                "TVPERF",
+                                "guide rows=$rowsThatFit of $baseRowCount rowHeight=${gridRowHeight.value} " +
+                                    "needed=${neededRowHeight.value} inner=${innerMaxH.value} " +
+                                    "ruler=${rulerHeight.value} gap=${rowGap.value} " +
+                                    "fontScale=${LocalDensity.current.fontScale}",
+                            )
+                        }
 
                         val timelineViewportW = (innerMaxW - channelColWidth - colGap).coerceAtLeast(300.dp)
                     val slotWidthDp: Dp = timelineViewportW / TIMELINE_SLOT_COUNT.toFloat()
