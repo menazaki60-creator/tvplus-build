@@ -1,10 +1,10 @@
 {
-  "built": "2026-12-30T16:09:11Z",
-  "channels": 4,
-  "guide": "free-epg-33d8cba9d12c.tsv.gz",
-  "guideBytes": 1551,
-  "guideGzBytes": 488,
-  "hash": "33d8cba9d12c",
-  "lines": 15,
+  "built": "2026-12-30T18:57:27Z",
+  "channels": 6,
+  "guide": "free-epg-c228adc0cef8.tsv.gz",
+  "guideBytes": 1529,
+  "guideGzBytes": 526,
+  "hash": "c228adc0cef8",
+  "lines": 16,
   "version": 1
 }
