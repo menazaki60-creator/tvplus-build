@@ -155,7 +155,8 @@ fun SettingsScreen(
     // enter it (RIGHT from the rail's Settings item lands on the rail's search button),
     // so the first row takes focus explicitly when Settings opens.
     val firstRowFocus = remember { FocusRequester() }
-    LaunchedEffect(Unit) {
+    LaunchedEffect(settingsPage) {
+        withFrameNanos { }
         withFrameNanos { }
         runCatching { firstRowFocus.requestFocus() }
     }
@@ -428,6 +429,7 @@ fun SettingsScreen(
                     }
                     "playlists" -> {
                         SettingsRowChevron(
+                            sharedFocusRequester = firstRowFocus,
                             id = "page_back",
                             icon = Icons.AutoMirrored.Rounded.ArrowBack,
                             title = tr(R.string.settings_back),
@@ -458,6 +460,7 @@ SettingsRowChevron(
                     }
                     "playback" -> {
                         SettingsRowChevron(
+                            sharedFocusRequester = firstRowFocus,
                             id = "page_back",
                             icon = Icons.AutoMirrored.Rounded.ArrowBack,
                             title = tr(R.string.settings_back),
@@ -508,6 +511,7 @@ SettingsRowToggle(
                     }
                     "appearance" -> {
                         SettingsRowChevron(
+                            sharedFocusRequester = firstRowFocus,
                             id = "page_back",
                             icon = Icons.AutoMirrored.Rounded.ArrowBack,
                             title = tr(R.string.settings_back),
@@ -587,6 +591,7 @@ SettingsRowToggle(
                     }
                     "parental" -> {
                         SettingsRowChevron(
+                            sharedFocusRequester = firstRowFocus,
                             id = "page_back",
                             icon = Icons.AutoMirrored.Rounded.ArrowBack,
                             title = tr(R.string.settings_back),
@@ -617,6 +622,7 @@ SettingsRowChevron(
                     }
                     "updates" -> {
                         SettingsRowChevron(
+                            sharedFocusRequester = firstRowFocus,
                             id = "page_back",
                             icon = Icons.AutoMirrored.Rounded.ArrowBack,
                             title = tr(R.string.settings_back),
@@ -681,6 +687,7 @@ SettingsRowToggle(
                     }
                     "about" -> {
                         SettingsRowChevron(
+                            sharedFocusRequester = firstRowFocus,
                             id = "page_back",
                             icon = Icons.AutoMirrored.Rounded.ArrowBack,
                             title = tr(R.string.settings_back),
