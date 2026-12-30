@@ -1,1 +1,2 @@
-e: file:///home/runner/work/tvplus-build/tvplus-build/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:158:20 Unresolved reference 'settingsPage'.
+e: file:///home/runner/work/tvplus-build/tvplus-build/app/src/main/java/com/example/ui/screens/GuideScreen.kt:833:33 Unresolved reference 'epgLoading'.
+e: file:///home/runner/work/tvplus-build/tvplus-build/app/src/main/java/com/example/ui/screens/GuideScreen.kt:834:34 Unresolved reference 'epgConfigured'.
