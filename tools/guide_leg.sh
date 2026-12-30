@@ -109,6 +109,7 @@ if ! dump_ui || ! grep -q "Movies" /tmp/ui.xml || ! grep -q "Series" /tmp/ui.xml
   exit 4
 fi
 echo "guide_leg: rail visible after UP x10" >> focus.txt
+{ echo "guide_leg: focused node after UP x10:"; tr '>' '\n' < /tmp/ui.xml | grep 'focused="true"' | grep -o 'text="[^"]*"' | head -3; } >> focus.txt
 adb shell input keyevent 20
 sleep 1
 adb shell input keyevent 23
