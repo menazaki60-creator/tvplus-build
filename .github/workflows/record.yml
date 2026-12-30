@@ -192,15 +192,15 @@ jobs:
             adb shell dumpsys window | grep -E "mCurrentFocus|mFocusedApp" > focus.txt || true
             cat focus.txt
             echo "=== zap: open a channel, then hammer channel changes ==="
-            # Start from a known place: LEFT into the rail, UP to Live TV, open it, then open the
-            # first channel. Run 38 pressed CENTER on the rail's Settings item and opened Manage
-            # Playlists, so the channel changes never happened.
-            adb shell input keyevent 21; sleep 1.2
-            adb shell input keyevent 19; sleep 0.4
-            adb shell input keyevent 19; sleep 0.4
-            adb shell input keyevent 19; sleep 0.4
-            adb shell input keyevent 19; sleep 0.4
-            adb shell input keyevent 23; sleep 4
+            # Deterministic start: relaunch the app so the zap begins on its own home screen.
+            # Runs 38-42 all began the zap while Settings was still on screen, so CENTER opened
+            # Manage Playlists and no channel ever played.
+            adb shell am force-stop com.tvplus.player
+            sleep 1
+            adb shell am start -n com.tvplus.player/com.example.MainActivity
+            sleep 12
+            adb shell screencap -p /sdcard/zap_home.png
+            adb pull /sdcard/zap_home.png zap_home.png || true
             adb shell input keyevent 23; sleep 5
             adb shell screencap -p /sdcard/playing.png
             adb pull /sdcard/playing.png playing.png || true
@@ -324,11 +324,12 @@ jobs:
         if: always()
         run: |
           mkdir -p docs/record
-          for f in guide_r1.png guide_r50.png guide_r500.png shot1.png shot2.png tvperf.txt firstframe.txt guidepage.txt focus.txt crash.txt crashfile.json alive.txt playing.png zap_after.png settings_a.png settings_r.png settings_b.png settings_c.png; do
+          for f in guide_r1.png guide_r50.png guide_r500.png shot1.png shot2.png tvperf.txt firstframe.txt guidepage.txt focus.txt crash.txt crashfile.json alive.txt playing.png zap_after.png zap_home.png settings_a.png settings_r.png settings_b.png settings_c.png; do
             [ -f "$f" ] && cp "$f" "docs/record/$f" || true
           done
           git config user.name "tvplus-ci"
           git config user.email "tvplus-ci@users.noreply.github.com"
+          for f in intro_t_*.png; do [ -f "$f" ] && cp "$f" "docs/record/$f" || true; done
           git add docs/record
           ls -l *.png *.txt 2>/dev/null | head -30 || true
           if git diff --cached --quiet; then
