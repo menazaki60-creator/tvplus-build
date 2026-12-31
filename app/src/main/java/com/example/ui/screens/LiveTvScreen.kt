@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
@@ -203,10 +204,16 @@ fun LiveTvScreen(
 
     val overlayGroups = remember(channels) { listOf("All", "Favourites") + channels.map { it.group }.distinct() }
     val groupListState = rememberLazyListState()
-    LaunchedEffect(overlayGroupIndex, showChannelDrawer) {
-        if (showChannelDrawer) groupListState.animateScrollToItem(overlayGroupIndex.coerceIn(0, overlayGroups.lastIndex))
-    }
     val channelListState = rememberLazyListState()
+    // The player consumes the arrow keys in its preview handler, so Compose never scrolls these
+    // lists itself: the highlight moved while the list stayed put and the selection walked off the
+    // bottom of the screen. Both columns now scroll whenever their own index changes.
+    LaunchedEffect(overlayGroupIndex, showChannelDrawer) {
+        if (showChannelDrawer) groupListState.keepItemVisible(overlayGroupIndex)
+    }
+    LaunchedEffect(overlayChannelIndex, overlaySelectedGroup, showChannelDrawer) {
+        if (showChannelDrawer) channelListState.keepItemVisible(overlayChannelIndex)
+    }
     val groupColumnFocus = remember { FocusRequester() }
     val channelColumnFocus = remember { FocusRequester() }
     val playerSurfaceFocus = remember { FocusRequester() }
@@ -221,7 +228,7 @@ fun LiveTvScreen(
             val currentIdx = overlayChannels.indexOfFirst { it.id == currentChannel?.id }.coerceAtLeast(0)
             overlayChannelIndex = currentIdx
             if (overlayChannels.isNotEmpty()) {
-                channelListState.scrollToItem(currentIdx)
+                channelListState.scrollToItem(currentIdx.coerceIn(0, overlayChannels.lastIndex))
             }
             runCatching { groupColumnFocus.requestFocus() }
         } else {
@@ -768,10 +775,15 @@ fun LiveTvScreen(
                             "Favourites" -> channels.count { it.id in settings.favoriteChannelIds }
                             else -> channels.count { it.group.equals(grp, ignoreCase = true) }
                         }
+                        // Real focus follows the index, so a key press cannot move the highlight
+                        // without the focus going with it, or the other way round.
+                        val rowFocus = remember { FocusRequester() }
+                        LaunchedEffect(focused) { if (focused) runCatching { rowFocus.requestFocus() } }
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .testTag("overlay_group_${grp.lowercase()}")
+                                .focusRequester(rowFocus)
                                 .tvInteractive(
                                     focused = focused,
                                     focusScale = 1.02f,
@@ -867,10 +879,13 @@ fun LiveTvScreen(
                         val displayName = remember(ch.rawName, settings.cleanChannelNames) {
                             NameCleaner.displayName(ch.rawName, settings.cleanChannelNames)
                         }
+                        val rowFocus = remember { FocusRequester() }
+                        LaunchedEffect(focused) { if (focused) runCatching { rowFocus.requestFocus() } }
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .testTag("overlay_channel_row_${ch.number}")
+                                .focusRequester(rowFocus)
                                 .tvInteractive(
                                     focused = focused,
                                     focusScale = 1.015f,
@@ -1398,4 +1413,20 @@ private fun TrackPickerDialog(
             TextButton(onClick = onDismiss) { Text(tr(R.string.close), color = TvCyan) }
         },
     )
+}
+
+// Scroll a lazy column just enough to bring one row back inside the window. Scroll-to-index alone
+// puts the row at the top, which loses the rows above it every time the highlight moves.
+private suspend fun LazyListState.keepItemVisible(index: Int) {
+    val visible = layoutInfo.visibleItemsInfo
+    if (visible.isEmpty()) {
+        scrollToItem(index.coerceAtLeast(0))
+        return
+    }
+    val first = visible.first().index
+    val last = visible.last().index
+    when {
+        index < first -> animateScrollToItem(index.coerceAtLeast(0))
+        index > last -> animateScrollToItem((index - visible.size + 1).coerceAtLeast(0))
+    }
 }
