@@ -140,6 +140,7 @@ fun LiveTvScreen(
     currentChannel: Channel?,
     currentProgramme: Programme?,
     nextProgramme: Programme? = null,
+    thenProgramme: Programme? = null,
     playback: PlaybackUiState,
     settings: AppSettings,
     nowMs: Long,
@@ -1140,20 +1141,20 @@ fun LiveTvScreen(
                             verticalArrangement = Arrangement.Center,
                         ) {
                             Text(name, style = MaterialTheme.typography.labelLarge.copy(color = TvCyan), maxLines = 1)
+                            // Three one-line rows inside the card's existing height: the current
+                            // programme, the next one and the one after it, each labelled.
                             currentProgramme?.let { p ->
-                                Text(
-                                    p.title,
-                                    style = MaterialTheme.typography.headlineSmall.copy(color = Color.White),
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                                val left = ((p.endMs - nowMs) / 60_000L).coerceAtLeast(0)
-                                Text(
-                                    "${at(p.startMs)} – ${at(p.endMs)}  ·  $left min left",
-                                    style = MaterialTheme.typography.labelMedium.copy(color = Color(0xFFA8A8B2)),
-                                )
+                                BannerProgrammeRow("Now", at(p.startMs), p.title, accent = true)
+                            }
+                            nextProgramme?.let { n ->
+                                BannerProgrammeRow("Next", at(n.startMs), n.title)
+                            }
+                            thenProgramme?.let { t ->
+                                BannerProgrammeRow("Then", at(t.startMs), t.title)
+                            }
+                            if (currentProgramme != null) {
                                 Box(
-                                    Modifier.padding(top = 10.dp).fillMaxWidth().height(4.dp)
+                                    Modifier.padding(top = 8.dp).fillMaxWidth().height(4.dp)
                                         .background(Color(0xFF2E2E36)),
                                 ) {
                                     Box(Modifier.fillMaxWidth(progress).fillMaxHeight().background(TvCyan))
@@ -1169,16 +1170,6 @@ fun LiveTvScreen(
                         Box(Modifier.width(22.dp).fillMaxHeight().background(TvMarkCrimson))
                         Box(Modifier.fillMaxWidth().height(22.dp).background(TvMarkCrimson))
                     }
-                    }
-                    nextProgramme?.let { n ->
-                        Text(
-                            "Next  ${at(n.startMs)}  ${n.title}",
-                            style = MaterialTheme.typography.bodyMedium.copy(color = Color.White),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
-                                .background(Color(0xD0101014)).padding(horizontal = 14.dp, vertical = 8.dp),
-                        )
                     }
                 }
             }
@@ -1245,6 +1236,46 @@ fun LiveTvScreen(
                 showSubtitleDialog = false
             },
             onDismiss = { showSubtitleDialog = false },
+        )
+    }
+}
+
+/**
+ * One line of the channel banner: label, start time, title. Sized to a fixed 22dp so the three
+ * rows (Now, Next, Then) fit inside the card without making it taller than it is today.
+ */
+@Composable
+private fun BannerProgrammeRow(label: String, time: String, title: String, accent: Boolean = false) {
+    Row(
+        modifier = Modifier.fillMaxWidth().height(22.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium.copy(
+                color = if (accent) TvCyan else Color(0xFFA8A8B2),
+                fontWeight = FontWeight.SemiBold,
+            ),
+            maxLines = 1,
+            modifier = Modifier.width(40.dp),
+        )
+        Text(
+            text = time,
+            style = MaterialTheme.typography.labelMedium.copy(
+                color = Color(0xFFA8A8B2),
+                fontFeatureSettings = "tnum",
+            ),
+            maxLines = 1,
+            modifier = Modifier.width(58.dp),
+        )
+        Text(
+            text = title,
+            style = (if (accent) MaterialTheme.typography.titleSmall else MaterialTheme.typography.bodyMedium)
+                .copy(color = Color.White),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
         )
     }
 }
