@@ -348,11 +348,14 @@ class TvPlusCanvasRenderTest {
         saveTvCanvasPng("movies_crimson_dark_1344x756")
         assertEquals(0, composeRule.onAllNodes(hasScrollAction()).fetchSemanticsNodes().size)
         val contentBounds = composeRule.onNodeWithTag("tv_content_area").fetchSemanticsNode().boundsInRoot
-        assertEquals(391f, contentBounds.left, 1f)
+        // The rail collapses to its icon width until it takes focus, so the content area starts
+        // at 36 + 86 + 16 = 138 rather than at the expanded 391.
+        assertEquals(138f, contentBounds.left, 1f)
 
-        // Rail geometry: 339w (wide enough for the longest label), 43h items at 63px pitch, solid #E11D2E on active item
+        // Rail geometry: collapsed to 86w until it takes focus (339w when expanded), 43h items
+        // at 63px pitch, solid #E11D2E on the active item
         val railBounds = composeRule.onNodeWithTag("icon_rail_container").fetchSemanticsNode().boundsInRoot
-        assertEquals(339f, railBounds.width, 1f)
+        assertEquals(86f, railBounds.width, 1f)
         val navTags = listOf("rail_tab_live_tv", "rail_tab_movies", "rail_tab_series")
         val navBounds = navTags.map { composeRule.onNodeWithTag(it).fetchSemanticsNode().boundsInRoot }
         navBounds.forEach { b -> assertEquals(43f, b.height, 1f) }
@@ -370,7 +373,7 @@ class TvPlusCanvasRenderTest {
             assertEquals("Expected ${m.id} width=166", 166f, card.width, 1f)
             assertEquals("Expected ${m.id} height=250", 250f, card.height, 1f)
             assertEquals("Expected ${m.id} x", expectedCols[idx % 5], card.left, 1f)
-            assertEquals("Expected ${m.id} y", if (idx < 5) 76f else 342f, card.top, 1f)
+            assertEquals("Expected ${m.id} y", if (idx < 5) 110f else 376f, card.top, 1f)
             assertTrue("Expected ${m.id} right <= content right", card.right <= contentBounds.right + 1f)
             assertTrue("Expected ${m.id} bottom <= content bottom", card.bottom <= contentBounds.bottom + 1f)
             assertTrue("Expected ${m.id} year+rating inside card", year.bottom <= card.bottom + 1f)
@@ -410,7 +413,7 @@ class TvPlusCanvasRenderTest {
             assertEquals("Expected ${s.id} width=166", 166f, card.width, 1f)
             assertEquals("Expected ${s.id} height=250", 250f, card.height, 1f)
             assertEquals("Expected ${s.id} x", expectedCols[idx % 5], card.left, 1f)
-            assertEquals("Expected ${s.id} y", if (idx < 5) 76f else 342f, card.top, 1f)
+            assertEquals("Expected ${s.id} y", if (idx < 5) 110f else 376f, card.top, 1f)
             assertTrue("Expected ${s.id} right <= content right", card.right <= contentBounds.right + 1f)
             assertTrue("Expected ${s.id} bottom <= content bottom", card.bottom <= contentBounds.bottom + 1f)
             assertTrue("Expected ${s.id} year+rating inside card", year.bottom <= card.bottom + 1f)
@@ -442,7 +445,7 @@ class TvPlusCanvasRenderTest {
             assertEquals(166f, card.width, 1f)
             assertEquals(250f, card.height, 1f)
             assertEquals(expectedCols[idx % 5], card.left, 1f)
-            assertEquals(if (idx < 5) 76f else 342f, card.top, 1f)
+            assertEquals(if (idx < 5) 110f else 376f, card.top, 1f)
         }
         val loaderBounds = composeRule.onNodeWithTag("tvplus_list_loader").assertIsDisplayed()
             .fetchSemanticsNode().boundsInRoot
