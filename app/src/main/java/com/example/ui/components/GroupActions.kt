@@ -101,6 +101,10 @@ fun GroupRenameDialog(
 ) {
     var text by remember(originalName) { mutableStateOf(currentName) }
     val focus = remember { androidx.compose.ui.focus.FocusRequester() }
+    // The field takes focus as soon as the dialog opens, so the remote types straight into it.
+    androidx.compose.runtime.LaunchedEffect(originalName) {
+        runCatching { focus.requestFocus() }
+    }
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = TvSurface,
