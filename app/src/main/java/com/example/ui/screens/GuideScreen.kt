@@ -97,15 +97,6 @@ import com.example.ui.theme.TvTextSecondary
 import java.text.SimpleDateFormat
 import java.util.Date
 
-// Exact five filter chips matching the reference image (no overflow three-dot chip)
-private val GUIDE_CATEGORIES = listOf(
-    "All Channels",
-    "Sports",
-    "Entertainment",
-    "News",
-    "Movies",
-)
-
 private const val VISIBLE_GUIDE_ROWS = 7
 private const val TIMELINE_SLOT_COUNT = 3 // 3 × 30-min columns = 1.5 hours, the ~199px per half hour in the reference
 private const val TIMELINE_WINDOW_MINUTES = TIMELINE_SLOT_COUNT * 30L
@@ -147,6 +138,12 @@ fun GuideScreen(
     guideNotice: String = "",
     modifier: Modifier = Modifier,
 ) {
+    // The chips are his groups, in playlist order, with their real counts — not a fixed list of
+    // channel types. Same shape the player drawer uses: real group names, "All Channels" first.
+    val guideCategories = remember(channels) {
+        listOf("All Channels") +
+            channels.map { it.group.trim() }.filter { it.isNotEmpty() }.distinct()
+    }
     // Without the player band the guide has the whole height, so it shows more channels
     // at the ~50px row pitch instead of stretching seven rows.
     val baseRowCount = if (showPlayerBand) VISIBLE_GUIDE_ROWS else VISIBLE_GUIDE_ROWS + 5
@@ -307,6 +304,7 @@ fun GuideScreen(
             // TiviMate groups strip: narrow vertical column of groups with counts, right of the rail
             GuideGroupsStrip(
                 channels = countChannels,
+                categories = guideCategories,
                 selectedCategory = selectedCategory,
                 onSelect = onSelectCategory,
                 modifier = Modifier.fillMaxHeight(),
@@ -342,7 +340,7 @@ fun GuideScreen(
                 } else {
                     TopStatusBar(weather = weather, compactMode = true)
                     FittedCategoryChipRow(
-                        categories = GUIDE_CATEGORIES,
+                        categories = guideCategories,
                         selectedCategory = selectedCategory,
                         onSelect = onSelectCategory,
                         compact = true,
@@ -699,6 +697,7 @@ fun GuideScreen(
 @Composable
 private fun GuideGroupsStrip(
     channels: List<Channel>,
+    categories: List<String>,
     selectedCategory: String,
     onSelect: (String) -> Unit,
     modifier: Modifier = Modifier,
@@ -715,7 +714,7 @@ private fun GuideGroupsStrip(
             .padding(6.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        GUIDE_CATEGORIES.forEach { cat ->
+        categories.forEach { cat ->
             val count = if (cat == "All Channels") channels.size
             else channels.count { it.group.equals(cat, ignoreCase = true) }
             val active = cat == selectedCategory
