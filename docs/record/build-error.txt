@@ -1,6 +1,9 @@
-e: file:///home/runner/work/tvplus-build/tvplus-build/app/src/main/java/com/example/MainActivity%20(2).kt:67:7 Redeclaration:
-e: file:///home/runner/work/tvplus-build/tvplus-build/app/src/main/java/com/example/MainActivity%20(2).kt:78:21 Overload resolution ambiguity between candidates:
-e: file:///home/runner/work/tvplus-build/tvplus-build/app/src/main/java/com/example/MainActivity%20(2).kt:114:1 Conflicting overloads:
-e: file:///home/runner/work/tvplus-build/tvplus-build/app/src/main/java/com/example/MainActivity.kt:67:7 Redeclaration:
-e: file:///home/runner/work/tvplus-build/tvplus-build/app/src/main/java/com/example/MainActivity.kt:78:21 Overload resolution ambiguity between candidates:
-e: file:///home/runner/work/tvplus-build/tvplus-build/app/src/main/java/com/example/MainActivity.kt:114:1 Conflicting overloads:
+e: file:///home/runner/work/tvplus-build/tvplus-build/app/src/main/java/com/example/MainActivity.kt:330:62 Overload resolution ambiguity between candidates:
+e: file:///home/runner/work/tvplus-build/tvplus-build/app/src/main/java/com/example/MainActivity.kt:441:62 Overload resolution ambiguity between candidates:
+e: file:///home/runner/work/tvplus-build/tvplus-build/app/src/main/java/com/example/TvPlusViewModel.kt:633:5 Conflicting overloads:
+e: file:///home/runner/work/tvplus-build/tvplus-build/app/src/main/java/com/example/TvPlusViewModel.kt:661:5 Conflicting overloads:
+e: file:///home/runner/work/tvplus-build/tvplus-build/app/src/main/java/com/example/ui/components/CategoryChips.kt:81:38 @Composable invocations can only happen from the context of a @Composable function
+e: file:///home/runner/work/tvplus-build/tvplus-build/app/src/main/java/com/example/ui/screens/GuideScreen.kt:144:9 Functions which invoke @Composable functions must be marked with the @Composable annotation
+e: file:///home/runner/work/tvplus-build/tvplus-build/app/src/main/java/com/example/ui/screens/GuideScreen.kt:145:41 @Composable invocations can only happen from the context of a @Composable function
+e: file:///home/runner/work/tvplus-build/tvplus-build/app/src/main/java/com/example/ui/screens/GuideScreen.kt:462:13 Unresolved reference 'GroupManager'.
+e: file:///home/runner/work/tvplus-build/tvplus-build/app/src/main/java/com/example/ui/screens/GuideScreen.kt:529:38 @Composable invocations can only happen from the context of a @Composable function
