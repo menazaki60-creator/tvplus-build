@@ -1,0 +1,6 @@
+channel row at: 1318 633
+card: yes
+card_after_32s: yes
+Al Ittihad TV
+not available
+Try again

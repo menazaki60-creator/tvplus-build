@@ -1,0 +1,9 @@
+start
+booted
+installed
+list_loaded
+focused
+network_off
+tuned
+waited
+done
