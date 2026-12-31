@@ -111,6 +111,10 @@ dependencies {
   implementation(libs.coil.compose)
   implementation(libs.androidx.media3.exoplayer)
   implementation(libs.androidx.media3.exoplayer.hls)
+  // A DASH URL in the playlist used to kill the app: DefaultMediaSourceFactory looked for this
+  // factory, did not find it, and threw on the channel change. The module is the fix; the guard in
+  // TvPlayerController.playUrl is the belt for anything else that cannot be built.
+  implementation(libs.androidx.media3.exoplayer.dash)
   implementation(libs.androidx.media3.ui)
   // implementation(libs.converter.moshi)
   // implementation(libs.firebase.ai)
