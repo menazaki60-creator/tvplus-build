@@ -53,10 +53,7 @@ import com.example.data.AppSettings
 import com.example.data.Channel
 import com.example.data.NameCleaner
 import com.example.data.Programme
-import com.example.ui.components.rememberGroupActionItems
-import com.example.ui.components.GroupRenameDialog
-import com.example.ui.components.GroupActionsPanel
-import com.example.ui.components.GroupAction
+import com.example.ui.components.GroupManager
 import com.example.data.groupEntries
 import com.example.data.groupDisplayName
 import com.example.data.GroupEntry
@@ -141,9 +138,10 @@ fun GuideScreen(
     val guideCategories = remember(groupRows) {
         listOf("All Channels") + groupRows.map { it.original }
     }
+    val allChannelsLabel = localizedCategoryLabel("All Channels")
+    val groupLabels = remember(groupRows) { groupRows.associate { it.original to it.label } }
     fun groupLabel(category: String): String =
-        if (category == "All Channels") localizedCategoryLabel(category)
-        else groupRows.firstOrNull { it.original == category }?.label ?: category
+        if (category == "All Channels") allChannelsLabel else groupLabels[category] ?: category
     // Without the player band the guide has the whole height, so it shows more channels
     // at the ~50px row pitch instead of stretching seven rows.
     val baseRowCount = if (showPlayerBand) VISIBLE_GUIDE_ROWS else VISIBLE_GUIDE_ROWS + 5
@@ -526,7 +524,7 @@ private fun GuideGroupsStrip(
     selectedCategory: String,
     onSelect: (String) -> Unit,
     modifier: Modifier = Modifier,
-    labelFor: (String) -> String = { localizedCategoryLabel(it) },
+    labelFor: ((String) -> String)? = null,
     onOpenManager: () -> Unit = {},
 ) {
     Column(
@@ -565,7 +563,7 @@ private fun GuideGroupsStrip(
                         .background(accent),
                 )
                 Text(
-                    text = labelFor(cat),
+                    text = labelFor?.invoke(cat) ?: localizedCategoryLabel(cat),
                     modifier = Modifier.weight(1f),
                     style = MaterialTheme.typography.labelMedium.copy(
                         fontSize = 10.sp,
