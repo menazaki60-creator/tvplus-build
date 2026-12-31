@@ -6,7 +6,6 @@ import androidx.compose.runtime.Immutable
 
 enum class NavTab(val label: String) {
     LIVE_TV("Live TV"),
-    GUIDE("Guide"),
     MOVIES("Movies"),
     SERIES("Series"),
     SETTINGS("Settings"),
