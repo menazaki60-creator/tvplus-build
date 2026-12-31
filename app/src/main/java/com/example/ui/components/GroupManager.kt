@@ -22,6 +22,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -62,6 +64,10 @@ fun GroupManager(
     var actionsFor by remember { mutableStateOf<String?>(null) }
     var renameFor by remember { mutableStateOf<String?>(null) }
 
+    // The panel opens with its first row focused. Without this the d-pad stays on the guide
+    // behind the scrim and OK does nothing: that is exactly what the device run showed.
+    val firstRowFocus = rememberOpenFocus()
+
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -97,6 +103,7 @@ fun GroupManager(
                         tag = "group_row_${entry.original.lowercase().replace(" ", "_")}",
                         title = entry.label,
                         subtitle = "${entry.count}",
+                        focusRequester = if (index == 0) firstRowFocus else null,
                         onClick = { actionsFor = entry.original },
                     )
                     if (index == entries.lastIndex && hiddenGroups.isNotEmpty()) {
@@ -162,6 +169,7 @@ private fun GroupManagerRow(
     title: String,
     subtitle: String,
     dim: Boolean = false,
+    focusRequester: FocusRequester? = null,
     onClick: () -> Unit,
 ) {
     var focused by remember { mutableStateOf(false) }
@@ -170,6 +178,7 @@ private fun GroupManagerRow(
             .fillMaxWidth()
             .height(44.dp)
             .testTag(tag)
+            .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
             .tvInteractive(focused = focused, focusScale = 1.01f, onFocusChange = { focused = it }, onClick = onClick)
             .tvPanelCanvas(
                 cornerRadius = 10.dp,
