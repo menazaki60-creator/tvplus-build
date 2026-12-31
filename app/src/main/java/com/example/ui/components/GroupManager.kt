@@ -64,9 +64,17 @@ fun GroupManager(
     var actionsFor by remember { mutableStateOf<String?>(null) }
     var renameFor by remember { mutableStateOf<String?>(null) }
 
-    // The panel opens with its first row focused. Without this the d-pad stays on the guide
-    // behind the scrim and OK does nothing: that is exactly what the device run showed.
-    val firstRowFocus = rememberOpenFocus()
+    // Every row gets its own requester, and focus goes back to the row he was on whenever a
+    // dialog closes. Without that the panel keeps focus while a dialog is open and loses it
+    // after, so OK on the list does nothing: both were visible in the device runs.
+    val rowFocus = remember(entries.size) { List(entries.size) { androidx.compose.ui.focus.FocusRequester() } }
+    var activeIndex by remember { mutableStateOf(0) }
+    androidx.compose.runtime.LaunchedEffect(actionsFor, renameFor, entries.size) {
+        if (actionsFor == null && renameFor == null) {
+            androidx.compose.runtime.withFrameNanos { }
+            runCatching { rowFocus.getOrNull(activeIndex)?.requestFocus() }
+        }
+    }
 
     Box(
         modifier = modifier
@@ -103,8 +111,11 @@ fun GroupManager(
                         tag = "group_row_${entry.original.lowercase().replace(" ", "_")}",
                         title = entry.label,
                         subtitle = "${entry.count}",
-                        focusRequester = if (index == 0) firstRowFocus else null,
-                        onClick = { actionsFor = entry.original },
+                        focusRequester = rowFocus.getOrNull(index),
+                        onClick = {
+                            activeIndex = index
+                            actionsFor = entry.original
+                        },
                     )
                     if (index == entries.lastIndex && hiddenGroups.isNotEmpty()) {
                         // Hidden groups stay listed here so he can always bring one back.
