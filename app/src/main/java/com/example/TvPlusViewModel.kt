@@ -54,7 +54,7 @@ data class LogoRefreshState(
 )
 
 data class TvUiState(
-    val activeTab: NavTab = NavTab.GUIDE,
+    val activeTab: NavTab = NavTab.LIVE_TV,
     val showIntro: Boolean = false,
     val openPlaylistsOnEnter: Boolean = false,
     val showThemeSettings: Boolean = false,
@@ -242,7 +242,7 @@ class TvPlusViewModel(application: Application) : AndroidViewModel(application) 
      */
     private fun buildInitialStateSkeleton(): TvUiState {
         return TvUiState(
-            activeTab = NavTab.GUIDE,
+            activeTab = NavTab.LIVE_TV,
             showIntro = false,
             focusedMovieId = BundledPlaylist.movies.firstOrNull()?.id,
             focusedSeriesId = BundledPlaylist.series.firstOrNull()?.id,
