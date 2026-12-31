@@ -25,6 +25,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.ui.i18n.tr
@@ -101,6 +106,8 @@ fun GroupRenameDialog(
 ) {
     var text by remember(originalName) { mutableStateOf(currentName) }
     val focus = remember { androidx.compose.ui.focus.FocusRequester() }
+    // The buttons sit under the keyboard, so the remote needs a way from the field to Save.
+    val saveFocus = remember { androidx.compose.ui.focus.FocusRequester() }
     // The field takes focus as soon as the dialog opens, so the remote types straight into it.
     androidx.compose.runtime.LaunchedEffect(originalName) {
         runCatching { focus.requestFocus() }
@@ -111,7 +118,25 @@ fun GroupRenameDialog(
         titleContentColor = TvTextPrimary,
         title = { Text(tr(R.string.group_rename_title)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.onKeyEvent { event ->
+                    if (event.type != KeyEventType.KeyDown) return@onKeyEvent false
+                    when (event.key) {
+                        // Down from the field lands on Save, up returns to the field: the dialog
+                        // used to leave the remote with nowhere to go once the keyboard closed.
+                        Key.DirectionDown -> {
+                            runCatching { saveFocus.requestFocus() }
+                            true
+                        }
+                        Key.DirectionUp -> {
+                            runCatching { focus.requestFocus() }
+                            true
+                        }
+                        else -> false
+                    }
+                },
+            ) {
                 Text(text = originalName, color = TvTextPrimary.copy(alpha = 0.7f))
                 OutlinedTextField(
                     value = text,
@@ -131,7 +156,7 @@ fun GroupRenameDialog(
         confirmButton = {
             TextButton(
                 onClick = { onConfirm(text) },
-                modifier = Modifier.tvFocusRing(RoundedCornerShape(12.dp)),
+                modifier = Modifier.focusRequester(saveFocus).tvFocusRing(RoundedCornerShape(12.dp)),
             ) { Text(tr(R.string.group_rename_save), color = TvCyan) }
         },
         dismissButton = {
