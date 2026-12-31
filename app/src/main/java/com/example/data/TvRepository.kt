@@ -39,8 +39,8 @@ class TvRepository(private val context: Context) {
 
     // Group order and renames are ordered and paired, so they cannot ride in a string set.
     // The separators are unit/record separators, which a channel name never carries.
-    private const val SEP = "\u001f"
-    private const val PAIR = "\u001e"
+    private val SEP = "\u001f"
+    private val PAIR = "\u001e"
 
     private fun encodeList(items: List<String>): String = items.joinToString(SEP)
 
