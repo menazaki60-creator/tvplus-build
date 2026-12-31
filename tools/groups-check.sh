@@ -42,9 +42,7 @@ key 22 2
 dump ui1
 stage column_focused
 
-# Down to the last item in the column: the pinned Groups entry. The extra presses are swallowed
-# at the end of the list rather than falling into the channel list.
-for i in $(seq 1 26); do adb shell input keyevent 20; sleep 0.35; done
+# The Groups entry is the column's first item, so entering the column puts focus on it.
 dump ui1b
 shot g1
 stage column_bottom
