@@ -1,0 +1,122 @@
+name: Settings route check
+
+# One question only: on a clean install, does the rail's Settings item open Settings?
+# Deterministic prologue: force-stop, relaunch, wait for the list, walk the rail to its last
+# item (Settings is pinned at the bottom), press OK, then move inside the panel so the stills
+# show a settings list rather than a still frame of the same screen.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: settings-route
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Generate debug keystore
+        run: |
+          if [ ! -f debug.keystore ] && [ -f debug.keystore.b64 ]; then
+            base64 -d debug.keystore.b64 > debug.keystore
+          fi
+          if [ -d app ] && [ ! -f app/debug.keystore ]; then cp debug.keystore app/debug.keystore; fi
+
+      - name: Stamp the build version
+        run: |
+          code=$(grep '^versionCode=' version.txt | cut -d= -f2 | tr -d ' ')
+          [ -n "$code" ] || { echo "version.txt has no versionCode"; exit 1; }
+          sed -i "s/versionCode = 1$/versionCode = $code/" app/build.gradle.kts
+          sed -i "s/versionName = \"1.0.0\"/versionName = \"1.0.$((code - 1000))\"/" app/build.gradle.kts
+          grep -n "versionCode\|versionName" app/build.gradle.kts
+
+      - name: Build the debug APK
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:assembleDebug --no-daemon
+          ls -l app/build/outputs/apk/debug/
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Rail to Settings, press it, look
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: tv_1080p
+          disable-animations: false
+          emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -camera-back none
+          script: |
+            set -x
+            adb wait-for-device
+            adb install -r app/build/outputs/apk/debug/app-debug.apk
+            adb shell pm disable-user --user 0 com.google.android.youtube || true
+            adb shell pm disable-user --user 0 com.google.android.apps.youtube.tv || true
+            adb shell am force-stop com.tvplus.player
+            sleep 2
+            adb logcat -c || true
+            adb shell am start -n com.tvplus.player/com.example.MainActivity
+            # The bundled playlist has to download and parse before the list is real.
+            sleep 50
+            adb shell screencap -p /sdcard/sr0.png; adb pull /sdcard/sr0.png sr0.png || true
+            # LEFT walks out of the content and into the rail.
+            adb shell input keyevent 21; sleep 1.5
+            adb shell screencap -p /sdcard/sr1.png; adb pull /sdcard/sr1.png sr1.png || true
+            # Settings is pinned at the bottom of the rail: walk down until the focus stops there.
+            adb shell input keyevent 20; sleep 0.7
+            adb shell input keyevent 20; sleep 0.7
+            adb shell input keyevent 20; sleep 0.7
+            adb shell input keyevent 20; sleep 0.7
+            adb shell input keyevent 20; sleep 0.7
+            adb shell input keyevent 20; sleep 0.7
+            adb shell input keyevent 20; sleep 0.7
+            adb shell input keyevent 20; sleep 0.7
+            adb shell input keyevent 20; sleep 0.7
+            adb shell screencap -p /sdcard/sr2.png; adb pull /sdcard/sr2.png sr2.png || true
+            adb shell input keyevent 23; sleep 5
+            adb shell screencap -p /sdcard/sr3.png; adb pull /sdcard/sr3.png sr3.png || true
+            # RIGHT enters the settings panel, DOWN moves a row: proof the list is live.
+            adb shell input keyevent 22; sleep 1.5
+            adb shell screencap -p /sdcard/sr4.png; adb pull /sdcard/sr4.png sr4.png || true
+            adb shell input keyevent 20; sleep 1.2
+            adb shell screencap -p /sdcard/sr5.png; adb pull /sdcard/sr5.png sr5.png || true
+            adb shell dumpsys window | grep -E "mCurrentFocus|mFocusedApp" > sr_focus.txt || true
+            cat sr_focus.txt
+            adb logcat -d | grep -A 20 "FATAL EXCEPTION" > sr_crash.txt || true
+            cat sr_crash.txt || true
+
+      - name: Publish the stills so they can be read back
+        if: always()
+        run: |
+          mkdir -p docs/settings-route
+          for f in sr0.png sr1.png sr2.png sr3.png sr4.png sr5.png sr_focus.txt sr_crash.txt; do
+            [ -f "$f" ] && cp "$f" "docs/settings-route/$f" || true
+          done
+          ls -l docs/settings-route || true
+          git config user.name "tvplus-ci"
+          git config user.email "tvplus-ci@users.noreply.github.com"
+          git add docs/settings-route
+          if git diff --cached --quiet; then
+            echo "NO STILLS CAPTURED"
+            exit 1
+          fi
+          git commit -m "settings route: emulator stills from run ${{ github.run_number }} [skip ci]"
+          git push -f origin HEAD:settings-route-evidence
