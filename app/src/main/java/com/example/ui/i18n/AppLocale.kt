@@ -75,7 +75,6 @@ fun localizedLanguageName(code: String): String = when (AppLanguage.fromCode(cod
 @Composable
 fun localizedNavLabel(tab: NavTab): String = when (tab) {
     NavTab.LIVE_TV -> tr(R.string.nav_live_tv)
-    NavTab.GUIDE -> tr(R.string.nav_guide)
     NavTab.MOVIES -> tr(R.string.nav_movies)
     NavTab.SERIES -> tr(R.string.nav_series)
     NavTab.SETTINGS -> tr(R.string.nav_settings)

@@ -77,7 +77,6 @@ class ExampleRobolectricTest {
         composeRule.onNodeWithTag("rail_profile_button").assertIsDisplayed()
         composeRule.onNodeWithTag("rail_search_button").assertIsDisplayed()
         composeRule.onNodeWithTag("rail_tab_live_tv").assertIsDisplayed()
-        composeRule.onNodeWithTag("rail_tab_guide").assertIsDisplayed()
         composeRule.onNodeWithTag("rail_tab_movies").assertIsDisplayed()
         composeRule.onNodeWithTag("rail_tab_series").assertIsDisplayed()
         composeRule.onNodeWithTag("rail_tab_settings").assertIsDisplayed()
@@ -112,10 +111,8 @@ class ExampleRobolectricTest {
             audioBounds.bottom <= previewBounds.bottom - 2f,
         )
 
-        composeRule.onNodeWithTag("guide_now_line").assertIsDisplayed()
         (1..7).forEach { num ->
             composeRule.onNodeWithTag("guide_channel_$num").assertIsDisplayed()
-            composeRule.onNodeWithTag("guide_live_prog_time_$num", useUnmergedTree = true).assertIsDisplayed()
         }
 
         // Live TV opens group + channel browser FIRST

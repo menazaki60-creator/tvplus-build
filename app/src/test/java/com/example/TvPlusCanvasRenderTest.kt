@@ -195,7 +195,7 @@ class TvPlusCanvasRenderTest {
     @Test
     fun `render guide screen in Crimson Dark and Crimson Light at 1344x756`() {
         composeRule.setContent {
-            TvCanvasFrame(tab = NavTab.GUIDE, theme = ThemePresets.CRIMSON_DARK) {
+            TvCanvasFrame(tab = NavTab.LIVE_TV, theme = ThemePresets.CRIMSON_DARK) {
                 GuideScreen(
                     channels = BundledPlaylist.channels,
                     epgByMatchKey = BundledPlaylist.generateLocalEpg(fixedNowMs).groupBy { it.channelMatchKey },
@@ -227,7 +227,7 @@ class TvPlusCanvasRenderTest {
     @Test
     fun `render guide tab without the player band at 1344x756`() {
         composeRule.setContent {
-            TvCanvasFrame(tab = NavTab.GUIDE, theme = ThemePresets.CRIMSON_DARK) {
+            TvCanvasFrame(tab = NavTab.LIVE_TV, theme = ThemePresets.CRIMSON_DARK) {
                 GuideScreen(
                     channels = BundledPlaylist.channels,
                     epgByMatchKey = BundledPlaylist.generateLocalEpg(fixedNowMs).groupBy { it.channelMatchKey },
@@ -259,7 +259,7 @@ class TvPlusCanvasRenderTest {
     @Test
     fun `render guide screen in Crimson Light at 1344x756`() {
         composeRule.setContent {
-            TvCanvasFrame(tab = NavTab.GUIDE, theme = ThemePresets.CRIMSON_LIGHT) {
+            TvCanvasFrame(tab = NavTab.LIVE_TV, theme = ThemePresets.CRIMSON_LIGHT) {
                 GuideScreen(
                     channels = BundledPlaylist.channels,
                     epgByMatchKey = BundledPlaylist.generateLocalEpg(fixedNowMs).groupBy { it.channelMatchKey },
@@ -353,7 +353,7 @@ class TvPlusCanvasRenderTest {
         // Rail geometry: 339w (wide enough for the longest label), 43h items at 63px pitch, solid #E11D2E on active item
         val railBounds = composeRule.onNodeWithTag("icon_rail_container").fetchSemanticsNode().boundsInRoot
         assertEquals(339f, railBounds.width, 1f)
-        val navTags = listOf("rail_tab_live_tv", "rail_tab_guide", "rail_tab_movies", "rail_tab_series")
+        val navTags = listOf("rail_tab_live_tv", "rail_tab_movies", "rail_tab_series")
         val navBounds = navTags.map { composeRule.onNodeWithTag(it).fetchSemanticsNode().boundsInRoot }
         navBounds.forEach { b -> assertEquals(43f, b.height, 1f) }
         for (i in 0 until navBounds.size - 1) {

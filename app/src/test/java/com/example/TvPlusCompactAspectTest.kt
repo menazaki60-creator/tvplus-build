@@ -209,16 +209,9 @@ class TvPlusCompactAspectTest {
             audioBounds.bottom <= previewBounds.bottom - 2f,
         )
 
-        // Every visible channel row's live programme block renders its time range under the title
+        // Every visible row is the channel only: number, logo, name, with no programme text.
         (1..7).forEach { num ->
-            val timeNode = composeRule.onNodeWithTag("guide_live_prog_time_$num", useUnmergedTree = true)
-            timeNode.assertIsDisplayed()
-            val timeBounds = timeNode.fetchSemanticsNode().boundsInRoot
-            val rowChannelBounds = composeRule.onNodeWithTag("guide_channel_$num").fetchSemanticsNode().boundsInRoot
-            assertTrue(
-                "Expected time range bottom (${timeBounds.bottom}) inside row $num bottom (${rowChannelBounds.bottom})",
-                timeBounds.bottom <= rowChannelBounds.bottom + 2f,
-            )
+            composeRule.onNodeWithTag("guide_channel_$num").assertIsDisplayed()
         }
     }
 

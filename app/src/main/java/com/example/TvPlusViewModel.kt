@@ -54,7 +54,7 @@ data class LogoRefreshState(
 )
 
 data class TvUiState(
-    val activeTab: NavTab = NavTab.GUIDE,
+    val activeTab: NavTab = NavTab.LIVE_TV,
     val showIntro: Boolean = false,
     val openPlaylistsOnEnter: Boolean = false,
     val showThemeSettings: Boolean = false,
@@ -242,7 +242,7 @@ class TvPlusViewModel(application: Application) : AndroidViewModel(application) 
      */
     private fun buildInitialStateSkeleton(): TvUiState {
         return TvUiState(
-            activeTab = NavTab.GUIDE,
+            activeTab = NavTab.LIVE_TV,
             showIntro = false,
             focusedMovieId = BundledPlaylist.movies.firstOrNull()?.id,
             focusedSeriesId = BundledPlaylist.series.firstOrNull()?.id,
@@ -1417,6 +1417,13 @@ class TvPlusViewModel(application: Application) : AndroidViewModel(application) 
     fun nextProgrammeFor(channel: Channel?): Programme? {
         val now = _uiState.value.nowMs
         return programmesFor(channel).filter { it.startMs > now }.minByOrNull { it.startMs }
+    }
+
+    /** The programme after the next one, for the banner's Then row. */
+    fun thenProgrammeFor(channel: Channel?): Programme? {
+        val now = _uiState.value.nowMs
+        val upcoming = programmesFor(channel).filter { it.startMs > now }.sortedBy { it.startMs }
+        return upcoming.getOrNull(1)
     }
 
     /** The playlist's own guides, or for Xtream the server's xmltv.php when none was added. */

@@ -202,6 +202,9 @@ fun TvPlusApp(viewModel: TvPlusViewModel) {
     val nextProgramme = remember(currentChannel, state.epgByMatchKey, state.nowMs, state.settings.epgEnabled) {
         viewModel.nextProgrammeFor(currentChannel)
     }
+    val thenProgramme = remember(currentChannel, state.epgByMatchKey, state.nowMs, state.settings.epgEnabled) {
+        viewModel.thenProgrammeFor(currentChannel)
+    }
 
     // Auto-clear transient status/error toast after a couple of seconds once unlocked
     LaunchedEffect(state.syncStatus, state.isLoadingContent) {
@@ -214,7 +217,7 @@ fun TvPlusApp(viewModel: TvPlusViewModel) {
     // Back handler for overlays / player / secondary tabs (disabled while locked loading)
     BackHandler(
         enabled = !state.isLoadingContent &&
-            (state.showSearch || state.showGuideOptions || state.showThemeSettings || state.isLivePlayerOpen || state.activeTab != NavTab.GUIDE),
+            (state.showSearch || state.showGuideOptions || state.showThemeSettings || state.isLivePlayerOpen || state.activeTab != NavTab.LIVE_TV),
     ) {
         when {
             state.showSearch -> viewModel.setShowSearch(false)
@@ -222,7 +225,7 @@ fun TvPlusApp(viewModel: TvPlusViewModel) {
             state.showThemeSettings -> viewModel.setShowThemeSettings(false)
             state.playback.isFullscreen -> viewModel.toggleFullscreen()
             state.activeTab == NavTab.LIVE_TV && state.isLivePlayerOpen -> viewModel.closeLivePlayer()
-            state.activeTab != NavTab.GUIDE -> viewModel.selectTab(NavTab.GUIDE)
+            state.activeTab != NavTab.LIVE_TV -> viewModel.selectTab(NavTab.LIVE_TV)
         }
     }
 
@@ -283,39 +286,6 @@ fun TvPlusApp(viewModel: TvPlusViewModel) {
 
                         Box(modifier = Modifier.weight(1f)) {
                         when (state.activeTab) {
-                            NavTab.GUIDE -> GuideScreen(
-                                guideNotice = state.epgSummary,
-                                channels = visibleChannels,
-                                countChannels = countChannels,
-                                epgByMatchKey = state.epgByMatchKey,
-                                epgLoading = state.epgLoading,
-                                epgConfigured = state.playlists.any { it.enabled && it.epgUrls.any { u -> u.startsWith("http") } },
-                                selectedCategory = state.selectedCategory,
-                                focusedChannelId = state.focusedChannelId,
-                                settings = state.settings,
-                                weather = state.weather,
-                                nowMs = state.nowMs,
-                                showOptionsMenu = state.showGuideOptions,
-                                onSelectCategory = viewModel::selectCategory,
-                                onFocusChannel = viewModel::focusChannel,
-                                onWatchChannel = viewModel::playChannel,
-                                onToggleOptionsMenu = viewModel::setShowGuideOptions,
-                                onToggleFavorite = viewModel::toggleFavorite,
-                                onToggleRecord = viewModel::toggleRecordChannel,
-                                onToggleMute = viewModel::toggleMute,
-                                onRestartChannel = { ch ->
-                                    viewModel.playChannel(ch)
-                                    viewModel.restartPlayback()
-                                },
-                                onOpenMultiView = viewModel::openMultiView,
-                                onOpenSettings = { viewModel.selectTab(NavTab.SETTINGS) },
-                                isMuted = state.playback.isMuted,
-                                recordingChannelIds = state.recordingChannelIds,
-                                isLoading = state.isLoadingContent,
-                                showPlayerBand = false,
-                                showLivePreview = true,
-                            )
-
                             NavTab.LIVE_TV -> if (!state.isLivePlayerOpen) {
                                 val enabledIds = remember(state.playlists) {
                                     state.playlists.filter { it.enabled }.map { it.id }.toSet()
@@ -333,12 +303,9 @@ fun TvPlusApp(viewModel: TvPlusViewModel) {
                                     }
                                 }
                                 GuideScreen(
-                                    guideNotice = state.epgSummary,
                                     channels = visibleChannels,
                                     countChannels = countChannels,
                                     epgByMatchKey = state.epgByMatchKey,
-                                epgLoading = state.epgLoading,
-                                epgConfigured = state.playlists.any { it.enabled && it.epgUrls.any { u -> u.startsWith("http") } },
                                     selectedCategory = state.selectedCategory,
                                     focusedChannelId = state.focusedChannelId,
                                     settings = state.settings,
@@ -386,6 +353,7 @@ fun TvPlusApp(viewModel: TvPlusViewModel) {
                                     currentChannel = currentChannel,
                                     currentProgramme = currentProgramme,
                                     nextProgramme = nextProgramme,
+                                    thenProgramme = thenProgramme,
                                     playback = state.playback,
                                     settings = state.settings,
                                     nowMs = state.nowMs,
