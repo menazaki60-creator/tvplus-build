@@ -43,6 +43,7 @@ import androidx.compose.material.icons.outlined.Videocam
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.AlertDialog
@@ -627,6 +628,26 @@ fun LiveTvScreen(
             }
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                // Settings, reachable from the player without the long-press menu. Same size and
+                // treatment as the two buttons beside it; nothing else in this row changes.
+                Box(
+                    modifier = Modifier
+                        .size(44.dp)
+                        .testTag("live_settings_button")
+                        .tvPanelCanvas(
+                            cornerRadius = 12.dp,
+                            fillColor = TvPanelDark,
+                        ),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    IconButton(onClick = onOpenSettings) {
+                        Icon(
+                            imageVector = Icons.Rounded.Settings,
+                            contentDescription = tr(R.string.settings_title),
+                            tint = TvTextPrimary,
+                        )
+                    }
+                }
                 Box(
                     modifier = Modifier
                         .size(44.dp)
