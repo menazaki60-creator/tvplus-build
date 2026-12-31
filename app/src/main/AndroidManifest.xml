@@ -4,6 +4,9 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- Without this an app is not listed under "install unknown apps" at all on Android 8+, so
+         canRequestPackageInstalls() is permanently false and the in-app update cannot install. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <!-- Optional Android TV Leanback & touch features so TV+ runs on both TV and mobile/tablet -->
     <uses-feature
