@@ -1,0 +1,14 @@
+start
+booted
+installed
+list_loaded
+column_focused
+manager_open
+actions_open
+renamed
+moved
+hide_no_unhide_row
+closed
+settings_dialog_shows_group
+settings_unhidden
+group_missing_after_unhide
