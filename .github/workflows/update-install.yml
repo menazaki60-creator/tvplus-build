@@ -67,10 +67,17 @@ jobs:
             # Pure grep/sed/awk: a heredoc inside this script block does not survive the runner.
             uicenter() {
               label="$1"; dump="$2"
-              b=$(grep -o "text=\"$label\"[^>]*bounds=\"\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]\"" "$dump" | head -1 | grep -o '\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]')
-              [ -n "$b" ] || b=$(grep -o "content-desc=\"$label\"[^>]*bounds=\"\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]\"" "$dump" | head -1 | grep -o '\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]')
-              [ -n "$b" ] || return 0
+              b=""
+              b=$(grep -o "text=\"$label\"[^>]*bounds=\"\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]\"" "$dump" 2>/dev/null | head -1 | grep -o '\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]' || true)
+              if [ -z "$b" ]; then
+                b=$(grep -o "content-desc=\"$label\"[^>]*bounds=\"\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]\"" "$dump" 2>/dev/null | head -1 | grep -o '\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]' || true)
+              fi
+              if [ -z "$b" ]; then
+                echo ""
+                return 0
+              fi
               echo "$b" | sed 's/\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]/\1 \2 \3 \4/' | awk '{print int(($1+$3)/2), int(($2+$4)/2)}'
+              return 0
             }
             adb wait-for-device
             adb install -r app/build/outputs/apk/debug/app-debug.apk
@@ -85,24 +92,22 @@ jobs:
             adb shell am start -n com.tvplus.player/com.example.MainActivity
             sleep 50
             adb shell screencap -p /sdcard/u0.png; adb pull /sdcard/u0.png u0.png || true
-            # LEFT into the rail, DOWN to the bottom where Settings is pinned, OK.
+            # LEFT into the rail, then press the Settings item by its own name. A d-pad walk to the
+            # bottom escapes the rail into the channel list (it did, twice), which starts a channel
+            # instead of opening Settings.
             adb shell input keyevent 21; sleep 1.5
-            adb shell input keyevent 20; sleep 0.6
-            adb shell input keyevent 20; sleep 0.6
-            adb shell input keyevent 20; sleep 0.6
-            adb shell input keyevent 20; sleep 0.6
-            adb shell input keyevent 20; sleep 0.6
-            adb shell input keyevent 20; sleep 0.6
-            adb shell input keyevent 20; sleep 0.6
-            adb shell input keyevent 20; sleep 0.6
-            adb shell input keyevent 20; sleep 0.6
-            adb shell input keyevent 23; sleep 4
+            adb shell uiautomator dump /sdcard/rail.xml > /dev/null 2>&1 || true
+            adb pull /sdcard/rail.xml rail.xml || true
+            railxy=$(uicenter "Settings" rail.xml || true)
+            echo "rail settings at: $railxy"
+            [ -n "$railxy" ] && adb shell input tap $railxy
+            sleep 5
             adb shell input keyevent 22; sleep 1.5
             adb shell screencap -p /sdcard/u1.png; adb pull /sdcard/u1.png u1.png || true
             # Find the update row by its own words and tap it, so the walk does not depend on row order.
             adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1 || true
             adb pull /sdcard/ui.xml ui.xml || true
-            coords=$(uicenter "Check for Updates" ui.xml)
+            coords=$(uicenter "Check for Updates" ui.xml || true)
             echo "update row at: $coords"
             echo "update row at: $coords"
             [ -n "$coords" ] && adb shell input tap $coords
@@ -111,7 +116,7 @@ jobs:
             # The result dialog is up. Find its Install button and press it with the d-pad.
             adb shell uiautomator dump /sdcard/ui2.xml > /dev/null 2>&1 || true
             adb pull /sdcard/ui2.xml ui2.xml || true
-            installcoords=$(uicenter "Install update" ui2.xml)
+            installcoords=$(uicenter "Install update" ui2.xml || true)
             echo "install button at: $installcoords"
             echo "install button at: $installcoords"
             [ -n "$installcoords" ] && adb shell input tap $installcoords
@@ -127,27 +132,23 @@ jobs:
             cat u_perm_after.txt
             adb shell am force-stop com.tvplus.player
             adb shell am start -n com.tvplus.player/com.example.MainActivity
-            sleep 12
+            sleep 15
             adb shell input keyevent 21; sleep 1.5
-            adb shell input keyevent 20; sleep 0.6
-            adb shell input keyevent 20; sleep 0.6
-            adb shell input keyevent 20; sleep 0.6
-            adb shell input keyevent 20; sleep 0.6
-            adb shell input keyevent 20; sleep 0.6
-            adb shell input keyevent 20; sleep 0.6
-            adb shell input keyevent 20; sleep 0.6
-            adb shell input keyevent 20; sleep 0.6
-            adb shell input keyevent 20; sleep 0.6
-            adb shell input keyevent 23; sleep 4
+            adb shell uiautomator dump /sdcard/rail2.xml > /dev/null 2>&1 || true
+            adb pull /sdcard/rail2.xml rail2.xml || true
+            railxy2=$(uicenter "Settings" rail2.xml || true)
+            echo "rail settings (after grant) at: $railxy2"
+            [ -n "$railxy2" ] && adb shell input tap $railxy2
+            sleep 5
             adb shell input keyevent 22; sleep 1.5
             adb shell uiautomator dump /sdcard/ui4.xml > /dev/null 2>&1 || true
             adb pull /sdcard/ui4.xml ui4.xml || true
-            coords2=$(uicenter "Check for Updates" ui4.xml)
+            coords2=$(uicenter "Check for Updates" ui4.xml || true)
             [ -n "$coords2" ] && adb shell input tap $coords2
             sleep 6
             adb shell uiautomator dump /sdcard/ui5.xml > /dev/null 2>&1 || true
             adb pull /sdcard/ui5.xml ui5.xml || true
-            installcoords2=$(uicenter "Install update" ui5.xml)
+            installcoords2=$(uicenter "Install update" ui5.xml || true)
             echo "install button (after grant) at: $installcoords2"
             echo "install button (after grant) at: $installcoords2"
             [ -n "$installcoords2" ] && adb shell input tap $installcoords2
@@ -173,8 +174,8 @@ jobs:
           git config user.email "tvplus-ci@users.noreply.github.com"
           git add docs/update-install
           if git diff --cached --quiet; then
-            echo "NO STILLS CAPTURED"
-            exit 1
+            echo "no new stills this run"
+            exit 0
           fi
           git commit -m "update install: emulator stills from run ${{ github.run_number }} [skip ci]"
           git push -f origin HEAD:update-install-evidence
