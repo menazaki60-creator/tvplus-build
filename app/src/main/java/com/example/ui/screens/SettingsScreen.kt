@@ -170,6 +170,13 @@ fun SettingsScreen(
         if (updateWasChecking && !updateStatus.checking) showUpdateDialog = true
         updateWasChecking = updateStatus.checking
     }
+    // The download and the install are part of the same promise as the check: the screen has to
+    // say what is happening while it happens, not only when it is over.
+    LaunchedEffect(updateStatus.statusKey) {
+        if (updateStatus.statusKey in setOf("downloading", "ready", "error", "permission")) {
+            showUpdateDialog = true
+        }
+    }
     // The panel is a sibling of the rail. Geometry-based focus search does not reliably
     // enter it (RIGHT from the rail's Settings item lands on the rail's search button),
     // so the first row takes focus explicitly when Settings opens.
@@ -857,7 +864,13 @@ private fun UpdateResultDialog(
         },
         confirmButton = {
             val primaryFocus = com.example.ui.components.rememberOpenFocus()
-            if (hasUpdate) {
+            val busy = status.statusKey == "downloading"
+            if (busy) {
+                TextButton(
+                    onClick = onDismiss,
+                    modifier = Modifier.focusRequester(primaryFocus).tvFocusRing(RoundedCornerShape(12.dp)),
+                ) { Text(tr(R.string.close), color = TvTextMuted, fontSize = 14.sp) }
+            } else if (hasUpdate) {
                 TextButton(
                     onClick = onInstall,
                     modifier = Modifier.focusRequester(primaryFocus).tvFocusRing(RoundedCornerShape(12.dp)),
@@ -870,8 +883,10 @@ private fun UpdateResultDialog(
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss, modifier = Modifier.tvFocusRing(RoundedCornerShape(12.dp))) {
-                Text(tr(R.string.close), color = TvTextMuted, fontSize = 14.sp)
+            if (status.statusKey != "downloading") {
+                TextButton(onClick = onDismiss, modifier = Modifier.tvFocusRing(RoundedCornerShape(12.dp))) {
+                    Text(tr(R.string.close), color = TvTextMuted, fontSize = 14.sp)
+                }
             }
         },
     )
