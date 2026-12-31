@@ -37,6 +37,29 @@ const val UPDATE_MANIFEST_URL = "https://api.github.com/repos/menazaki60-creator
 
 class TvRepository(private val context: Context) {
 
+    // Group order and renames are ordered and paired, so they cannot ride in a string set.
+    // The separators are unit/record separators, which a channel name never carries.
+    private const val SEP = "\u001f"
+    private const val PAIR = "\u001e"
+
+    private fun encodeList(items: List<String>): String = items.joinToString(SEP)
+
+    private fun decodeList(raw: String?): List<String> =
+        raw?.takeIf { it.isNotEmpty() }?.split(SEP) ?: emptyList()
+
+    private fun encodePairs(pairs: Map<String, String>): String =
+        pairs.entries.joinToString(SEP) { it.key + PAIR + it.value }
+
+    private fun decodePairs(raw: String?): Map<String, String> {
+        if (raw.isNullOrEmpty()) return emptyMap()
+        val out = LinkedHashMap<String, String>()
+        for (entry in raw.split(SEP)) {
+            val cut = entry.indexOf(PAIR)
+            if (cut > 0) out[entry.substring(0, cut)] = entry.substring(cut + PAIR.length)
+        }
+        return out
+    }
+
     private object Keys {
         val USE_LOGOS = booleanPreferencesKey("use_runtime_logos")
         val CLEAN_NAMES = booleanPreferencesKey("clean_channel_names")
@@ -47,6 +70,8 @@ class TvRepository(private val context: Context) {
         val SUBTITLES_ENABLED = booleanPreferencesKey("subtitles_enabled")
         val INTRO_DONE = booleanPreferencesKey("has_completed_intro")
         val HIDDEN_GROUPS = stringSetPreferencesKey("hidden_groups")
+        val GROUP_ORDER = stringPreferencesKey("group_order")
+        val GROUP_RENAMES = stringPreferencesKey("group_renames")
         val HIDDEN_CHANNELS = stringSetPreferencesKey("hidden_channels")
         val FAVORITE_CHANNELS = stringSetPreferencesKey("favorite_channels")
         val ACTIVE_PROFILE = stringPreferencesKey("active_profile")
@@ -79,6 +104,8 @@ class TvRepository(private val context: Context) {
             subtitlesEnabled = prefs[Keys.SUBTITLES_ENABLED] ?: false,
             hasCompletedIntro = prefs[Keys.INTRO_DONE] ?: true,
             hiddenGroups = prefs[Keys.HIDDEN_GROUPS] ?: emptySet(),
+            groupOrder = decodeList(prefs[Keys.GROUP_ORDER]),
+            groupRenames = decodePairs(prefs[Keys.GROUP_RENAMES]),
             hiddenChannelIds = prefs[Keys.HIDDEN_CHANNELS] ?: emptySet(),
             favoriteChannelIds = prefs[Keys.FAVORITE_CHANNELS] ?: emptySet(),
             activeProfileName = prefs[Keys.ACTIVE_PROFILE] ?: "Living Room",
@@ -119,6 +146,8 @@ class TvRepository(private val context: Context) {
             prefs[Keys.SUBTITLES_ENABLED] = next.subtitlesEnabled
             prefs[Keys.INTRO_DONE] = next.hasCompletedIntro
             prefs[Keys.HIDDEN_GROUPS] = next.hiddenGroups
+            prefs[Keys.GROUP_ORDER] = encodeList(next.groupOrder)
+            prefs[Keys.GROUP_RENAMES] = encodePairs(next.groupRenames)
             prefs[Keys.HIDDEN_CHANNELS] = next.hiddenChannelIds
             prefs[Keys.FAVORITE_CHANNELS] = next.favoriteChannelIds
             prefs[Keys.ACTIVE_PROFILE] = next.activeProfileName
