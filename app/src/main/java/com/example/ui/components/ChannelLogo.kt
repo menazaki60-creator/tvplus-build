@@ -132,6 +132,10 @@ fun ChannelLogoBadge(
             val request = remember(logoUrl, widthPx, heightPx) {
                 ImageRequest.Builder(context)
                     .data(logoUrl)
+                    // Wikimedia answers 403 to OkHttp's own user agent and to an empty one, so
+                    // every wikimedia logo failed to load while the file itself was fine. A real
+                    // name on the request is what the host asks for.
+                    .addHeader("User-Agent", "TVPlus/1.0 (Android TV)")
                     .size(widthPx, heightPx)
                     .memoryCacheKey("${logoUrl}_${widthPx}x${heightPx}")
                     .diskCacheKey(logoUrl)
