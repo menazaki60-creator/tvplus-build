@@ -72,7 +72,7 @@ jobs:
           mkdir -p docs/groups
           cp "${GITHUB_WORKSPACE}/stage.txt" docs/groups/stage.txt || true
           echo "run ${GITHUB_RUN_NUMBER} at $(date -u +%H:%M:%SZ)" > docs/groups/run.txt
-          for f in stage.txt g0.png g1.png g2.png g3.png g4.png g5.png g6.png g7.png g8.png ui0.xml ui1.xml ui2.xml ui3.xml ui4.xml ui5.xml ui6.xml ui7.xml ui8.xml g_focus.txt g_crash.txt; do
+          for f in stage.txt g0.png g1.png g2.png g3.png g4.png g5.png g6.png g7.png g8.png ui0.xml ui1.xml ui2.xml ui3.xml ui4.xml ui5.xml ui6.xml ui7.xml ui8.xml g_focus.txt g_crash.txt ui7b.xml g7b.png unhide.txt unhide_text.txt; do
             [ -f "$f" ] && cp "$f" "docs/groups/$f" || true
           done
           ls -l docs/groups || true
