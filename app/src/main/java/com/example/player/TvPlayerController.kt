@@ -108,9 +108,22 @@ class TvPlayerController(
             return
         }
         currentStreamUrl = url
-        player.setMediaItem(MediaItem.fromUri(url))
-        player.prepare()
-        player.playWhenReady = true
+        // Building a media source can throw for a stream the player has no module for (a DASH URL
+        // with no DASH dependency did exactly that and took the whole app down on a channel
+        // change). A stream that cannot be prepared is a dead channel, not a crash: hand it to the
+        // hop path the same way an empty URL is.
+        val started = runCatching {
+            player.setMediaItem(MediaItem.fromUri(url))
+            player.prepare()
+            player.playWhenReady = true
+        }
+        if (started.isFailure) {
+            currentStreamUrl = null
+            val reason = started.exceptionOrNull()?.let { err ->
+                err.cause?.javaClass?.simpleName ?: err.javaClass.simpleName
+            } ?: "Unsupported stream"
+            onDeadChannelHop(++consecutiveFailures, reason)
+        }
     }
 
     fun togglePlayPause() {
