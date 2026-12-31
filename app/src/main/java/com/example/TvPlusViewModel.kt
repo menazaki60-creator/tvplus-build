@@ -1419,6 +1419,13 @@ class TvPlusViewModel(application: Application) : AndroidViewModel(application) 
         return programmesFor(channel).filter { it.startMs > now }.minByOrNull { it.startMs }
     }
 
+    /** The programme after the next one, for the banner's Then row. */
+    fun thenProgrammeFor(channel: Channel?): Programme? {
+        val now = _uiState.value.nowMs
+        val upcoming = programmesFor(channel).filter { it.startMs > now }.sortedBy { it.startMs }
+        return upcoming.getOrNull(1)
+    }
+
     /** The playlist's own guides, or for Xtream the server's xmltv.php when none was added. */
     private fun guideUrlsFor(playlist: PlaylistSource): List<String> {
         if (playlist.type != PlaylistType.XTREAM || playlist.epgUrls.isNotEmpty()) return playlist.epgUrls
