@@ -149,7 +149,7 @@ uicenter() {
 
 adb shell input keyevent 21; sleep 1.5
 dump rail
-xy=$(uicenter "Settings" rail)
+xy=$(uicenter "Settings" rail.xml)
 echo "rail settings at: $xy" > settings_unhide.txt
 [ -n "$xy" ] && adb shell input tap $xy
 sleep 5
@@ -165,7 +165,7 @@ uifind() {
 }
 found=""
 for i in $(seq 1 14); do
-  xy=$(uifind "Hidden Groups" set1)
+  xy=$(uifind "Hidden Groups" set1.xml)
   if [ -n "$xy" ]; then found="$xy"; break; fi
   adb shell input keyevent 20; sleep 0.6
   dump set1
@@ -181,7 +181,7 @@ if ! has "Group: Lebanon" set2; then stage settings_dialog_no_group; exit 0; fi
 stage settings_dialog_shows_group
 
 # Unhide it from the dialog, then confirm the row is gone.
-xy=$(uicenter "Unhide" set2)
+xy=$(uicenter "Unhide" set2.xml)
 echo "unhide button at: $xy" >> settings_unhide.txt
 [ -n "$xy" ] && adb shell input tap $xy
 sleep 3
@@ -191,7 +191,7 @@ if has "Group: Lebanon" set3; then stage settings_unhide_did_nothing; exit 0; fi
 stage settings_unhidden
 
 # Close the dialog, go back to the guide and look for the group in the column again.
-xy=$(uicenter "Close" set3)
+xy=$(uicenter "Close" set3.xml)
 [ -n "$xy" ] && adb shell input tap $xy
 sleep 3
 adb shell am force-stop com.tvplus.player
