@@ -1,0 +1,9 @@
+  mCurrentFocus=Window{d7fa2e6 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+  mFocusedApp=ActivityRecord{951a9f5 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity t7}
+  mCurrentFocus=Window{4bd8123 u0 com.tvplus.player/com.example.MainActivity}
+  mFocusedApp=ActivityRecord{d5dd64a u0 com.tvplus.player/com.example.MainActivity t9}
+  mCurrentFocus=Window{4bd8123 u0 com.tvplus.player/com.example.MainActivity}
+  mFocusedApp=ActivityRecord{d5dd64a u0 com.tvplus.player/com.example.MainActivity t9}
+  mCurrentFocus=Window{4bd8123 u0 com.tvplus.player/com.example.MainActivity}
+  mFocusedApp=ActivityRecord{d5dd64a u0 com.tvplus.player/com.example.MainActivity t9}
+  mCurrentFocus=Window{4bd8123 u0 com.tvplus.player/com.example.MainActivity}

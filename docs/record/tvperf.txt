@@ -1,0 +1,29 @@
+--------- beginning of main
+12-31 06:26:32.035  3816  3816 I TVPERF  : warm start readMs=15 playlists=1 channels=10 epg=0 bundledCount=10 bundledLastUpdatedMs=1798698392019 hasCompletedIntro=true showIntro=false
+12-31 06:26:32.292  3816  3816 I TVPERF  : intro state showIntro=false splashDone=false startupReady=true hasCompletedIntro=true channels=10 playlists=1
+12-31 06:26:32.295  3816  3816 I TVPERF  : opening composed
+12-31 06:26:32.299  3816  3816 I TVPERF  : opening frame1 atMs=227 value=0.0
+12-31 06:26:32.299  3816  3816 I TVPERF  : opening t=227ms value=0.0 frames=1 animMs=0
+12-31 06:26:32.821  3816  3816 I TVPERF  : opening t=749ms value=0.381 frames=8 animMs=381
+12-31 06:26:33.425  3816  3895 I TVPERF  : opening player start atMs=1279 createMs=1270 durationMs=3030 started=true
+12-31 06:26:33.548  3816  3816 I TVPERF  : opening t=1476ms value=0.942 frames=19 animMs=942
+12-31 06:26:34.287  3816  3816 I TVPERF  : opening t=2215ms value=1.337 frames=29 animMs=1337
+12-31 06:26:34.707  3816  3886 I TVPERF  : bundled epg header=https://epg.kanya.io/us/guide.xml.gz
+12-31 06:26:34.807  3816  3816 I TVPERF  : opening t=2735ms value=1.74 frames=35 animMs=1740
+12-31 06:26:35.368  3816  3816 I TVPERF  : opening t=3296ms value=2.301 frames=47 animMs=2301
+12-31 06:26:35.617  3816  3886 I TVPERF  : parseM3u rows=11126 chunks=2 cores=2 loopMs=902 totalMs=910
+12-31 06:26:35.617  3816  3886 I TVPERF  : bundled ok host=cdn.jsdelivr.net bytes=2522695 fetchMs=2669 parseMs=910 channels=11126
+12-31 06:26:35.618  3816  3886 I TVPERF  : list applied playlist=bundled_free channels=11126 atMs=1798698395618
+12-31 06:26:35.936  3816  3816 I TVPERF  : opening t=3864ms value=2.84 frames=63 animMs=2840
+12-31 06:26:36.402  3816  3816 I TVPERF  : opening animation finish value=3.0 animMs=3000 audioMs=3051 audioDurationMs=3030 audioPositionMs=1205 wallMs=4330 frames=76 endedBy=audio
+12-31 06:26:36.402  3816  3816 I TVPERF  : opening finished dtMs=4331
+12-31 06:26:36.418  3816  3816 I TVPERF  : opening player release atMs=4343 positionMs=1218 playing=true animMs=3000
+12-31 06:26:36.719  3816  3886 I TVPERF  : epg manifest host=raw.githubusercontent.com file=free-epg-e463611265fc.tsv.gz ms=470
+12-31 06:26:37.097  3816  3816 I TVPERF  : intro state showIntro=false splashDone=true startupReady=true hasCompletedIntro=true channels=11126 playlists=1
+12-31 06:26:37.105  3816  3816 I TVPERF  : guide rows=10 of 12 rowHeight=30.818182 needed=33.0 inner=416.0 ruler=31.0 gap=4.0 fontScale=1.0
+12-31 06:26:37.215  3816  3886 I TVPERF  : epg rows lines=33 accepted=33 readMs=0 splitMs=0 buildMs=213 perRowUs=6477 chunkUs=[6485] heapMb=14->17 names=6
+12-31 06:26:37.215  3816  3886 I TVPERF  : epg compact totalMs=214 rawBytes=772 xmlBytes=3301 lines=33 programmes=33
+12-31 06:26:37.215  3816  3886 I TVPERF  : epg url=raw.githubusercontent.com/menazaki60-cre compact=true wanted=11126 programmes=33 parseMs=484
+12-31 06:26:37.739  3816  3816 I TVPERF  : guide rows=10 of 12 rowHeight=34.3 needed=33.0 inner=416.0 ruler=31.0 gap=4.0 fontScale=1.0
+12-31 06:26:43.790  3816  3886 I TVPERF  : epg coverage covered=6 total=11126 guides=1 guide=raw.githubusercontent.com/free-epg-e463611265fc.tsv.gz
+12-31 06:26:43.792  3816  3886 I TVPERF  : epg skip guides=1 already parsed

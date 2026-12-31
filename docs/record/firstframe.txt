@@ -1,0 +1,1 @@
+12-31 06:26:32.298   521   538 I ActivityTaskManager: Displayed com.tvplus.player/com.example.MainActivity for user 0: +1s361ms
