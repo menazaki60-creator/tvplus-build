@@ -73,6 +73,8 @@ class TvRepository(private val context: Context) {
             epgEnabled = prefs[Keys.EPG_ENABLED] ?: true,
             crashReportingEnabled = prefs[Keys.CRASH_REPORTING] ?: true,
             autoplayNext = prefs[Keys.AUTOPLAY_NEXT] ?: true,
+            resumeLastChannel = prefs[androidx.datastore.preferences.core.booleanPreferencesKey("resume_last")] ?: true,
+            bannerSeconds = prefs[androidx.datastore.preferences.core.intPreferencesKey("banner_seconds")] ?: 5,
             preferSurroundAudio = prefs[Keys.PREFER_SURROUND] ?: true,
             subtitlesEnabled = prefs[Keys.SUBTITLES_ENABLED] ?: false,
             hasCompletedIntro = prefs[Keys.INTRO_DONE] ?: true,
@@ -108,6 +110,8 @@ class TvRepository(private val context: Context) {
         context.tvDataStore.edit { prefs ->
             prefs[Keys.USE_LOGOS] = next.useRuntimeLogoLibrary
             prefs[Keys.CLEAN_NAMES] = next.cleanChannelNames
+            prefs[androidx.datastore.preferences.core.booleanPreferencesKey("resume_last")] = next.resumeLastChannel
+            prefs[androidx.datastore.preferences.core.intPreferencesKey("banner_seconds")] = next.bannerSeconds
             prefs[Keys.EPG_ENABLED] = next.epgEnabled
             prefs[Keys.CRASH_REPORTING] = next.crashReportingEnabled
             prefs[Keys.AUTOPLAY_NEXT] = next.autoplayNext
