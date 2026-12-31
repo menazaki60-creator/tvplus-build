@@ -27,6 +27,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -34,7 +35,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -71,6 +79,11 @@ fun IconRail(
     railWidth: Dp = 339.dp,
 ) {
     var expanded by remember { mutableStateOf(false) }
+    // The rail is a column of six focusable rows: search, four tabs, settings. Focus is moved here
+    // by index so DOWN at the bottom stops at Settings instead of falling into the channel list,
+    // which used to happen and started a channel instead of opening Settings.
+    val railFocus = remember { List(6) { FocusRequester() } }
+    var railIndex by remember { mutableIntStateOf(-1) }
     BoxWithConstraints(
         modifier = modifier
             .width(if (expanded) railWidth else 86.dp)
@@ -100,7 +113,26 @@ fun IconRail(
             modifier = Modifier
                 .fillMaxHeight()
                 .fillMaxWidth()
-                .padding(vertical = railPadV, horizontal = 12.dp),
+                .padding(vertical = railPadV, horizontal = 12.dp)
+                .onPreviewKeyEvent { event ->
+                    if (event.type != KeyEventType.KeyDown || railIndex < 0) return@onPreviewKeyEvent false
+                    when (event.key) {
+                        // Inside the rail, up and down stay inside the rail. At the ends they are
+                        // swallowed rather than handed to the content, which is what used to steal
+                        // the focus and open a channel.
+                        Key.DirectionDown -> {
+                            val next = (railIndex + 1).coerceAtMost(railFocus.lastIndex)
+                            if (next != railIndex) runCatching { railFocus[next].requestFocus() }
+                            true
+                        }
+                        Key.DirectionUp -> {
+                            val prev = (railIndex - 1).coerceAtLeast(0)
+                            if (prev != railIndex) runCatching { railFocus[prev].requestFocus() }
+                            true
+                        }
+                        else -> false
+                    }
+                },
             horizontalAlignment = Alignment.Start,
         ) {
             // Search sits at the top of the rail; the profile circle that used to share this
@@ -117,10 +149,14 @@ fun IconRail(
                         .size(topBtnSize)
                         .testTag("rail_search_button")
                         .semantics { contentDescription = searchCd }
+                        .focusRequester(railFocus[0])
                         .tvInteractive(
                             focused = searchFocused,
                             focusScale = 1.05f,
-                            onFocusChange = { searchFocused = it },
+                            onFocusChange = {
+                                searchFocused = it
+                                if (it) railIndex = 0
+                            },
                             onClick = onOpenSearch,
                         )
                         .tvPanelCanvas(
@@ -154,6 +190,8 @@ fun IconRail(
                 verticalArrangement = Arrangement.spacedBy(itemGap),
             ) {
                 RailNavItem(
+                    focusRequester = railFocus[1],
+                    onFocused = { railIndex = 1 },
                     tab = NavTab.LIVE_TV,
                     icon = Icons.Rounded.LiveTv,
                     accentColor = TvTextSecondary,
@@ -163,6 +201,8 @@ fun IconRail(
                     onClick = { onSelectTab(NavTab.LIVE_TV) },
                 )
                 RailNavItem(
+                    focusRequester = railFocus[2],
+                    onFocused = { railIndex = 2 },
                     tab = NavTab.GUIDE,
                     icon = Icons.AutoMirrored.Rounded.ViewList,
                     accentColor = TvTextSecondary,
@@ -172,6 +212,8 @@ fun IconRail(
                     onClick = { onSelectTab(NavTab.GUIDE) },
                 )
                 RailNavItem(
+                    focusRequester = railFocus[3],
+                    onFocused = { railIndex = 3 },
                     tab = NavTab.MOVIES,
                     icon = Icons.Rounded.Movie,
                     accentColor = TvTextSecondary,
@@ -181,6 +223,8 @@ fun IconRail(
                     onClick = { onSelectTab(NavTab.MOVIES) },
                 )
                 RailNavItem(
+                    focusRequester = railFocus[4],
+                    onFocused = { railIndex = 4 },
                     tab = NavTab.SERIES,
                     icon = Icons.Rounded.Tv,
                     accentColor = TvTextSecondary,
@@ -195,6 +239,8 @@ fun IconRail(
 
             // Settings pinned at bottom, matching 52dp height
             RailNavItem(
+                focusRequester = railFocus[5],
+                onFocused = { railIndex = 5 },
                 tab = NavTab.SETTINGS,
                 icon = Icons.Rounded.Settings,
                 accentColor = TvTextSecondary,
@@ -209,6 +255,8 @@ fun IconRail(
 
 @Composable
 private fun RailNavItem(
+    focusRequester: FocusRequester,
+    onFocused: () -> Unit,
     tab: NavTab,
     icon: ImageVector,
     accentColor: Color,
@@ -237,10 +285,14 @@ private fun RailNavItem(
             .height(itemHeight)
             .testTag("rail_tab_${tab.name.lowercase()}")
             .semantics { contentDescription = navLabel }
+            .focusRequester(focusRequester)
             .tvInteractive(
                 focused = focused,
                 focusScale = 1.02f,
-                onFocusChange = { focused = it },
+                onFocusChange = {
+                    focused = it
+                    if (it) onFocused()
+                },
                 onClick = onClick,
             )
             .tvPanelCanvas(
