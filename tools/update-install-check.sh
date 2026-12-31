@@ -44,6 +44,17 @@ press_update_row() {
   adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1
   adb pull /sdcard/ui.xml ui.xml > /dev/null 2>&1
   xy=$(uicenter "Check for Updates" ui.xml)
+  if [ -z "$xy" ]; then
+    # Settings lists a "Updates" row; the check itself is on the page behind it. Without this
+    # step the tap never happened and the run still went green, which is worse than a failure.
+    xy=$(uicenter "Updates" ui.xml)
+    echo "updates row at: $xy"
+    if [ -n "$xy" ]; then adb shell input tap $xy; fi
+    sleep 5
+    adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1
+    adb pull /sdcard/ui.xml ui.xml > /dev/null 2>&1
+    xy=$(uicenter "Check for Updates" ui.xml)
+  fi
   echo "update row at: $xy"
   if [ -n "$xy" ]; then adb shell input tap $xy; fi
   sleep 6
