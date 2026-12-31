@@ -1,6 +1,8 @@
 package com.example.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -84,15 +85,14 @@ fun GroupManager(
                 color = TvTextPrimary,
                 style = MaterialTheme.typography.titleMedium,
             )
-            LazyColumn(
-                modifier = Modifier.fillMaxWidth().weight(1f),
+            Column(
+                modifier = Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 if (entries.isEmpty()) {
                     Text(tr(R.string.groups_empty), color = TvTextMuted, fontSize = 13.sp)
                 }
-                items(entries.size) { index ->
-                    val entry = entries[index]
+                entries.forEachIndexed { index, entry ->
                     GroupManagerRow(
                         tag = "group_row_${entry.original.lowercase().replace(" ", "_")}",
                         title = entry.label,
