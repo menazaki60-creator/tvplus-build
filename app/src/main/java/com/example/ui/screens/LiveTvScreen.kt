@@ -378,12 +378,16 @@ fun LiveTvScreen(
                                     showChannelDrawer = true
                                     true
                                 }
+                                // Down is the next channel in the list, the same direction the
+                                // drawer moves. It was the other way round, so after a dead
+                                // channel was skipped the next press walked straight back onto
+                                // the channel it had just skipped away from.
                                 event.key == Key.DirectionUp -> {
-                                    onNextChannel()
+                                    onPreviousChannel()
                                     true
                                 }
                                 event.key == Key.DirectionDown -> {
-                                    onPreviousChannel()
+                                    onNextChannel()
                                     true
                                 }
                                 // His spec: left opens the channel list, right opens options.
