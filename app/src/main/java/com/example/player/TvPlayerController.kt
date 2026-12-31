@@ -80,7 +80,7 @@ class TvPlayerController(
                                     onDeadChannelHop(consecutiveFailures, reason)
                                 } else {
                                     consecutiveFailures = 0
-                                    onMaxHopsReached("Stream offline after $maxDeadChannelHops hops ($reason)")
+                                    onMaxHopsReached("Stream offline ($reason)")
                                 }
                             }
                         }
