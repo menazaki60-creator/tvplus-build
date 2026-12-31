@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ViewList
 import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.LiveTv
 import androidx.compose.material.icons.rounded.Movie
@@ -79,10 +78,10 @@ fun IconRail(
     railWidth: Dp = 339.dp,
 ) {
     var expanded by remember { mutableStateOf(false) }
-    // The rail is a column of six focusable rows: search, four tabs, settings. Focus is moved here
+    // The rail is a column of five focusable rows: search, three tabs, settings. Focus is moved here
     // by index so DOWN at the bottom stops at Settings instead of falling into the channel list,
     // which used to happen and started a channel instead of opening Settings.
-    val railFocus = remember { List(6) { FocusRequester() } }
+    val railFocus = remember { List(5) { FocusRequester() } }
     var railIndex by remember { mutableIntStateOf(-1) }
     BoxWithConstraints(
         modifier = modifier
@@ -203,17 +202,6 @@ fun IconRail(
                 RailNavItem(
                     focusRequester = railFocus[2],
                     onFocused = { railIndex = 2 },
-                    tab = NavTab.GUIDE,
-                    icon = Icons.AutoMirrored.Rounded.ViewList,
-                    accentColor = TvTextSecondary,
-                    active = activeTab == NavTab.GUIDE,
-                    expanded = expanded,
-                    itemHeight = itemHeight,
-                    onClick = { onSelectTab(NavTab.GUIDE) },
-                )
-                RailNavItem(
-                    focusRequester = railFocus[3],
-                    onFocused = { railIndex = 3 },
                     tab = NavTab.MOVIES,
                     icon = Icons.Rounded.Movie,
                     accentColor = TvTextSecondary,
@@ -223,8 +211,8 @@ fun IconRail(
                     onClick = { onSelectTab(NavTab.MOVIES) },
                 )
                 RailNavItem(
-                    focusRequester = railFocus[4],
-                    onFocused = { railIndex = 4 },
+                    focusRequester = railFocus[3],
+                    onFocused = { railIndex = 3 },
                     tab = NavTab.SERIES,
                     icon = Icons.Rounded.Tv,
                     accentColor = TvTextSecondary,
@@ -239,8 +227,8 @@ fun IconRail(
 
             // Settings pinned at bottom, matching 52dp height
             RailNavItem(
-                focusRequester = railFocus[5],
-                onFocused = { railIndex = 5 },
+                focusRequester = railFocus[4],
+                onFocused = { railIndex = 4 },
                 tab = NavTab.SETTINGS,
                 icon = Icons.Rounded.Settings,
                 accentColor = TvTextSecondary,
