@@ -37,16 +37,17 @@ dump ui0
 shot d0
 stage list_loaded
 
-# The channel under the focus before anything fails. RIGHT into the group column and back so the
-# channel list has the focus, then read what the banner says it is playing.
-adb shell input keyevent 21; sleep 1.5
-adb shell input keyevent 22; sleep 1.5
-# RIGHT once more: the first RIGHT lands on the Groups entry, the second reaches the channel list.
-adb shell input keyevent 22; sleep 1.5
-dump ui1
-shot d1
-before=$(texts ui1 | head -1)
-echo "before: $before" > verdict.txt
+# A channel row on the right of the guide, found by name and tapped. The d-pad walk to it drifted
+# in earlier runs, and a tap on the row is the same press the remote makes.
+uifind() {
+  frag="$1"; dump="$2"
+  b=$(grep -o "text=\"[^\"]*$frag[^\"]*\"[^>]*bounds=\"\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]\"" "$dump" 2>/dev/null | head -1 | grep -o '\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]')
+  [ -z "$b" ] && { echo ""; return 0; }
+  echo "$b" | sed 's/\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]/\1 \2 \3 \4/' | awk '{print int(($1+$3)/2), int(($2+$4)/2)}'
+}
+target=$(uifind "Al Ittihad" ui0.xml)
+echo "channel row at: $target" > verdict.txt
+if [ -z "$target" ]; then stage no_channel_row; exit 0; fi
 stage focused
 
 # Cut the network: the playlist is already cached, so the list still works and the streams do not.
@@ -56,8 +57,17 @@ adb shell svc data disable > /dev/null 2>&1
 sleep 4
 stage network_off
 
-# Press OK on the focused channel: this is the moment a dead stream is opened.
-adb shell input keyevent 23
+# Tap the channel row: this is the moment a dead stream is opened.
+adb shell input tap $target
+sleep 3
+dump ui1
+# A tap that only selected the row leaves the guide on screen; the remote's OK then opens it.
+if grep -q 'text="Al Mayadeen TV"' ui1.xml; then
+  echo "tap did not open, pressing OK" >> verdict.txt
+  adb shell input keyevent 23
+  sleep 2
+  dump ui1b
+fi
 sleep 14
 dump ui2
 shot d2
