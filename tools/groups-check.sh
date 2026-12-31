@@ -118,8 +118,12 @@ for i in $(seq 1 5); do adb shell input keyevent 20; sleep 0.4; done
 adb shell input keyevent 23; sleep 2
 dump ui7
 shot g7
-# A hidden group leaves the list and comes back as a row with Unhide, which nothing else shows.
-if has "Unhide" ui7; then stage hidden; else stage hide_no_unhide_row; exit 0; fi
+# A hidden group leaves the list and comes back as a row with Unhide, below the visible rows, so
+# walk to the bottom of the list before looking for it.
+for i in $(seq 1 10); do adb shell input keyevent 20; sleep 0.3; done
+dump ui7b
+shot g7b
+if has "Unhide" ui7b; then stage hidden; else stage hide_no_unhide_row; exit 0; fi
 
 # Close the manager and look at the column. Extra DOWNs clamp on the Close row.
 for i in $(seq 1 12); do adb shell input keyevent 20; sleep 0.3; done
