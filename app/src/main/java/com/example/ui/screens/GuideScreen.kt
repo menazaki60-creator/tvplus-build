@@ -2,6 +2,8 @@ package com.example.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Arrangement
@@ -539,6 +541,14 @@ private fun GuideGroupsStrip(
             .padding(6.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
+        // The playlist can carry a dozen groups or more, and the column has one fixed height.
+        // The rows scroll inside it so the pinned entry below always has room and stays reachable.
+        Column(
+            modifier = Modifier
+                .weight(1f, fill = false)
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
         categories.forEach { cat ->
             val count = if (cat == "All Channels") channels.size
             else channels.count { it.group.equals(cat, ignoreCase = true) }
@@ -584,8 +594,10 @@ private fun GuideGroupsStrip(
             }
         }
 
+        }
+
         // The way into group management from the column itself, reachable with the d-pad.
-        Spacer(modifier = Modifier.weight(1f))
+        Spacer(modifier = Modifier.height(4.dp))
         var manageFocused by remember { mutableStateOf(false) }
         Row(
             modifier = Modifier
