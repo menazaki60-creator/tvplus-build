@@ -1,0 +1,10 @@
+start
+booted
+installed
+list_loaded
+settings_open
+checked
+pressed_install_before_grant
+granted
+pressed_install_after_grant
+done
