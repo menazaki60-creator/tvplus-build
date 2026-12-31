@@ -2,8 +2,8 @@ package com.example.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Arrangement
@@ -541,15 +541,14 @@ private fun GuideGroupsStrip(
             .padding(6.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        // The playlist can carry a dozen groups or more, and the column has one fixed height.
-        // The rows scroll inside it so the pinned entry below always has room and stays reachable.
-        Column(
-            modifier = Modifier
-                .weight(1f, fill = false)
-                .verticalScroll(rememberScrollState()),
+        // The playlist can carry a dozen groups or more and the column has one fixed height, so
+        // the rows live in a LazyColumn: focus walks past the visible window and scrolls it,
+        // which a plain scrollable Column does not do (the walk parked on the last visible row).
+        LazyColumn(
+            modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-        categories.forEach { cat ->
+        items(categories) { cat ->
             val count = if (cat == "All Channels") channels.size
             else channels.count { it.group.equals(cat, ignoreCase = true) }
             val active = cat == selectedCategory
