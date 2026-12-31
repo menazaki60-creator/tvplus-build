@@ -64,7 +64,7 @@ jobs:
           script: |
             set -x
             set +e
-            stage() { echo "$1" >> stage.txt; }
+            stage() { echo "$1" >> "${GITHUB_WORKSPACE:-.}/stage.txt"; }
             # Centre of the first node whose text or content-desc matches, from a uiautomator dump.
             # Pure grep/sed/awk: a heredoc inside this script block does not survive the runner.
             uicenter() {
@@ -177,6 +177,8 @@ jobs:
         if: always()
         run: |
           mkdir -p docs/update-install
+          cp "${GITHUB_WORKSPACE}/stage.txt" docs/update-install/stage.txt || true
+          echo "run ${GITHUB_RUN_NUMBER} at $(date -u +%H:%M:%SZ)" > docs/update-install/run.txt
           for f in stage.txt u0.png u1.png u2.png u3.png u4.png u5.png ui.xml ui2.xml ui3.xml ui4.xml ui5.xml u_perm_before.txt u_perm_after.txt u_focus3.txt u_focus4.txt u_crash.txt u_files.txt; do
             [ -f "$f" ] && cp "$f" "docs/update-install/$f" || true
           done
