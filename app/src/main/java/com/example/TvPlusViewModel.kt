@@ -111,8 +111,8 @@ class TvPlusViewModel(application: Application) : AndroidViewModel(application) 
                 it.copy(
                     playback = it.playback.copy(
                         isBuffering = false,
-                        errorMessage = err,
-                        errorMsg = LocalizedMessage(R.string.msg_stream_error, listOf(err)),
+                        errorMessage = "not available",
+                        errorMsg = LocalizedMessage(R.string.player_not_available, emptyList()),
                         hopStatusMessage = null,
                         hopStatus = null,
                     )
@@ -486,8 +486,8 @@ class TvPlusViewModel(application: Application) : AndroidViewModel(application) 
             it.copy(
                 playback = it.playback.copy(
                     isBuffering = false,
-                    errorMessage = "Stream error: $reason",
-                    errorMsg = LocalizedMessage(R.string.msg_stream_error, listOf(reason)),
+                    errorMessage = "not available",
+                    errorMsg = LocalizedMessage(R.string.player_not_available, emptyList()),
                     hopStatusMessage = null,
                     hopStatus = null,
                 )
