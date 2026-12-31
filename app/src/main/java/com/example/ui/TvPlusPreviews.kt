@@ -36,7 +36,7 @@ fun TvPlusGuidePreview() {
                 Modifier.fillMaxSize().padding(12.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                IconRail(NavTab.GUIDE, {}, {})
+                IconRail(NavTab.LIVE_TV, {}, {})
                 GuideScreen(
                     channels = BundledPlaylist.channels,
                     epgByMatchKey = epg,
