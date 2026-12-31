@@ -541,6 +541,39 @@ private fun GuideGroupsStrip(
             .padding(6.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
+        // The way into group management from the column itself, reachable with the d-pad.
+        Spacer(modifier = Modifier.height(4.dp))
+        var manageFocused by remember { mutableStateOf(false) }
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(40.dp)
+                .testTag("guide_groups_manage")
+                .tvInteractive(
+                    focused = manageFocused,
+                    focusScale = 1.01f,
+                    onFocusChange = { manageFocused = it },
+                    onClick = onOpenManager,
+                )
+                .tvPanelCanvas(
+                    cornerRadius = 10.dp,
+                    fillColor = if (manageFocused) TvSurface else Color.Transparent,
+                    borderColor = if (manageFocused) TvCyan else TvBorderSubtle,
+                )
+                .padding(horizontal = 9.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = tr(R.string.settings_groups_title),
+                style = MaterialTheme.typography.labelMedium.copy(
+                    fontSize = 10.sp,
+                    color = if (manageFocused) TvTextPrimary else TvTextSecondary,
+                    platformStyle = PlatformTextStyle(includeFontPadding = false),
+                ),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
         // The playlist can carry a dozen groups or more and the column has one fixed height, so
         // the rows live in a LazyColumn: focus walks past the visible window and scrolls it,
         // which a plain scrollable Column does not do (the walk parked on the last visible row).
@@ -595,39 +628,6 @@ private fun GuideGroupsStrip(
 
         }
 
-        // The way into group management from the column itself, reachable with the d-pad.
-        Spacer(modifier = Modifier.height(4.dp))
-        var manageFocused by remember { mutableStateOf(false) }
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(40.dp)
-                .testTag("guide_groups_manage")
-                .tvInteractive(
-                    focused = manageFocused,
-                    focusScale = 1.01f,
-                    onFocusChange = { manageFocused = it },
-                    onClick = onOpenManager,
-                )
-                .tvPanelCanvas(
-                    cornerRadius = 10.dp,
-                    fillColor = if (manageFocused) TvSurface else Color.Transparent,
-                    borderColor = if (manageFocused) TvCyan else TvBorderSubtle,
-                )
-                .padding(horizontal = 9.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = tr(R.string.settings_groups_title),
-                style = MaterialTheme.typography.labelMedium.copy(
-                    fontSize = 10.sp,
-                    color = if (manageFocused) TvTextPrimary else TvTextSecondary,
-                    platformStyle = PlatformTextStyle(includeFontPadding = false),
-                ),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
     }
 }
 
