@@ -63,6 +63,8 @@ jobs:
           emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -camera-back none
           script: |
             set -x
+            set +e
+            stage() { echo "$1" >> stage.txt; }
             # Centre of the first node whose text or content-desc matches, from a uiautomator dump.
             # Pure grep/sed/awk: a heredoc inside this script block does not survive the runner.
             uicenter() {
@@ -80,7 +82,9 @@ jobs:
               return 0
             }
             adb wait-for-device
+            stage booted
             adb install -r app/build/outputs/apk/debug/app-debug.apk
+            stage installed
             adb shell pm disable-user --user 0 com.google.android.youtube || true
             adb shell pm disable-user --user 0 com.google.android.apps.youtube.tv || true
             adb shell am force-stop com.tvplus.player
@@ -91,6 +95,7 @@ jobs:
             cat u_perm_before.txt
             adb shell am start -n com.tvplus.player/com.example.MainActivity
             sleep 50
+            stage list_loaded
             adb shell screencap -p /sdcard/u0.png; adb pull /sdcard/u0.png u0.png || true
             # LEFT into the rail, then press the Settings item by its own name. A d-pad walk to the
             # bottom escapes the rail into the channel list (it did, twice), which starts a channel
@@ -101,6 +106,7 @@ jobs:
             railxy=$(uicenter "Settings" rail.xml || true)
             echo "rail settings at: $railxy"
             if [ -n "$railxy" ]; then adb shell input tap $railxy; fi
+            stage tapped_rail_settings
             sleep 5
             adb shell input keyevent 22; sleep 1.5
             adb shell screencap -p /sdcard/u1.png; adb pull /sdcard/u1.png u1.png || true
@@ -111,6 +117,7 @@ jobs:
             echo "update row at: $coords"
             echo "update row at: $coords"
             if [ -n "$coords" ]; then adb shell input tap $coords; fi
+            stage tapped_update_row
             sleep 6
             adb shell screencap -p /sdcard/u2.png; adb pull /sdcard/u2.png u2.png || true
             # The result dialog is up. Find its Install button and press it with the d-pad.
@@ -120,6 +127,7 @@ jobs:
             echo "install button at: $installcoords"
             echo "install button at: $installcoords"
             if [ -n "$installcoords" ]; then adb shell input tap $installcoords; fi
+            stage tapped_install_before_grant
             sleep 5
             adb shell screencap -p /sdcard/u3.png; adb pull /sdcard/u3.png u3.png || true
             adb shell dumpsys window | grep -E "mCurrentFocus" > u_focus3.txt || true
@@ -128,6 +136,7 @@ jobs:
             adb pull /sdcard/ui3.xml ui3.xml || true
             # Now grant the permission the way a person would at the system screen, and press again.
             adb shell appops set com.tvplus.player REQUEST_INSTALL_PACKAGES allow || true
+            stage granted
             adb shell appops get com.tvplus.player REQUEST_INSTALL_PACKAGES > u_perm_after.txt 2>&1 || true
             cat u_perm_after.txt
             adb shell am force-stop com.tvplus.player
@@ -152,6 +161,7 @@ jobs:
             echo "install button (after grant) at: $installcoords2"
             echo "install button (after grant) at: $installcoords2"
             if [ -n "$installcoords2" ]; then adb shell input tap $installcoords2; fi
+            stage tapped_install_after_grant
             sleep 25
             adb shell screencap -p /sdcard/u4.png; adb pull /sdcard/u4.png u4.png || true
             adb shell dumpsys window | grep -E "mCurrentFocus" > u_focus4.txt || true
@@ -161,12 +171,13 @@ jobs:
             cat u_crash.txt || true
             adb shell ls -l /data/data/com.tvplus.player/cache/updates > u_files.txt 2>&1 || true
             cat u_files.txt || true
+            stage done
 
       - name: Publish the stills so they can be read back
         if: always()
         run: |
           mkdir -p docs/update-install
-          for f in u0.png u1.png u2.png u3.png u4.png u5.png ui.xml ui2.xml ui3.xml ui4.xml ui5.xml u_perm_before.txt u_perm_after.txt u_focus3.txt u_focus4.txt u_crash.txt u_files.txt; do
+          for f in stage.txt u0.png u1.png u2.png u3.png u4.png u5.png ui.xml ui2.xml ui3.xml ui4.xml ui5.xml u_perm_before.txt u_perm_after.txt u_focus3.txt u_focus4.txt u_crash.txt u_files.txt; do
             [ -f "$f" ] && cp "$f" "docs/update-install/$f" || true
           done
           ls -l docs/update-install || true
