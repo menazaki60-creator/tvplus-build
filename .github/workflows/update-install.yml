@@ -100,7 +100,7 @@ jobs:
             adb pull /sdcard/rail.xml rail.xml || true
             railxy=$(uicenter "Settings" rail.xml || true)
             echo "rail settings at: $railxy"
-            [ -n "$railxy" ] && adb shell input tap $railxy
+            if [ -n "$railxy" ]; then adb shell input tap $railxy; fi
             sleep 5
             adb shell input keyevent 22; sleep 1.5
             adb shell screencap -p /sdcard/u1.png; adb pull /sdcard/u1.png u1.png || true
@@ -110,7 +110,7 @@ jobs:
             coords=$(uicenter "Check for Updates" ui.xml || true)
             echo "update row at: $coords"
             echo "update row at: $coords"
-            [ -n "$coords" ] && adb shell input tap $coords
+            if [ -n "$coords" ]; then adb shell input tap $coords; fi
             sleep 6
             adb shell screencap -p /sdcard/u2.png; adb pull /sdcard/u2.png u2.png || true
             # The result dialog is up. Find its Install button and press it with the d-pad.
@@ -119,7 +119,7 @@ jobs:
             installcoords=$(uicenter "Install update" ui2.xml || true)
             echo "install button at: $installcoords"
             echo "install button at: $installcoords"
-            [ -n "$installcoords" ] && adb shell input tap $installcoords
+            if [ -n "$installcoords" ]; then adb shell input tap $installcoords; fi
             sleep 5
             adb shell screencap -p /sdcard/u3.png; adb pull /sdcard/u3.png u3.png || true
             adb shell dumpsys window | grep -E "mCurrentFocus" > u_focus3.txt || true
@@ -138,20 +138,20 @@ jobs:
             adb pull /sdcard/rail2.xml rail2.xml || true
             railxy2=$(uicenter "Settings" rail2.xml || true)
             echo "rail settings (after grant) at: $railxy2"
-            [ -n "$railxy2" ] && adb shell input tap $railxy2
+            if [ -n "$railxy2" ]; then adb shell input tap $railxy2; fi
             sleep 5
             adb shell input keyevent 22; sleep 1.5
             adb shell uiautomator dump /sdcard/ui4.xml > /dev/null 2>&1 || true
             adb pull /sdcard/ui4.xml ui4.xml || true
             coords2=$(uicenter "Check for Updates" ui4.xml || true)
-            [ -n "$coords2" ] && adb shell input tap $coords2
+            if [ -n "$coords2" ]; then adb shell input tap $coords2; fi
             sleep 6
             adb shell uiautomator dump /sdcard/ui5.xml > /dev/null 2>&1 || true
             adb pull /sdcard/ui5.xml ui5.xml || true
             installcoords2=$(uicenter "Install update" ui5.xml || true)
             echo "install button (after grant) at: $installcoords2"
             echo "install button (after grant) at: $installcoords2"
-            [ -n "$installcoords2" ] && adb shell input tap $installcoords2
+            if [ -n "$installcoords2" ]; then adb shell input tap $installcoords2; fi
             sleep 25
             adb shell screencap -p /sdcard/u4.png; adb pull /sdcard/u4.png u4.png || true
             adb shell dumpsys window | grep -E "mCurrentFocus" > u_focus4.txt || true
