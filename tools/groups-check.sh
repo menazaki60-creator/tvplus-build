@@ -155,9 +155,17 @@ echo "rail settings at: $xy" > settings_unhide.txt
 sleep 5
 dump set1
 shot g9
+# The row title carries an ampersand, which uiautomator writes as &amp;, so match on a fragment
+# of the title rather than the whole string.
+uifind() {
+  frag="$1"; dump="$2"
+  b=$(grep -o "text=\"[^\"]*$frag[^\"]*\"[^>]*bounds=\"\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]\"" "$dump" 2>/dev/null | head -1 | grep -o '\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]')
+  [ -z "$b" ] && { echo ""; return 0; }
+  echo "$b" | sed 's/\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]/\1 \2 \3 \4/' | awk '{print int(($1+$3)/2), int(($2+$4)/2)}'
+}
 found=""
-for i in $(seq 1 8); do
-  xy=$(uicenter "Hidden Groups & Channels" set1)
+for i in $(seq 1 14); do
+  xy=$(uifind "Hidden Groups" set1)
   if [ -n "$xy" ]; then found="$xy"; break; fi
   adb shell input keyevent 20; sleep 0.6
   dump set1
