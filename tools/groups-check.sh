@@ -88,30 +88,45 @@ shot g5
 if ! wait_text "Close" 4 ""; then stage rename_did_not_return; exit 0; fi
 stage renamed
 
-# Move it up: OK opens its actions, DOWN to Move up, OK.
+# Move: take the second group and move it up one step. The first group has no Move up, which is
+# correct, and expecting one there is what stopped the previous run.
+adb shell input keyevent 20; sleep 1
 adb shell input keyevent 23; sleep 2
 if ! wait_text "Move up" 5 ""; then stage move_panel_missing; shot g6; dump ui6; exit 0; fi
 adb shell input keyevent 20; sleep 1
 adb shell input keyevent 23; sleep 2
 dump ui6
 shot g6
-stage moved
+# The order changed if the group that was second now sits above the one that was first.
+if python3 - <<'ORDER'
+import re,sys
+t=open('ui6.xml').read()
+def y(name):
+    m=re.search(r'text="%s"[^>]*bounds="\[(\d+),(\d+)\]' % re.escape(name), t)
+    return int(m.group(2)) if m else -1
+a,b=y("Egypt"),y("XLebanon")
+print("egypt_y",a,"lebanon_y",b)
+sys.exit(0 if 0 <= a < b else 1)
+ORDER
+then stage moved; else stage move_order_unchanged; exit 0; fi
 
-# Hide it: OK opens its actions, three DOWNs to Hide group, OK.
+# Hide the group that is focused now (the one that just moved). Hide is the panel's last item, so
+# extra DOWNs clamp on it instead of overshooting.
 adb shell input keyevent 23; sleep 2
 if ! wait_text "Hide group" 5 ""; then stage hide_panel_missing; shot g7; dump ui7; exit 0; fi
-for i in 1 2 3; do adb shell input keyevent 20; sleep 0.5; done
+for i in $(seq 1 5); do adb shell input keyevent 20; sleep 0.4; done
 adb shell input keyevent 23; sleep 2
 dump ui7
 shot g7
-stage hidden
+# A hidden group leaves the list and comes back as a row with Unhide, which nothing else shows.
+if has "Unhide" ui7; then stage hidden; else stage hide_no_unhide_row; exit 0; fi
 
-# Close the manager and look at the column.
-if ! wait_text "Close" 5 ""; then stage close_missing; exit 0; fi
-adb shell input keyevent 20; sleep 0.5
+# Close the manager and look at the column. Extra DOWNs clamp on the Close row.
+for i in $(seq 1 12); do adb shell input keyevent 20; sleep 0.3; done
 adb shell input keyevent 23; sleep 2
 dump ui8
 shot g8
+if has "Close" ui8; then stage close_still_open; exit 0; fi
 stage closed
 
 adb shell dumpsys window | grep -E "mCurrentFocus" > g_focus.txt
