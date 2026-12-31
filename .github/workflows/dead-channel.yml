@@ -72,7 +72,7 @@ jobs:
           mkdir -p docs/dead
           cp "${GITHUB_WORKSPACE}/stage.txt" docs/dead/stage.txt || true
           echo "run ${GITHUB_RUN_NUMBER} at $(date -u +%H:%M:%SZ)" > docs/dead/run.txt
-          for f in stage.txt verdict.txt ui0.xml ui1.xml ui2.xml ui3.xml ui4.xml d0.png d1.png d2.png d3.png d_focus.txt d_crash.txt d_log.txt; do
+          for f in stage.txt verdict.txt ui0.xml ui1.xml ui1b.xml ui2.xml ui3.xml ui4.xml d0.png d1.png d2.png d3.png d_focus.txt d_crash.txt d_log.txt; do
             [ -f "$f" ] && cp "$f" "docs/dead/$f" || true
           done
           ls -l docs/dead || true
