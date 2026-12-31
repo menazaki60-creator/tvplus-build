@@ -1,5 +1,7 @@
 package com.example.ui.components
 
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -85,8 +87,12 @@ fun FittedCategoryChipRow(
         val fontSize = if (narrow) 10.sp else if (maxWidth < 600.dp) 10.5.sp else 11.5.sp
 
         androidx.compose.foundation.layout.Row(
+            // His groups are his playlist's own, and there can be a dozen or more of them. The row
+            // scrolls sideways so every real group is reachable instead of the tail being cut off;
+            // when they all fit, nothing moves. Focusable pills are scrolled into view by Compose.
             modifier = Modifier
                 .fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
                 .padding(vertical = 2.dp),
             horizontalArrangement = Arrangement.spacedBy(spacing),
             verticalAlignment = Alignment.CenterVertically,
