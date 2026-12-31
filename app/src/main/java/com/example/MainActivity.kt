@@ -202,6 +202,9 @@ fun TvPlusApp(viewModel: TvPlusViewModel) {
     val nextProgramme = remember(currentChannel, state.epgByMatchKey, state.nowMs, state.settings.epgEnabled) {
         viewModel.nextProgrammeFor(currentChannel)
     }
+    val thenProgramme = remember(currentChannel, state.epgByMatchKey, state.nowMs, state.settings.epgEnabled) {
+        viewModel.thenProgrammeFor(currentChannel)
+    }
 
     // Auto-clear transient status/error toast after a couple of seconds once unlocked
     LaunchedEffect(state.syncStatus, state.isLoadingContent) {
@@ -350,6 +353,7 @@ fun TvPlusApp(viewModel: TvPlusViewModel) {
                                     currentChannel = currentChannel,
                                     currentProgramme = currentProgramme,
                                     nextProgramme = nextProgramme,
+                                    thenProgramme = thenProgramme,
                                     playback = state.playback,
                                     settings = state.settings,
                                     nowMs = state.nowMs,
