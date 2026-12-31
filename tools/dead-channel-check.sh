@@ -41,6 +41,8 @@ stage list_loaded
 # channel list has the focus, then read what the banner says it is playing.
 adb shell input keyevent 21; sleep 1.5
 adb shell input keyevent 22; sleep 1.5
+# RIGHT once more: the first RIGHT lands on the Groups entry, the second reaches the channel list.
+adb shell input keyevent 22; sleep 1.5
 dump ui1
 shot d1
 before=$(texts ui1 | head -1)
