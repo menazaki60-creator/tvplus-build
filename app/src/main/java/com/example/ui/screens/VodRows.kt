@@ -39,7 +39,8 @@ fun VodRows(
     }
     val hero = items.firstOrNull { it.id == focusedItemId } ?: items.firstOrNull()
 
-    Column(modifier = modifier.fillMaxSize().padding(horizontal = 16.dp)) {
+    Box(modifier = modifier.fillMaxSize()) {
+    Column(modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
         Column(modifier = Modifier.fillMaxWidth().height(170.dp), verticalArrangement = Arrangement.Center) {
             Text(
                 hero?.title ?: pageTitle,
@@ -105,5 +106,11 @@ fun VodRows(
                 }
             }
         }
+    }
+    if (isLoading) {
+        com.example.ui.components.TvPlusListLoader(
+            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 36.dp, bottom = 46.dp),
+        )
+    }
     }
 }
