@@ -8,11 +8,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -60,7 +61,6 @@ fun GroupManager(
 ) {
     var actionsFor by remember { mutableStateOf<String?>(null) }
     var renameFor by remember { mutableStateOf<String?>(null) }
-    val scroll = rememberScrollState()
 
     Box(
         modifier = modifier
@@ -73,6 +73,9 @@ fun GroupManager(
             modifier = Modifier
                 .widthIn(max = 760.dp)
                 .fillMaxWidth(0.9f)
+                // A dozen groups overflowed the screen and pushed Close out of reach, so the
+                // panel has a ceiling and the list scrolls inside it; Close stays pinned below.
+                .heightIn(max = 560.dp)
                 .tvPanelCanvas(cornerRadius = 16.dp, fillColor = TvPanelDark, borderColor = TvBorderMuted)
                 .padding(horizontal = 18.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -82,14 +85,14 @@ fun GroupManager(
                 color = TvTextPrimary,
                 style = MaterialTheme.typography.titleMedium,
             )
-            Column(
-                modifier = Modifier.fillMaxWidth().verticalScroll(scroll),
+            LazyColumn(
+                modifier = Modifier.fillMaxWidth().weight(1f),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 if (entries.isEmpty()) {
                     Text(tr(R.string.groups_empty), color = TvTextMuted, fontSize = 13.sp)
                 }
-                entries.forEachIndexed { index, entry ->
+                itemsIndexed(entries) { index, entry ->
                     GroupManagerRow(
                         tag = "group_row_${entry.original.lowercase().replace(" ", "_")}",
                         title = entry.label,
