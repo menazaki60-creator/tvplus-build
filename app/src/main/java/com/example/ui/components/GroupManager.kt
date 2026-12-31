@@ -117,18 +117,18 @@ fun GroupManager(
                             actionsFor = entry.original
                         },
                     )
-                    if (index == entries.lastIndex && hiddenGroups.isNotEmpty()) {
-                        // Hidden groups stay listed here so he can always bring one back.
-                        hiddenGroups.forEach { hidden ->
-                            GroupManagerRow(
-                                tag = "hidden_group_row_${hidden.lowercase().replace(" ", "_")}",
-                                title = hidden,
-                                subtitle = tr(R.string.unhide),
-                                dim = true,
-                                onClick = { onUnhide(hidden) },
-                            )
-                        }
-                    }
+                }
+                // Hidden groups stay listed here so he can always bring one back. They are their
+                // own block, not a tail on the last row: the device run showed the row never drew
+                // while it hung off the loop, and a way back that can fail is worse than none.
+                hiddenGroups.forEach { hidden ->
+                    GroupManagerRow(
+                        tag = "hidden_group_row_${hidden.lowercase().replace(" ", "_")}",
+                        title = hidden,
+                        subtitle = tr(R.string.unhide),
+                        dim = true,
+                        onClick = { onUnhide(hidden) },
+                    )
                 }
             }
             GroupManagerRow(
