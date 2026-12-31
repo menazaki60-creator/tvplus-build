@@ -121,6 +121,16 @@
     <string name="settings_playlists_title">Playlists (M3U &amp; Xtream)</string>
     <string name="settings_playlists_sub">%1$d configured • Bundled free playlist active by default</string>
     <string name="settings_hidden_title">Hidden Groups &amp; Channels</string>
+    <string name="settings_groups_title">Groups</string>
+    <string name="settings_groups_sub">%1$d groups: rename, reorder, hide</string>
+    <string name="group_rename">Rename</string>
+    <string name="group_move_up">Move up</string>
+    <string name="group_move_down">Move down</string>
+    <string name="group_hide">Hide group</string>
+    <string name="group_rename_title">Rename group</string>
+    <string name="group_rename_field">Group name</string>
+    <string name="group_rename_save">Save</string>
+    <string name="groups_empty">No groups loaded yet</string>
     <string name="settings_hidden_sub">%1$d groups • %2$d channels hidden</string>
     <string name="settings_logos_title">Runtime Logo Library</string>
     <string name="settings_logos_sub">Resolve channel logos from network at runtime (no logos bundled in APK)</string>
