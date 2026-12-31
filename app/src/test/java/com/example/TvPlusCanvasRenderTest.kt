@@ -382,8 +382,9 @@ class TvPlusCanvasRenderTest {
         // Verify flat palette colors: #0B0B0D background, #151519 rail, #E11D2E active rail item
         val bitmap = captureTvCanvasBitmap()
         assertEquals(0xFF0B0B0D.toInt(), bitmap.getPixel(5, 5))
-        assertTrue(bitmapContainsColorNear(bitmap, railBounds, 0xFF151519.toInt(), tolerance = 4))
-        assertTrue(bitmapContainsColorNear(bitmap, navBounds[2], 0xFFE11D2E.toInt(), tolerance = 4))
+        assertTrue("Expected the rail to paint #151519", bitmapContainsColorNear(bitmap, railBounds, 0xFF151519.toInt(), tolerance = 4))
+        // With the Guide tab gone the active item is index 1 (Live TV, Movies, Series), not 2.
+        assertTrue("Expected the active rail item to paint #E11D2E", bitmapContainsColorNear(bitmap, navBounds[1], 0xFFE11D2E.toInt(), tolerance = 4))
     }
 
     @Test
