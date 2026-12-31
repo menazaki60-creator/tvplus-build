@@ -125,7 +125,7 @@ dump ui7b
 shot g7b
 # The published evidence list is fixed in the workflow, so write the answer where it will be read.
 grep -o 'text="[^"]*"' ui7b.xml > unhide_text.txt 2>/dev/null || true
-if has "Unhide" ui7b; then echo "unhide yes" > unhide.txt; stage hidden; else echo "unhide no" > unhide.txt; stage hide_no_unhide_row; exit 0; fi
+if has "Unhide" ui7b; then echo "unhide yes" > unhide.txt; stage hidden; else echo "unhide no" > unhide.txt; stage hide_no_unhide_row; fi
 
 # Close the manager and look at the column. Extra DOWNs clamp on the Close row.
 for i in $(seq 1 12); do adb shell input keyevent 20; sleep 0.3; done
@@ -135,7 +135,66 @@ shot g8
 if has "Close" ui8; then stage close_still_open; exit 0; fi
 stage closed
 
+# The second way back, independent of the panel: Settings, Hidden Groups & Channels, Unhide.
+# Written with taps by text because that screen is a long list and a blind d-pad walk drifts.
+uicenter() {
+  label="$1"; dump="$2"
+  b=$(grep -o "text=\"$label\"[^>]*bounds=\"\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]\"" "$dump" 2>/dev/null | head -1 | grep -o '\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]')
+  if [ -z "$b" ]; then
+    b=$(grep -o "content-desc=\"$label\"[^>]*bounds=\"\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]\"" "$dump" 2>/dev/null | head -1 | grep -o '\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]')
+  fi
+  [ -z "$b" ] && { echo ""; return 0; }
+  echo "$b" | sed 's/\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]/\1 \2 \3 \4/' | awk '{print int(($1+$3)/2), int(($2+$4)/2)}'
+}
+
+adb shell input keyevent 21; sleep 1.5
+dump rail
+xy=$(uicenter "Settings" rail)
+echo "rail settings at: $xy" > settings_unhide.txt
+[ -n "$xy" ] && adb shell input tap $xy
+sleep 5
+dump set1
+shot g9
+found=""
+for i in $(seq 1 8); do
+  xy=$(uicenter "Hidden Groups & Channels" set1)
+  if [ -n "$xy" ]; then found="$xy"; break; fi
+  adb shell input keyevent 20; sleep 0.6
+  dump set1
+done
+echo "hidden row at: $found" >> settings_unhide.txt
+if [ -z "$found" ]; then stage settings_hidden_row_missing; exit 0; fi
+adb shell input tap $found
+sleep 4
+dump set2
+shot g10
+grep -o 'text="[^"]*"' set2.xml >> settings_unhide.txt 2>/dev/null || true
+if ! has "Group: Lebanon" set2; then stage settings_dialog_no_group; exit 0; fi
+stage settings_dialog_shows_group
+
+# Unhide it from the dialog, then confirm the row is gone.
+xy=$(uicenter "Unhide" set2)
+echo "unhide button at: $xy" >> settings_unhide.txt
+[ -n "$xy" ] && adb shell input tap $xy
+sleep 3
+dump set3
+shot g11
+if has "Group: Lebanon" set3; then stage settings_unhide_did_nothing; exit 0; fi
+stage settings_unhidden
+
+# Close the dialog, go back to the guide and look for the group in the column again.
+xy=$(uicenter "Close" set3)
+[ -n "$xy" ] && adb shell input tap $xy
+sleep 3
+adb shell am force-stop com.tvplus.player
+adb shell am start -n com.tvplus.player/com.example.MainActivity
+sleep 45
+dump ui9
+shot g12
+grep -o 'text="[^"]*"' ui9.xml >> settings_unhide.txt 2>/dev/null || true
+if has "XLebanon" ui9; then stage group_back_in_column; else stage group_missing_after_unhide; exit 0; fi
+stage done
+
 adb shell dumpsys window | grep -E "mCurrentFocus" > g_focus.txt
 adb logcat -d | grep -A 15 "FATAL EXCEPTION" > g_crash.txt
-stage done
 exit 0
