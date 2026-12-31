@@ -1,1 +1,6 @@
-e: file:///home/runner/work/tvplus-build/tvplus-build/app/src/main/java/com/example/TvPlusViewModel.kt:203:22 Suspend function 'suspend fun saveSettings(transform: (AppSettings) -> AppSettings): Unit' can only be called from a coroutine or another suspend function.
+e: file:///home/runner/work/tvplus-build/tvplus-build/app/src/main/java/com/example/MainActivity%20(2).kt:67:7 Redeclaration:
+e: file:///home/runner/work/tvplus-build/tvplus-build/app/src/main/java/com/example/MainActivity%20(2).kt:78:21 Overload resolution ambiguity between candidates:
+e: file:///home/runner/work/tvplus-build/tvplus-build/app/src/main/java/com/example/MainActivity%20(2).kt:114:1 Conflicting overloads:
+e: file:///home/runner/work/tvplus-build/tvplus-build/app/src/main/java/com/example/MainActivity.kt:67:7 Redeclaration:
+e: file:///home/runner/work/tvplus-build/tvplus-build/app/src/main/java/com/example/MainActivity.kt:78:21 Overload resolution ambiguity between candidates:
+e: file:///home/runner/work/tvplus-build/tvplus-build/app/src/main/java/com/example/MainActivity.kt:114:1 Conflicting overloads:
