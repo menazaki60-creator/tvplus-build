@@ -191,7 +191,7 @@ fun LiveTvScreen(
     }
     LaunchedEffect(bannerShownAt) {
         if (bannerShownAt != 0L) {
-            delay(5_000L)
+            delay(settings.bannerSeconds * 1_000L)
             showZapBanner = false
         }
     }
@@ -1096,6 +1096,12 @@ fun LiveTvScreen(
                     )
                 }
             }
+        }
+
+        if (playback.isBuffering && !playback.isMultiView) {
+            com.example.ui.components.TvPlusListLoader(
+                modifier = Modifier.align(Alignment.BottomEnd).padding(end = 36.dp, bottom = 46.dp),
+            )
         }
 
         // Channel banner: logo tile, current programme with progress, then the next one. 5 seconds.
