@@ -1288,6 +1288,33 @@ class TvPlusViewModel(application: Application) : AndroidViewModel(application) 
     fun downloadAndInstallUpdate() {
         val status = _uiState.value.updateStatus
         if (status.apkUrl.isBlank() || status.statusKey == "downloading") return
+        val ctx = getApplication<Application>()
+        // Android 8 and later refuse an install from an app that has not been granted "install
+        // unknown apps". Without this the installer intent is dropped and the screen does not
+        // change at all, which is what he saw. Ask for the permission first, out loud, and send
+        // him straight to this app's own switch rather than into the system settings maze.
+        if (!ctx.packageManager.canRequestPackageInstalls()) {
+            _uiState.update {
+                it.copy(updateStatus = it.updateStatus.copy(
+                    statusKey = "permission",
+                    statusMessage = "Allow TV+ to install apps on this device, then press Install update again",
+                ))
+            }
+            val ask = Intent(
+                android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                android.net.Uri.parse("package:${ctx.packageName}"),
+            ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            runCatching { ctx.startActivity(ask) }.onFailure { err ->
+                _uiState.update {
+                    it.copy(updateStatus = it.updateStatus.copy(
+                        statusKey = "error",
+                        statusMessage = "This device will not open its install-permission screen: " +
+                            (err.message ?: err.javaClass.simpleName),
+                    ))
+                }
+            }
+            return
+        }
         viewModelScope.launch {
             _uiState.update {
                 it.copy(updateStatus = it.updateStatus.copy(statusKey = "downloading", statusMessage = "Downloading 0%"))
@@ -1304,8 +1331,22 @@ class TvPlusViewModel(application: Application) : AndroidViewModel(application) 
                 }
             }.fold(
                 onSuccess = { file ->
+                    // The installer is handed a real file or it is not opened at all. A zero-byte
+                    // or missing download used to reach startActivity and die there with no message.
+                    if (!file.exists() || file.length() == 0L) {
+                        _uiState.update {
+                            it.copy(updateStatus = it.updateStatus.copy(
+                                statusKey = "error",
+                                statusMessage = "The download finished but produced no file. Press Check again.",
+                            ))
+                        }
+                        return@fold
+                    }
                     _uiState.update {
-                        it.copy(updateStatus = it.updateStatus.copy(statusKey = "ready", statusMessage = "Opening the installer"))
+                        it.copy(updateStatus = it.updateStatus.copy(
+                            statusKey = "ready",
+                            statusMessage = "Downloaded %.1f MB. Opening the installer".format(file.length() / 1048576f),
+                        ))
                     }
                     installApk(file)
                 },
@@ -1325,11 +1366,27 @@ class TvPlusViewModel(application: Application) : AndroidViewModel(application) 
             val intent = Intent(Intent.ACTION_VIEW).apply {
                 setDataAndType(uri, "application/vnd.android.package-archive")
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+                // Some installers only take the grant from the clip data, and then refuse the URI
+                // with no message of their own.
+                clipData = android.content.ClipData.newRawUri("update", uri)
+            }
+            val resolved = ctx.packageManager.resolveActivity(intent, 0)
+            if (resolved == null) {
+                _uiState.update { state ->
+                    state.copy(updateStatus = state.updateStatus.copy(
+                        statusKey = "error",
+                        statusMessage = "No app on this device will open an APK installer",
+                    ))
+                }
+                return
             }
             ctx.startActivity(intent)
-        }.onFailure {
+        }.onFailure { err ->
             _uiState.update { state ->
-                state.copy(updateStatus = state.updateStatus.copy(statusKey = "error", statusMessage = "Could not open the installer"))
+                state.copy(updateStatus = state.updateStatus.copy(
+                    statusKey = "error",
+                    statusMessage = "Could not open the installer: " + (err.message ?: err.javaClass.simpleName),
+                ))
             }
         }
     }
