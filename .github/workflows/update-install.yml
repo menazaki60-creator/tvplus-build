@@ -63,6 +63,15 @@ jobs:
           emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -camera-back none
           script: |
             set -x
+            # Centre of the first node whose text or content-desc matches, from a uiautomator dump.
+            # Pure grep/sed/awk: a heredoc inside this script block does not survive the runner.
+            uicenter() {
+              label="$1"; dump="$2"
+              b=$(grep -o "text=\"$label\"[^>]*bounds=\"\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]\"" "$dump" | head -1 | grep -o '\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]')
+              [ -n "$b" ] || b=$(grep -o "content-desc=\"$label\"[^>]*bounds=\"\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]\"" "$dump" | head -1 | grep -o '\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]')
+              [ -n "$b" ] || return 0
+              echo "$b" | sed 's/\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]/\1 \2 \3 \4/' | awk '{print int(($1+$3)/2), int(($2+$4)/2)}'
+            }
             adb wait-for-device
             adb install -r app/build/outputs/apk/debug/app-debug.apk
             adb shell pm disable-user --user 0 com.google.android.youtube || true
@@ -93,20 +102,8 @@ jobs:
             # Find the update row by its own words and tap it, so the walk does not depend on row order.
             adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1 || true
             adb pull /sdcard/ui.xml ui.xml || true
-            coords=$(python3 - <<'PY'
-            import re
-            try:
-                x = open('ui.xml', encoding='utf-8', errors='replace').read()
-            except OSError:
-                raise SystemExit
-            for pat in (r'text="Check for Updates"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',
-                        r'content-desc="Check for Updates"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"'):
-                m = re.search(pat, x)
-                if m:
-                    print((int(m.group(1)) + int(m.group(3))) // 2, (int(m.group(2)) + int(m.group(4))) // 2)
-                    break
-            PY
-            )
+            coords=$(uicenter "Check for Updates" ui.xml)
+            echo "update row at: $coords"
             echo "update row at: $coords"
             [ -n "$coords" ] && adb shell input tap $coords
             sleep 6
@@ -114,17 +111,8 @@ jobs:
             # The result dialog is up. Find its Install button and press it with the d-pad.
             adb shell uiautomator dump /sdcard/ui2.xml > /dev/null 2>&1 || true
             adb pull /sdcard/ui2.xml ui2.xml || true
-            installcoords=$(python3 - <<'PY'
-            import re
-            try:
-                x = open('ui2.xml', encoding='utf-8', errors='replace').read()
-            except OSError:
-                raise SystemExit
-            m = re.search(r'text="Install update"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', x)
-            if m:
-                print((int(m.group(1)) + int(m.group(3))) // 2, (int(m.group(2)) + int(m.group(4))) // 2)
-            PY
-            )
+            installcoords=$(uicenter "Install update" ui2.xml)
+            echo "install button at: $installcoords"
             echo "install button at: $installcoords"
             [ -n "$installcoords" ] && adb shell input tap $installcoords
             sleep 5
@@ -154,32 +142,13 @@ jobs:
             adb shell input keyevent 22; sleep 1.5
             adb shell uiautomator dump /sdcard/ui4.xml > /dev/null 2>&1 || true
             adb pull /sdcard/ui4.xml ui4.xml || true
-            coords2=$(python3 - <<'PY'
-            import re
-            try:
-                x = open('ui4.xml', encoding='utf-8', errors='replace').read()
-            except OSError:
-                raise SystemExit
-            m = re.search(r'text="Check for Updates"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', x)
-            if m:
-                print((int(m.group(1)) + int(m.group(3))) // 2, (int(m.group(2)) + int(m.group(4))) // 2)
-            PY
-            )
+            coords2=$(uicenter "Check for Updates" ui4.xml)
             [ -n "$coords2" ] && adb shell input tap $coords2
             sleep 6
             adb shell uiautomator dump /sdcard/ui5.xml > /dev/null 2>&1 || true
             adb pull /sdcard/ui5.xml ui5.xml || true
-            installcoords2=$(python3 - <<'PY'
-            import re
-            try:
-                x = open('ui5.xml', encoding='utf-8', errors='replace').read()
-            except OSError:
-                raise SystemExit
-            m = re.search(r'text="Install update"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', x)
-            if m:
-                print((int(m.group(1)) + int(m.group(3))) // 2, (int(m.group(2)) + int(m.group(4))) // 2)
-            PY
-            )
+            installcoords2=$(uicenter "Install update" ui5.xml)
+            echo "install button (after grant) at: $installcoords2"
             echo "install button (after grant) at: $installcoords2"
             [ -n "$installcoords2" ] && adb shell input tap $installcoords2
             sleep 25
