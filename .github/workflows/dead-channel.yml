@@ -64,7 +64,7 @@ jobs:
           emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -camera-back none
           script: |
             chmod +x tools/dead-channel-check.sh
-            bash tools/groups-check.sh
+            bash tools/dead-channel-check.sh
 
       - name: Publish the evidence so it can be read back
         if: always()
