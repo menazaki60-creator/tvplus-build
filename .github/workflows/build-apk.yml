@@ -3,6 +3,17 @@ name: Build debug APK
 on:
   push:
     branches: [ main ]
+    # Only a change to the app itself is worth a build and a version number. A commit that touches
+    # nothing but tooling, evidence, workflows, docs or the logo data reserves no number and
+    # publishes nothing, so the version on the release page always means "a build he could run".
+    paths-ignore:
+      - 'tools/**'
+      - 'docs/**'
+      - '.github/**'
+      - 'ios/**'
+      - '**.md'
+      - 'logos.idx'
+      - 'logos.tsv.gz'
   workflow_dispatch:
 
 permissions:
