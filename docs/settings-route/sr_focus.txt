@@ -1,0 +1,2 @@
+  mCurrentFocus=Window{476c98a u0 com.tvplus.player/com.example.MainActivity}
+  mFocusedApp=ActivityRecord{aefe48e u0 com.tvplus.player/com.example.MainActivity t8}
