@@ -28,7 +28,8 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.unit.dp
 import com.example.R
@@ -108,6 +109,7 @@ fun GroupRenameDialog(
     val focus = remember { androidx.compose.ui.focus.FocusRequester() }
     // The buttons sit under the keyboard, so the remote needs a way from the field to Save.
     val saveFocus = remember { androidx.compose.ui.focus.FocusRequester() }
+    var fieldFocused by remember { mutableStateOf(true) }
     // The field takes focus as soon as the dialog opens, so the remote types straight into it.
     androidx.compose.runtime.LaunchedEffect(originalName) {
         runCatching { focus.requestFocus() }
@@ -120,11 +122,12 @@ fun GroupRenameDialog(
         text = {
             Column(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
-                modifier = Modifier.onKeyEvent { event ->
-                    if (event.type != KeyEventType.KeyDown) return@onKeyEvent false
+                modifier = Modifier.onPreviewKeyEvent { event ->
+                    if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                     when (event.key) {
-                        // Down from the field lands on Save, up returns to the field: the dialog
-                        // used to leave the remote with nowhere to go once the keyboard closed.
+                        // The text field swallows a plain DOWN, so this has to run before it:
+                        // preview, not onKeyEvent. Down lands on Save, up returns to the field,
+                        // and OK on the field saves, which a remote has to be able to do.
                         Key.DirectionDown -> {
                             runCatching { saveFocus.requestFocus() }
                             true
@@ -132,6 +135,12 @@ fun GroupRenameDialog(
                         Key.DirectionUp -> {
                             runCatching { focus.requestFocus() }
                             true
+                        }
+                        Key.DirectionCenter -> {
+                            if (!fieldFocused) false else {
+                                onConfirm(text)
+                                true
+                            }
                         }
                         else -> false
                     }
@@ -149,7 +158,10 @@ fun GroupRenameDialog(
                         focusedTextColor = TvTextPrimary,
                         unfocusedTextColor = TvTextPrimary,
                     ),
-                    modifier = Modifier.fillMaxWidth().focusRequester(focus),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .focusRequester(focus)
+                        .onFocusChanged { fieldFocused = it.isFocused },
                 )
             }
         },
