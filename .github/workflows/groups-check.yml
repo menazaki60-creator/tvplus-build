@@ -1,7 +1,7 @@
 name: Groups check
 
-# One question only: when a channel's stream is dead, does the player stay on that channel and
-# show "not available", instead of hopping to the next channel?
+# One question only: on a real emulator, do rename, move and hide work from the group column,
+# and does a hidden group's channels leave the list with it?
 on:
   workflow_dispatch:
 
@@ -9,7 +9,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: dead-channel
+  group: groups-check
   cancel-in-progress: false
 
 jobs:
@@ -53,7 +53,7 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
-      - name: Drive a dead channel on the emulator
+      - name: Drive the group column on the emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
@@ -63,22 +63,22 @@ jobs:
           disable-animations: false
           emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -camera-back none
           script: |
-            chmod +x tools/dead-channel-check.sh
-            bash tools/dead-channel-check.sh
+            chmod +x tools/groups-check.sh
+            bash tools/groups-check.sh
 
       - name: Publish the evidence so it can be read back
         if: always()
         run: |
-          mkdir -p docs/dead
-          cp "${GITHUB_WORKSPACE}/stage.txt" docs/dead/stage.txt || true
-          echo "run ${GITHUB_RUN_NUMBER} at $(date -u +%H:%M:%SZ)" > docs/dead/run.txt
-          for f in stage.txt verdict.txt ui0.xml ui1.xml ui1b.xml ui2.xml ui3.xml ui4.xml d0.png d1.png d2.png d3.png d_focus.txt d_crash.txt d_log.txt; do
-            [ -f "$f" ] && cp "$f" "docs/dead/$f" || true
+          mkdir -p docs/groups
+          cp "${GITHUB_WORKSPACE}/stage.txt" docs/groups/stage.txt || true
+          echo "run ${GITHUB_RUN_NUMBER} at $(date -u +%H:%M:%SZ)" > docs/groups/run.txt
+          for f in stage.txt g0.png g1.png g2.png g3.png g4.png g5.png g6.png g7.png g8.png ui0.xml ui1.xml ui2.xml ui3.xml ui4.xml ui5.xml ui6.xml ui7.xml ui8.xml g_focus.txt g_crash.txt ui7b.xml g7b.png unhide.txt unhide_text.txt set1.xml set1b.xml set2.xml set3.xml ui9.xml g9.png g10.png g11.png g12.png settings_unhide.txt; do
+            [ -f "$f" ] && cp "$f" "docs/groups/$f" || true
           done
-          ls -l docs/dead || true
+          ls -l docs/groups || true
           git config user.name "tvplus-ci"
           git config user.email "tvplus-ci@users.noreply.github.com"
-          git checkout -B dead-evidence || true
-          git add docs/dead
-          git commit -m "dead channel: evidence from run ${{ github.run_number }} [skip ci]" || echo "nothing to commit"
-          git push -f origin dead-evidence || echo "push skipped"
+          git checkout -B groups-evidence || true
+          git add docs/groups
+          git commit -m "groups: evidence from run ${{ github.run_number }} [skip ci]" || echo "nothing to commit"
+          git push -f origin groups-evidence || echo "push skipped"
