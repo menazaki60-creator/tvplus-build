@@ -376,6 +376,8 @@ class TvPlusViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     private var vodSources: List<String> = emptyList()
+    var vodLoading by androidx.compose.runtime.mutableStateOf(false)
+        private set
 
     /** Episodes of the series being picked from; empty when no picker is open. */
     var episodes by androidx.compose.runtime.mutableStateOf<List<VodItem>>(emptyList())
@@ -387,7 +389,7 @@ class TvPlusViewModel(application: Application) : AndroidViewModel(application) 
     private var typedJob: kotlinx.coroutines.Job? = null
 
     fun resumeLastChannel() {
-        if (resumed || _uiState.value.showIntro) return
+        if (resumed || _uiState.value.showIntro || !_uiState.value.settings.resumeLastChannel) return
         val id = prefs.getString("last", null) ?: return
         val channel = _uiState.value.allChannels.firstOrNull { it.id == id } ?: return
         resumed = true
@@ -427,11 +429,13 @@ class TvPlusViewModel(application: Application) : AndroidViewModel(application) 
         val ids = sources.map { it.id }
         if (ids.isEmpty() || ids == vodSources) return
         vodSources = ids
+        vodLoading = true
         viewModelScope.launch(Dispatchers.IO) {
             val movies = sources.flatMap { PlaylistParsers.fetchXtreamVod(it, series = false).getOrDefault(emptyList()) }
             val series = sources.flatMap { PlaylistParsers.fetchXtreamVod(it, series = true).getOrDefault(emptyList()) }
             // Nothing came back: allow another try the next time the tab opens.
             if (movies.isEmpty() || series.isEmpty()) vodSources = emptyList()
+            withContext(Dispatchers.Main) { vodLoading = false }
             _uiState.update {
                 it.copy(movies = movies.ifEmpty { it.movies }, series = series.ifEmpty { it.series })
             }
