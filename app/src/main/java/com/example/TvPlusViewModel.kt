@@ -11,6 +11,7 @@ import androidx.media3.common.C
 import com.example.data.AppSettings
 import com.example.data.BundledPlaylist
 import com.example.data.Channel
+import com.example.data.movedGroupOrder
 import com.example.data.CrashReport
 import com.example.data.LocalizedMessage
 import com.example.data.NameCleaner
@@ -639,6 +640,29 @@ class TvPlusViewModel(application: Application) : AndroidViewModel(application) 
         viewModelScope.launch {
             repo.saveSettings { s -> s.copy(hiddenGroups = s.hiddenGroups - group) }
         }
+    }
+
+    /** His own name for a group. The channels keep the playlist's own name, so nothing breaks. */
+    fun renameGroup(original: String, newName: String) {
+        val clean = newName.trim()
+        updateSetting { s ->
+            val renames = s.groupRenames.toMutableMap()
+            if (clean.isEmpty() || clean == original) renames.remove(original) else renames[original] = clean
+            s.copy(groupRenames = renames)
+        }
+    }
+
+    fun moveGroup(name: String, delta: Int) {
+        val channels = _uiState.value.allChannels
+        updateSetting { s -> s.copy(groupOrder = movedGroupOrder(channels, s, name, delta)) }
+    }
+
+    /** Hidden groups leave the column and the list with their channels, so zapping cannot reach them. */
+    fun hideGroup(name: String) {
+        _uiState.update {
+            it.copy(selectedCategory = if (it.selectedCategory == name) "All Channels" else it.selectedCategory)
+        }
+        updateSetting { s -> s.copy(hiddenGroups = s.hiddenGroups + name) }
     }
 
     fun updateSetting(transform: (AppSettings) -> AppSettings) {

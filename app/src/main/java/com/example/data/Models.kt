@@ -160,6 +160,11 @@ data class AppSettings(
     val maxDeadChannelHops: Int = 3,
     val hasCompletedIntro: Boolean = true,
     val hiddenGroups: Set<String> = emptySet(),
+    // The user's own order for the group column, by the playlist's own group name.
+    val groupOrder: List<String> = emptyList(),
+    // His names for groups, keyed by the playlist's own group name. Channels keep the original,
+    // so the banner, the guide and hiding all still match; only the label changes.
+    val groupRenames: Map<String, String> = emptyMap(),
     val hiddenChannelIds: Set<String> = emptySet(),
     val favoriteChannelIds: Set<String> = emptySet(),
     val activeProfileName: String = "Living Room",

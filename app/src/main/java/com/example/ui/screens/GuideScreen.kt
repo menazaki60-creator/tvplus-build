@@ -53,6 +53,13 @@ import com.example.data.AppSettings
 import com.example.data.Channel
 import com.example.data.NameCleaner
 import com.example.data.Programme
+import com.example.ui.components.rememberGroupActionItems
+import com.example.ui.components.GroupRenameDialog
+import com.example.ui.components.GroupActionsPanel
+import com.example.ui.components.GroupAction
+import com.example.data.groupEntries
+import com.example.data.groupDisplayName
+import com.example.data.GroupEntry
 import com.example.data.WeatherSnapshot
 import com.example.ui.components.ChannelLogoBadge
 import com.example.ui.components.FittedCategoryChipRow
@@ -111,6 +118,10 @@ fun GuideScreen(
     onRestartChannel: (Channel) -> Unit = {},
     onOpenMultiView: () -> Unit,
     onOpenSettings: () -> Unit,
+    onRenameGroup: (String, String) -> Unit = { _, _ -> },
+    onMoveGroup: (String, Int) -> Unit = { _, _ -> },
+    onHideGroup: (String) -> Unit = {},
+    onUnhideGroup: (String) -> Unit = {},
     isMuted: Boolean = false,
     recordingChannelIds: Set<String> = emptySet(),
     isLoading: Boolean = false,
@@ -122,10 +133,17 @@ fun GuideScreen(
 ) {
     // The chips are his groups, in playlist order, with their real counts — not a fixed list of
     // channel types. Same shape the player drawer uses: real group names, "All Channels" first.
-    val guideCategories = remember(channels) {
-        listOf("All Channels") +
-            channels.map { it.group.trim() }.filter { it.isNotEmpty() }.distinct()
+    // His groups, in the order he put them in, with the names he gave them. The list itself
+    // still carries the playlist's own group name, which is what the channels are filtered on.
+    val groupRows = remember(channels, settings.groupOrder, settings.groupRenames) {
+        groupEntries(channels, settings)
     }
+    val guideCategories = remember(groupRows) {
+        listOf("All Channels") + groupRows.map { it.original }
+    }
+    fun groupLabel(category: String): String =
+        if (category == "All Channels") localizedCategoryLabel(category)
+        else groupRows.firstOrNull { it.original == category }?.label ?: category
     // Without the player band the guide has the whole height, so it shows more channels
     // at the ~50px row pitch instead of stretching seven rows.
     val baseRowCount = if (showPlayerBand) VISIBLE_GUIDE_ROWS else VISIBLE_GUIDE_ROWS + 5
@@ -255,6 +273,9 @@ fun GuideScreen(
         }
     }
 
+    // Group management, opened from the group column's own row.
+    var showGroupManager by remember { mutableStateOf(false) }
+
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val isWide = maxWidth >= 600.dp
         val isCompactHeight = maxHeight < 460.dp
@@ -277,6 +298,8 @@ fun GuideScreen(
                 categories = guideCategories,
                 selectedCategory = selectedCategory,
                 onSelect = onSelectCategory,
+                labelFor = { groupLabel(it) },
+                onOpenManager = { showGroupManager = true },
                 modifier = Modifier.fillMaxHeight(),
             )
             Column(
@@ -315,6 +338,7 @@ fun GuideScreen(
                         onSelect = onSelectCategory,
                         compact = true,
                         modifier = Modifier.fillMaxWidth(),
+                        labelFor = { groupLabel(it) },
                     )
                     if (activeChannel != null && showPlayerBand) {
                         PreviewCard(
@@ -434,6 +458,18 @@ fun GuideScreen(
             }
         }
 
+        if (showGroupManager) {
+            GroupManager(
+                entries = groupRows,
+                hiddenGroups = settings.hiddenGroups,
+                onRename = onRenameGroup,
+                onMove = onMoveGroup,
+                onHide = onHideGroup,
+                onUnhide = onUnhideGroup,
+                onClose = { showGroupManager = false },
+            )
+        }
+
         // Reference floating Channel Options Panel overlay
         if (showOptionsMenu && activeChannel != null) {
             val isFav = activeChannel.id in settings.favoriteChannelIds
@@ -490,6 +526,8 @@ private fun GuideGroupsStrip(
     selectedCategory: String,
     onSelect: (String) -> Unit,
     modifier: Modifier = Modifier,
+    labelFor: (String) -> String = { localizedCategoryLabel(it) },
+    onOpenManager: () -> Unit = {},
 ) {
     Column(
         modifier = modifier
@@ -527,7 +565,7 @@ private fun GuideGroupsStrip(
                         .background(accent),
                 )
                 Text(
-                    text = localizedCategoryLabel(cat),
+                    text = labelFor(cat),
                     modifier = Modifier.weight(1f),
                     style = MaterialTheme.typography.labelMedium.copy(
                         fontSize = 10.sp,
@@ -546,6 +584,40 @@ private fun GuideGroupsStrip(
                     ),
                 )
             }
+        }
+
+        // The way into group management from the column itself, reachable with the d-pad.
+        Spacer(modifier = Modifier.weight(1f))
+        var manageFocused by remember { mutableStateOf(false) }
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(40.dp)
+                .testTag("guide_groups_manage")
+                .tvInteractive(
+                    focused = manageFocused,
+                    focusScale = 1.01f,
+                    onFocusChange = { manageFocused = it },
+                    onClick = onOpenManager,
+                )
+                .tvPanelCanvas(
+                    cornerRadius = 10.dp,
+                    fillColor = if (manageFocused) TvSurface else Color.Transparent,
+                    borderColor = if (manageFocused) TvCyan else TvBorderSubtle,
+                )
+                .padding(horizontal = 9.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = tr(R.string.settings_groups_title),
+                style = MaterialTheme.typography.labelMedium.copy(
+                    fontSize = 10.sp,
+                    color = if (manageFocused) TvTextPrimary else TvTextSecondary,
+                    platformStyle = PlatformTextStyle(includeFontPadding = false),
+                ),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }

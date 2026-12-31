@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
@@ -29,6 +30,7 @@ import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.LiveTv
@@ -86,6 +88,7 @@ import com.example.data.LocalizedMessage
 import com.example.data.NameCleaner
 import com.example.data.PlaylistSource
 import com.example.data.UpdateCheckResult
+import com.example.ui.components.GroupManager
 import com.example.ui.components.TvPlusListLoader
 import com.example.ui.components.TvPlusMarkBadge
 import com.example.ui.components.tvFocusRing
@@ -138,6 +141,9 @@ fun SettingsScreen(
     onDeletePlaylist: (String) -> Unit,
     onRefreshPlaylists: () -> Unit,
     onUnhideGroup: (String) -> Unit,
+    onRenameGroup: (String, String) -> Unit = { _, _ -> },
+    onMoveGroup: (String, Int) -> Unit = { _, _ -> },
+    onHideGroup: (String) -> Unit = {},
     onUnhideChannel: (String) -> Unit,
     onCheckForUpdates: () -> Unit,
     onInstallUpdate: () -> Unit = {},
@@ -155,6 +161,9 @@ fun SettingsScreen(
 ) {
     var selectedRowId by remember { mutableStateOf("playlists") }
     var settingsPage by remember { mutableStateOf<String?>(initialPage) }
+    val groupEntries = remember(allChannels, settings.groupOrder, settings.groupRenames) {
+        com.example.data.groupEntries(allChannels, settings)
+    }
     var showPlaylistsDialog by remember { mutableStateOf(openPlaylistsOnEnter) }
     var settingsFocusRestore by remember { mutableIntStateOf(0) }
     var showHiddenDialog by remember { mutableStateOf(false) }
@@ -386,6 +395,20 @@ fun SettingsScreen(
                             onClick = { settingsPage = "playlists" },
                         )
                         SettingsRowChevron(
+                            id = "page_groups",
+                            icon = Icons.Rounded.GridView,
+                            title = tr(R.string.settings_groups_title),
+                            subtitle = tr(R.string.settings_groups_sub, groupEntries.size),
+                            showSubtitle = showSubtitles,
+                            rowPadV = rowPadV,
+                            iconBoxSize = rowIconBox,
+                            iconSize = rowIconSize,
+                            titleSize = titleFontSize,
+                            isFocusedOrSelected = selectedRowId == "page_groups",
+                            onFocus = { selectedRowId = "page_groups" },
+                            onClick = { settingsPage = "groups" },
+                        )
+                        SettingsRowChevron(
                             id = "page_playback",
                             icon = Icons.Rounded.SkipNext,
                             title = tr(R.string.settings_playback_title),
@@ -455,6 +478,35 @@ fun SettingsScreen(
                             onFocus = {},
                             onClick = { settingsPage = "about" },
                         )
+                    }
+                    "groups" -> {
+                        SettingsRowChevron(
+                            sharedFocusRequester = firstRowFocus,
+                            id = "page_back",
+                            icon = Icons.AutoMirrored.Rounded.ArrowBack,
+                            title = tr(R.string.settings_back),
+                            subtitle = "",
+                            showSubtitle = false,
+                            rowPadV = rowPadV,
+                            iconBoxSize = rowIconBox,
+                            iconSize = rowIconSize,
+                            titleSize = titleFontSize,
+                            isFocusedOrSelected = false,
+                            onFocus = {},
+                            onClick = { settingsPage = null },
+                        )
+                        Box(modifier = Modifier.fillMaxWidth().heightIn(max = 520.dp)) {
+                            GroupManager(
+                                entries = groupEntries,
+                                hiddenGroups = settings.hiddenGroups,
+                                onRename = onRenameGroup,
+                                onMove = onMoveGroup,
+                                onHide = onHideGroup,
+                                onUnhide = onUnhideGroup,
+                                onClose = { settingsPage = null },
+                                scrim = false,
+                            )
+                        }
                     }
                     "playlists" -> {
                         if (epgSummary.isNotBlank()) {
