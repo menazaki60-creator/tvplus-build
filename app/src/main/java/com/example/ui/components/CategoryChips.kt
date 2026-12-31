@@ -78,7 +78,7 @@ fun FittedCategoryChipRow(
     modifier: Modifier = Modifier,
     compact: Boolean = false,
     // The user's own name for a group when he gave one; the playlist's name otherwise.
-    labelFor: (String) -> String = { localizedCategoryLabel(it) },
+    labelFor: ((String) -> String)? = null,
 ) {
     androidx.compose.foundation.layout.BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
         val narrow = compact || maxWidth < 500.dp
@@ -102,7 +102,7 @@ fun FittedCategoryChipRow(
             categories.forEach { category ->
                 CategoryPill(
                     keyId = category,
-                    label = labelFor(category),
+                    label = labelFor?.invoke(category) ?: localizedCategoryLabel(category),
                     accentColor = categoryAccentColor(category),
                     isActive = category == selectedCategory,
                     onClick = { onSelect(category) },
