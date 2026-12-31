@@ -111,6 +111,9 @@ fun localizedUpdateMessage(result: UpdateCheckResult): String {
         "available" -> tr(R.string.settings_update_available, result.latestVersion)
         "current" -> tr(R.string.settings_update_current, result.currentVersion)
         "unreachable" -> tr(R.string.settings_update_unreachable, result.currentVersion)
+        // The download and install steps carry their own words: a percentage while it runs, what
+        // arrived when it is done, and the actual reason when it fails. None of them may be silent.
+        "downloading", "ready", "error", "permission" -> result.statusMessage
         else -> tr(R.string.settings_update_tap)
     }
 }
