@@ -132,6 +132,8 @@ fun SettingsScreen(
     onToggleRuntimeLogos: (Boolean) -> Unit,
     onToggleCleanNames: (Boolean) -> Unit,
     onToggleEpg: (Boolean) -> Unit,
+    onToggleResume: (Boolean) -> Unit = {},
+    onCycleBanner: () -> Unit = {},
     onToggleCrashReporting: (Boolean) -> Unit,
     onToggleAutoplay: (Boolean) -> Unit,
     onAddM3uPlaylist: (name: String, url: String, guides: List<String>) -> Unit,
@@ -598,6 +600,39 @@ SettingsRowToggle(
                     isFocusedOrSelected = selectedRowId == "epg",
                     onFocus = { selectedRowId = "epg" },
                     onCheckedChange = onToggleEpg,
+                )
+SettingsRowToggle(
+                    id = "resume",
+                    icon = Icons.Rounded.SkipNext,
+                    title = "Start on last channel",
+                    subtitle = "Open the app on the channel you watched last",
+                    checked = settings.resumeLastChannel,
+                    showSubtitle = showSubtitles,
+                    rowPadV = rowPadV,
+                    iconBoxSize = rowIconBox,
+                    iconSize = rowIconSize,
+                    titleSize = titleFontSize,
+                    toggleWidth = toggleW,
+                    toggleHeight = toggleH,
+                    isFocusedOrSelected = selectedRowId == "resume",
+                    onFocus = { selectedRowId = "resume" },
+                    onCheckedChange = onToggleResume,
+                )
+SettingsRowChevron(
+                    id = "banner",
+                    icon = Icons.Rounded.SkipNext,
+                    // The value has to be readable with subtitles off, which is how his screen
+                    // draws these rows, so it sits in the title and not only in the subtitle.
+                    title = "Channel banner time (${settings.bannerSeconds}s)",
+                    subtitle = "Press OK to change",
+                    showSubtitle = showSubtitles,
+                    rowPadV = rowPadV,
+                    iconBoxSize = rowIconBox,
+                    iconSize = rowIconSize,
+                    titleSize = titleFontSize,
+                    isFocusedOrSelected = selectedRowId == "banner",
+                    onFocus = { selectedRowId = "banner" },
+                    onClick = onCycleBanner,
                 )
                     }
                     "appearance" -> {
