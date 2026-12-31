@@ -392,7 +392,7 @@ fun TvPlusApp(viewModel: TvPlusViewModel) {
                                 onSelectCategory = viewModel::selectMovieCategory,
                                 onFocusItem = viewModel::focusMovie,
                                 onWatchItem = viewModel::watchVod,
-                                isLoading = state.isLoadingContent,
+                                isLoading = state.isLoadingContent || viewModel.vodLoading,
                             )
 
                             NavTab.SERIES -> VodRows(
@@ -403,7 +403,7 @@ fun TvPlusApp(viewModel: TvPlusViewModel) {
                                 onSelectCategory = viewModel::selectSeriesCategory,
                                 onFocusItem = viewModel::focusSeries,
                                 onWatchItem = viewModel::watchVod,
-                                isLoading = state.isLoadingContent,
+                                isLoading = state.isLoadingContent || viewModel.vodLoading,
                             )
 
                             NavTab.SETTINGS -> if (state.showThemeSettings) {
@@ -425,6 +425,12 @@ fun TvPlusApp(viewModel: TvPlusViewModel) {
                                     onToggleRuntimeLogos = { v -> viewModel.updateSetting { it.copy(useRuntimeLogoLibrary = v) } },
                                     onToggleCleanNames = { v -> viewModel.updateSetting { it.copy(cleanChannelNames = v) } },
                                     onToggleEpg = { v -> viewModel.updateSetting { it.copy(epgEnabled = v) } },
+                                    onToggleResume = { v -> viewModel.updateSetting { it.copy(resumeLastChannel = v) } },
+                                    onCycleBanner = {
+                                        viewModel.updateSetting {
+                                            it.copy(bannerSeconds = when (it.bannerSeconds) { 3 -> 5; 5 -> 8; else -> 3 })
+                                        }
+                                    },
                                     onToggleCrashReporting = { v -> viewModel.updateSetting { it.copy(crashReportingEnabled = v) } },
                                     onToggleAutoplay = { v -> viewModel.updateSetting { it.copy(autoplayNext = v) } },
                                     onAddM3uPlaylist = viewModel::addM3uPlaylist,
