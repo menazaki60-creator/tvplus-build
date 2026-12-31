@@ -17,9 +17,16 @@ object LogoResolver {
      */
     const val SHARED_LOGO_LIMIT = 5
 
-    /** Mirrors the host blocklist in docs/logos/build-index.py: they block or rot. */
+    /**
+     * Hosts that hand back a search thumbnail or nothing at all rather than the logo.
+     *
+     * imgur and ibb used to be here, and that was the reason almost no channel had a logo: his
+     * playlist carries 6,921 logos on i.imgur.com and 220 on i.ibb.co, and the resolver refused
+     * the whole host before it ever asked for one. Both serve the image to any user agent,
+     * including the app's image loader, so the share limit above is the right guard against a
+     * provider placeholder: it rejects a URL many channels share, not a host.
+     */
     private val BLOCKED_HOSTS = setOf(
-        "i.imgur.com", "imgur.com", "i.ibb.co", "ibb.co", "i.postimg.cc", "postimg.cc",
         "encrypted-tbn0.gstatic.com", "lh3.googleusercontent.com", "yt3.googleusercontent.com",
         "blogger.googleusercontent.com", "b1gchlogos.xyz", "www.tvchinese.net",
     )
