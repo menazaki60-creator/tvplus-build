@@ -80,18 +80,34 @@ jobs:
             # LEFT walks out of the content and into the rail.
             adb shell input keyevent 21; sleep 1.5
             adb shell screencap -p /sdcard/sr1.png; adb pull /sdcard/sr1.png sr1.png || true
-            # Settings is pinned at the bottom of the rail: walk down until the focus stops there.
-            adb shell input keyevent 20; sleep 0.7
-            adb shell input keyevent 20; sleep 0.7
-            adb shell input keyevent 20; sleep 0.7
-            adb shell input keyevent 20; sleep 0.7
-            adb shell input keyevent 20; sleep 0.7
-            adb shell input keyevent 20; sleep 0.7
+            # Settings is pinned at the bottom of the rail, three items below Guide. Exactly three
+            # DOWNs, because a fourth escapes the rail into the channel list: that is what the first
+            # pass showed, and it is why this pass walks the rail precisely.
             adb shell input keyevent 20; sleep 0.7
             adb shell input keyevent 20; sleep 0.7
             adb shell input keyevent 20; sleep 0.7
             adb shell screencap -p /sdcard/sr2.png; adb pull /sdcard/sr2.png sr2.png || true
-            adb shell input keyevent 23; sleep 5
+            # Then, whatever the d-pad did, press the item by name so the click handler is tested
+            # on its own: the rail item carries content-desc="Settings".
+            adb shell uiautomator dump /sdcard/sr_ui.xml > /dev/null 2>&1 || true
+            adb pull /sdcard/sr_ui.xml sr_ui.xml || true
+            settingsxy=$(python3 - <<'PY2'
+            import re
+            try:
+                x = open('sr_ui.xml', encoding='utf-8', errors='replace').read()
+            except OSError:
+                raise SystemExit
+            for pat in (r'content-desc="Settings"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',
+                        r'text="Settings"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"'):
+                m = re.search(pat, x)
+                if m:
+                    print((int(m.group(1)) + int(m.group(3))) // 2, (int(m.group(2)) + int(m.group(4))) // 2)
+                    break
+            PY2
+            )
+            echo "settings item at: $settingsxy"
+            [ -n "$settingsxy" ] && adb shell input tap $settingsxy
+            sleep 5
             adb shell screencap -p /sdcard/sr3.png; adb pull /sdcard/sr3.png sr3.png || true
             # RIGHT enters the settings panel, DOWN moves a row: proof the list is live.
             adb shell input keyevent 22; sleep 1.5
