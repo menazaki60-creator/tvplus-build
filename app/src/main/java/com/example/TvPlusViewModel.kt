@@ -476,33 +476,23 @@ class TvPlusViewModel(application: Application) : AndroidViewModel(application) 
         playChannel(list[nextIdx])
     }
 
+    /**
+     * A channel that fails stays on screen. It used to jump to the next channel, which reads as
+     * the app changing the channel on him: he pressed a channel, so the failure belongs to that
+     * channel and the error is shown there. Nothing moves.
+     */
     private fun handleDeadChannelHop(attempt: Int, reason: String) {
-        if (!_uiState.value.settings.autoplayNext) {
-            _uiState.update {
-                it.copy(
-                    playback = it.playback.copy(
-                        isBuffering = false,
-                        errorMessage = "Stream error: $reason",
-                        errorMsg = LocalizedMessage(R.string.msg_stream_error, listOf(reason)),
-                    )
-                )
-            }
-            return
-        }
-        val list = visibleChannels().ifEmpty { _uiState.value.allChannels }
-        if (list.size <= 1) return
-        val curIdx = list.indexOfFirst { it.id == _uiState.value.currentChannelId }.coerceAtLeast(0)
-        val nextChannel = list[(curIdx + 1) % list.size]
         _uiState.update {
             it.copy(
                 playback = it.playback.copy(
-                    hopAttempt = attempt,
-                    hopStatusMessage = "Hop $attempt/3 • Skipping dead stream",
-                    hopStatus = LocalizedMessage(R.string.msg_hop_skipping, listOf(attempt)),
+                    isBuffering = false,
+                    errorMessage = "Stream error: $reason",
+                    errorMsg = LocalizedMessage(R.string.msg_stream_error, listOf(reason)),
+                    hopStatusMessage = null,
+                    hopStatus = null,
                 )
             )
         }
-        playChannel(nextChannel, resetHops = false)
     }
 
     fun togglePlayPause() = playerController.togglePlayPause()
