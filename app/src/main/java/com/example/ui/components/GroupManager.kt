@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -92,7 +91,8 @@ fun GroupManager(
                 if (entries.isEmpty()) {
                     Text(tr(R.string.groups_empty), color = TvTextMuted, fontSize = 13.sp)
                 }
-                itemsIndexed(entries) { index, entry ->
+                items(entries.size) { index ->
+                    val entry = entries[index]
                     GroupManagerRow(
                         tag = "group_row_${entry.original.lowercase().replace(" ", "_")}",
                         title = entry.label,
