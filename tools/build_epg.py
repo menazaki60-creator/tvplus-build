@@ -30,6 +30,11 @@ ALMANAR_URL = "https://www.almanar.com.lb/programs-schedule/"
 LOCAL_TZ = ZoneInfo("Asia/Beirut")
 HOURS_BACK = 2
 DAYS_AHEAD = 7
+SOURCE_FETCH_POLICIES = {
+    "xmltv": {"timeout": 20, "attempts": 2},
+    "mena": {"timeout": 25, "attempts": 2},
+    "almanar": {"timeout": 20, "attempts": 2},
+}
 GENERIC_TITLES = {
     "", "tba", "to be announced", "no information", "unknown", "program",
     "programme", "n/a", "none", "جدول البرامج غير متاح", "برنامج",
@@ -93,6 +98,95 @@ def fetch_bytes(source: str, timeout: int = 45) -> bytes:
                 raise RuntimeError(f"source fetch failed: HTTP {response.status}: {source}")
             return data
     return Path(source).read_bytes()
+
+
+def fetch_source_bytes(name: str, source: str):
+    policy = SOURCE_FETCH_POLICIES[name]
+    errors = []
+    for attempt in range(1, policy["attempts"] + 1):
+        try:
+            return fetch_bytes(source, timeout=policy["timeout"]), attempt, None
+        except Exception as exc:
+            reason = clean(str(exc)) or exc.__class__.__name__
+            errors.append(f"attempt {attempt}: {reason[:180]}")
+    return None, policy["attempts"], "; ".join(errors)
+
+
+def load_previous_bundle(docs_dir: Path):
+    manifest_path = docs_dir / "epg.json"
+    if not manifest_path.exists():
+        return None, []
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    guide_name = manifest.get("guide", "")
+    if not guide_name or Path(guide_name).name != guide_name:
+        raise RuntimeError("previous EPG manifest has an unsafe guide path")
+    guide_path = docs_dir / guide_name
+    compressed = guide_path.read_bytes()
+    body = gzip.decompress(compressed)
+    digest = hashlib.sha256(body).hexdigest()[:12]
+    if digest != manifest.get("hash") or len(body) != manifest.get("guideBytes"):
+        raise RuntimeError("previous EPG bundle does not match its manifest")
+    lines = body.decode("utf-8").splitlines()
+    if len(lines) != manifest.get("lines"):
+        raise RuntimeError("previous EPG line count does not match its manifest")
+    records = []
+    for lineno, line in enumerate(lines, 1):
+        fields = line.split("\t")
+        if len(fields) != 6:
+            raise RuntimeError(f"previous EPG line {lineno} has {len(fields)} fields, expected six")
+        channel_id, start_text, stop_text, display, title, description = fields
+        try:
+            start_ms, stop_ms = int(start_text), int(stop_text)
+        except ValueError as exc:
+            raise RuntimeError(f"previous EPG line {lineno} has a non-integer time") from exc
+        records.append({
+            "id": channel_id,
+            "start": dt.datetime.fromtimestamp(start_ms / 1000, dt.timezone.utc),
+            "stop": dt.datetime.fromtimestamp(stop_ms / 1000, dt.timezone.utc),
+            "display": display,
+            "title": title,
+            "description": description,
+            "source": "previous",
+        })
+    if len({record["id"] for record in records}) != manifest.get("channels"):
+        raise RuntimeError("previous EPG channel count does not match its manifest")
+    return manifest, records
+
+
+def source_playlist_ids(name: str, mapping: dict) -> set[str]:
+    if name == "xmltv":
+        return {item["playlistId"] for item in mapping.get("xmltv", [])}
+    if name == "mena":
+        return {item["playlistId"] for item in mapping.get("mena", [])}
+    if name == "almanar":
+        return {mapping["almanar"]["playlistId"]}
+    return set()
+
+
+def carry_forward_rows(previous_rows, source_names, mapping, current_records, now):
+    source_ids = set().union(*(source_playlist_ids(name, mapping) for name in source_names)) if source_names else set()
+    if not source_ids:
+        return [], {name: 0 for name in source_names}
+    current_by_id = {}
+    for record in current_records:
+        current_by_id.setdefault(record["id"], []).append((record["start"], record["stop"]))
+    upper = now + dt.timedelta(days=DAYS_AHEAD)
+    carried = []
+    counts = {name: 0 for name in source_names}
+    for record in previous_rows:
+        if record["id"] not in source_ids or record["stop"] <= now or record["start"] >= upper:
+            continue
+        if record["start"] < lower and record["stop"] <= now:
+            continue
+        if any(record["start"] < stop and record["stop"] > start
+               for start, stop in current_by_id.get(record["id"], [])):
+            continue
+        owners = [name for name in source_names if record["id"] in source_playlist_ids(name, mapping)]
+        if not owners:
+            continue
+        carried.append({**record, "source": owners[0]})
+        counts[owners[0]] += 1
+    return carried, counts
 
 
 def parse_xml_guide(raw: bytes, playlist: dict[str, dict[str, str]], mapping: dict, now: dt.datetime):
@@ -441,7 +535,8 @@ def compress_deterministic(path: Path, body: bytes):
 
 
 
-def validate_and_write(records, playlist, mapping, docs_dir: Path, built: dt.datetime):
+def validate_and_write(records, playlist, mapping, docs_dir: Path, built: dt.datetime,
+                        previous_rows: list[dict] | None = None):
     accepted_ids = set(playlist)
     xml_ids = {item["playlistId"] for item in mapping["xmltv"]}
     mena_ids = {item["playlistId"] for item in mapping["mena"]}
@@ -472,6 +567,19 @@ def validate_and_write(records, playlist, mapping, docs_dir: Path, built: dt.dat
     rows = [grouped[key] for key in sorted(grouped)]
     if not rows:
         raise RuntimeError("no validated guide rows survived source, time, and title checks")
+    if previous_rows is not None:
+        previous_channels = {record["id"] for record in previous_rows}
+        current_channels = {row[0] for row in rows}
+        missing_channels = previous_channels - current_channels
+        still_scheduled = {
+            record["id"] for record in previous_rows if record["stop"] > built
+        }
+        unexplained = sorted(missing_channels & still_scheduled)
+        if unexplained:
+            raise RuntimeError(
+                "channel-coverage safety guard refused missing channels with unexpired prior programmes: "
+                + ", ".join(unexplained)
+            )
     body = ("".join("\t".join(map(str, row)) + "\n" for row in rows)).encode("utf-8")
     parsed = []
     for lineno, line in enumerate(body.decode("utf-8").splitlines(), 1):
@@ -550,18 +658,99 @@ def main():
     playlist = load_playlist(Path(args.playlist))
     mapping = json.loads(Path(args.mapping).read_text(encoding="utf-8"))
     now = dt.datetime.now(dt.timezone.utc)
-    xml_bytes = b""
-    xml_records = []
-    channel_names = {}
+    docs_dir = Path(args.docs_dir)
+    previous_manifest, previous_rows = load_previous_bundle(docs_dir)
+
+    source_status = {}
+    source_errors = {}
+    source_bytes = {}
+    source_records = {"xmltv": [], "mena": [], "almanar": []}
+    source_success = set()
+    source_failures = set()
+    source_attempts = {}
+    mena_used_ids = set()
+
     if mapping.get("xmltv"):
         if not args.guide:
-            raise RuntimeError("XMLTV mappings require an explicit --guide path or URL")
-        xml_bytes = fetch_bytes(args.guide)
-        xml_records, channel_names = parse_xml_guide(xml_bytes, playlist, mapping, now)
-    mena_bytes = fetch_bytes(args.mena)
-    almanar_bytes = fetch_bytes(args.almanar)
-    mena_records, mena_used_ids = map_mena_slots(mena_bytes, playlist, mapping, now)
-    almanar_records = parse_almanar(almanar_bytes, playlist, mapping, now)
+            source_failures.add("xmltv")
+            source_status["xmltv"] = "skipped"
+            source_errors["xmltv"] = "XMLTV mappings are active but no --guide source was supplied"
+            source_attempts["xmltv"] = 0
+        else:
+            raw, attempts, fetch_error = fetch_source_bytes("xmltv", args.guide)
+            source_attempts["xmltv"] = attempts
+            if fetch_error:
+                source_failures.add("xmltv")
+                source_status["xmltv"] = "skipped"
+                source_errors["xmltv"] = f"fetch failed after {attempts} attempts: {fetch_error}"
+            else:
+                source_bytes["xmltv"] = raw
+                try:
+                    records, _channel_names = parse_xml_guide(raw, playlist, mapping, now)
+                    if not records:
+                        raise RuntimeError("no usable current/future mapped programmes")
+                    source_records["xmltv"] = records
+                    source_success.add("xmltv")
+                    source_status["xmltv"] = "ok"
+                except Exception as exc:
+                    source_failures.add("xmltv")
+                    source_status["xmltv"] = "skipped"
+                    source_errors["xmltv"] = f"parse failed: {clean(str(exc)) or exc.__class__.__name__}"
+    else:
+        source_status["xmltv"] = "skipped"
+        source_errors["xmltv"] = "no XMLTV mappings are configured"
+        source_attempts["xmltv"] = 0
+
+    mena_raw, attempts, fetch_error = fetch_source_bytes("mena", args.mena)
+    source_attempts["mena"] = attempts
+    if fetch_error:
+        source_failures.add("mena")
+        source_status["mena"] = "skipped"
+        source_errors["mena"] = f"fetch failed after {attempts} attempts: {fetch_error}"
+    else:
+        source_bytes["mena"] = mena_raw
+        try:
+            records, used_ids = map_mena_slots(mena_raw, playlist, mapping, now)
+            if not records:
+                raise RuntimeError("no usable current/future mapped programmes")
+            source_records["mena"] = records
+            mena_used_ids = used_ids
+            source_success.add("mena")
+            source_status["mena"] = "ok"
+        except Exception as exc:
+            source_failures.add("mena")
+            source_status["mena"] = "skipped"
+            source_errors["mena"] = f"parse failed: {clean(str(exc)) or exc.__class__.__name__}"
+
+    almanar_raw, attempts, fetch_error = fetch_source_bytes("almanar", args.almanar)
+    source_attempts["almanar"] = attempts
+    if fetch_error:
+        source_failures.add("almanar")
+        source_status["almanar"] = "skipped"
+        source_errors["almanar"] = f"fetch failed after {attempts} attempts: {fetch_error}"
+    else:
+        source_bytes["almanar"] = almanar_raw
+        try:
+            records = parse_almanar(almanar_raw, playlist, mapping, now)
+            if not records:
+                raise RuntimeError("no usable current/future mapped programmes")
+            source_records["almanar"] = records
+            source_success.add("almanar")
+            source_status["almanar"] = "ok"
+        except Exception as exc:
+            source_failures.add("almanar")
+            source_status["almanar"] = "skipped"
+            source_errors["almanar"] = f"parse failed: {clean(str(exc)) or exc.__class__.__name__}"
+
+    carried_counts = {name: 0 for name in ("xmltv", "mena", "almanar")}
+    if not source_success:
+        for name in ("xmltv", "mena", "almanar"):
+            print(f"SOURCE {name}: skipped ({source_errors.get(name, 'not configured')})", flush=True)
+        raise RuntimeError("all configured EPG sources failed; previous guide was left unchanged")
+
+    xml_records = source_records["xmltv"]
+    mena_records = source_records["mena"]
+    almanar_records = source_records["almanar"]
     today_local = now.astimezone(LOCAL_TZ).date().isoformat()
     # For channels with usable live Now/Next/Later records, MENA replaces that day's XMLTV rows.
     # XMLTV remains the later-horizon fallback for the same exact edition.
@@ -577,8 +766,39 @@ def main():
         if not (record["id"] == manar_id and record["start"].astimezone(LOCAL_TZ).date().isoformat() == today_local)
     ]
     merged.extend(almanar_records)
-    docs_dir = Path(args.docs_dir)
-    manifest, rows = validate_and_write(merged, playlist, mapping, docs_dir, dt.datetime.now(dt.timezone.utc))
+
+    carried_rows, carried_counts = carry_forward_rows(previous_rows, sorted(source_failures), mapping, merged, now)
+    merged.extend(carried_rows)
+
+    prior_channels = {record["id"] for record in previous_rows}
+    candidate_channels = {record["id"] for record in merged if real_title(record.get("title", ""), record.get("display", ""))}
+    missing_channels = prior_channels - candidate_channels
+    expired_missing = sorted(
+        channel_id for channel_id in missing_channels
+        if not any(record["id"] == channel_id and record["stop"] > now for record in previous_rows)
+    )
+    if missing_channels:
+        print(
+            f"SOURCE COVERAGE: previous={len(prior_channels)} current={len(candidate_channels)}; "
+            f"no current rows for {len(missing_channels)} channel(s), prior schedules expired={expired_missing}",
+            flush=True,
+        )
+
+    for name in ("xmltv", "mena", "almanar"):
+        status = source_status[name]
+        if status == "ok":
+            line = f"SOURCE {name}: ok (attempt {source_attempts[name]}, parsed rows {len(source_records[name])})"
+        else:
+            line = f"SOURCE {name}: skipped ({source_errors[name]})"
+        kept = carried_counts.get(name, 0)
+        if kept:
+            line += f"; retained {kept} non-overlapping previous rows"
+        print(line, flush=True)
+
+    manifest, rows = validate_and_write(
+        merged, playlist, mapping, docs_dir, dt.datetime.now(dt.timezone.utc),
+        previous_rows=previous_rows if previous_manifest else None,
+    )
     by_channel = {}
     for row in rows:
         by_channel.setdefault(row[0], []).append(row[1])
@@ -587,9 +807,9 @@ def main():
     report = {
         "manifest": manifest,
         "sources": {
-            "xmltv_sha256": hashlib.sha256(xml_bytes).hexdigest() if xml_bytes else None,
-            "mena_sha256": hashlib.sha256(mena_bytes).hexdigest(),
-            "almanar_sha256": hashlib.sha256(almanar_bytes).hexdigest(),
+            "xmltv_sha256": hashlib.sha256(source_bytes["xmltv"]).hexdigest() if "xmltv" in source_bytes else None,
+            "mena_sha256": hashlib.sha256(source_bytes["mena"]).hexdigest() if "mena" in source_bytes else None,
+            "almanar_sha256": hashlib.sha256(source_bytes["almanar"]).hexdigest() if "almanar" in source_bytes else None,
         },
         "rows_by_source": {
             "xmltv": sum(1 for r in merged if r.get("source") == "xmltv"),
@@ -606,7 +826,6 @@ def main():
         "almanar_date_local": today_local,
     }
     print(json.dumps(report, ensure_ascii=False, indent=2))
-
 
 if __name__ == "__main__":
     try:
