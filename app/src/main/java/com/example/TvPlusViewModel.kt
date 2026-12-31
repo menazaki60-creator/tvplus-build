@@ -630,7 +630,11 @@ class TvPlusViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
+    /** Hidden groups leave the column and the list with their channels, so zapping cannot reach them. */
     fun hideGroup(group: String) {
+        _uiState.update {
+            it.copy(selectedCategory = if (it.selectedCategory == group) "All Channels" else it.selectedCategory)
+        }
         viewModelScope.launch {
             repo.saveSettings { s -> s.copy(hiddenGroups = s.hiddenGroups + group) }
         }
@@ -655,14 +659,6 @@ class TvPlusViewModel(application: Application) : AndroidViewModel(application) 
     fun moveGroup(name: String, delta: Int) {
         val channels = _uiState.value.allChannels
         updateSetting { s -> s.copy(groupOrder = movedGroupOrder(channels, s, name, delta)) }
-    }
-
-    /** Hidden groups leave the column and the list with their channels, so zapping cannot reach them. */
-    fun hideGroup(name: String) {
-        _uiState.update {
-            it.copy(selectedCategory = if (it.selectedCategory == name) "All Channels" else it.selectedCategory)
-        }
-        updateSetting { s -> s.copy(hiddenGroups = s.hiddenGroups + name) }
     }
 
     fun updateSetting(transform: (AppSettings) -> AppSettings) {
