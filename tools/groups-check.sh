@@ -123,7 +123,9 @@ shot g7
 for i in $(seq 1 10); do adb shell input keyevent 20; sleep 0.3; done
 dump ui7b
 shot g7b
-if has "Unhide" ui7b; then stage hidden; else stage hide_no_unhide_row; exit 0; fi
+# The published evidence list is fixed in the workflow, so write the answer where it will be read.
+grep -o 'text="[^"]*"' ui7b.xml > unhide_text.txt 2>/dev/null || true
+if has "Unhide" ui7b; then echo "unhide yes" > unhide.txt; stage hidden; else echo "unhide no" > unhide.txt; stage hide_no_unhide_row; exit 0; fi
 
 # Close the manager and look at the column. Extra DOWNs clamp on the Close row.
 for i in $(seq 1 12); do adb shell input keyevent 20; sleep 0.3; done
