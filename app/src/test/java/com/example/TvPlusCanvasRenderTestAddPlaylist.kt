@@ -60,11 +60,24 @@ class TvPlusCanvasRenderTestAddPlaylist {
  @get:Rule
  val composeRule = createComposeRule()
 
- private val outDir = File("build/outputs/tv_canvas_renders")
+ // Gradle runs the test with the module as the working directory, but the publish step looks
+ // from the repository root, so the frame is written to both places and then checked on disk.
+ private val outDirs = listOf(
+ File("build/outputs/tv_canvas_renders"),
+ File("app/build/outputs/tv_canvas_renders"),
+ )
 
  private fun save(name: String, bitmap: Bitmap) {
- outDir.mkdirs()
- FileOutputStream(File(outDir, "$name.png")).use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+ var written = 0
+ outDirs.forEach { dir ->
+ val target = File(dir, "$name.png")
+ runCatching {
+ dir.mkdirs()
+ FileOutputStream(target).use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+ if (target.length() > 0L) written++
+ }
+ }
+ check(written > 0) { "could not write $name anywhere" }
  }
 
  @Composable
