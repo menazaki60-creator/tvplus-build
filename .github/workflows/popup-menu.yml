@@ -72,7 +72,7 @@ jobs:
           mkdir -p docs/menu
           cp "${GITHUB_WORKSPACE}/stage.txt" docs/menu/stage.txt || true
           echo "run ${GITHUB_RUN_NUMBER} at $(date -u +%H:%M:%SZ)" > docs/menu/run.txt
-          for f in stage.txt verdict.txt menu.txt focus.txt after_search.txt after_tab.txt ui0.xml ui1.xml ui2.xml c1.xml c2.xml c3a.xml c3b.xml c3c.xml c3d.xml c3e.xml c4.xml c5.xml c6a.xml c6b.xml c6c.xml c7.xml g0.png g1.png g2.png c1.png c2.png c3a.png c3b.png c3c.png c3d.png c3e.png c4pre.png c4.png c5pre.png c5.png c6a.png c6b.png c6c.png c7.png d_focus.txt d_crash.txt; do
+          for f in stage.txt verdict.txt menu.txt focus.txt after_search.txt after_tab.txt ui0.xml ui1.xml ui2.xml c0.xml c0b.xml c0c.xml c0d.xml c1.xml c2.xml c3a.xml c3b.xml c3c.xml c3d.xml c3e.xml c4.xml c5.xml c6a.xml c6b.xml c6c.xml c7.xml g0.png g1.png g2.png c0b.png c0c.png c0d.png c1.png c2.png c3a.png c3b.png c3c.png c3d.png c3e.png c4pre.png c4.png c5pre.png c5.png c6a.png c6b.png c6c.png c7.png d_focus.txt d_crash.txt; do
             [ -f "$f" ] && cp "$f" "docs/menu/$f" || true
           done
           ls -l docs/menu || true
