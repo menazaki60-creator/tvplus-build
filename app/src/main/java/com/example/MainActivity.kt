@@ -296,7 +296,6 @@ fun TvPlusApp(viewModel: TvPlusViewModel) {
                                         }
                                     },
                                     onToggleCrashReporting = { v -> viewModel.updateSetting { it.copy(crashReportingEnabled = v) } },
-                                    onToggleAutoplay = { v -> viewModel.updateSetting { it.copy(autoplayNext = v) } },
                                     onAddM3uPlaylist = viewModel::addM3uPlaylist,
                                     onAddXtreamPlaylist = { n, u, user, pass, epg ->
                                         viewModel.addXtreamPlaylist(n, u, user, pass, epg)
