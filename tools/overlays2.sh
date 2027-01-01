@@ -13,6 +13,9 @@ uicenter() {
  [ -z "$b" ] && { echo ""; return 0; }
  echo "$b" | sed 's/\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]/\1 \2 \3 \4/' | awk '{print int(($1+$3)/2), int(($2+$4)/2)}'
 }
+focused() {
+ grep -o '<node[^>]*focused="true"[^>]*>' "$1" 2>/dev/null | head -1 | grep -o 'text="[^"]*"\|content-desc="[^"]*"' | tr '\n' ' '
+}
 adb wait-for-device
 stage booted
 adb install -r app/build/outputs/apk/debug/app-debug.apk
@@ -60,45 +63,22 @@ if [ -n "$b" ]; then
  adb shell input keyevent 4; sleep 2
 fi
 
-# Compose rows carry no label on the focused node, so the walk is steered by comparing the
-# focused row's vertical centre with the label's: this tells the script which way to move and
-# lets it stop on the right row instead of guessing a number of key presses.
-cat > /tmp/rowcheck.py <<'PYEOF'
-import re, sys
-dump, label = sys.argv[1], sys.argv[2]
-t = open(dump).read()
-nodes = re.findall(r'<node[^>]*>', t)
-def attr(n, a):
-    m = re.search(a + r'="([^"]*)"', n)
-    return m.group(1) if m else ''
-rows = []
-for n in nodes:
-    b = [int(x) for x in re.findall(r'\d+', attr(n, 'bounds'))]
-    if len(b) != 4:
-        continue
-    rows.append({'t': (attr(n, 'text') + ' ' + attr(n, 'content-desc')).lower(),
-                 'f': attr(n, 'focused') == 'true', 'b': b})
-lab = [r for r in rows if label.lower() in r['t']]
-foc = [r for r in rows if r['f']]
-if not lab:
-    print('nolabel'); sys.exit()
-if not foc:
-    print('nofocus'); sys.exit()
-L, F = lab[0]['b'], foc[0]['b']
-ly, fy = (L[1] + L[3]) // 2, (F[1] + F[3]) // 2
-if F[1] <= ly <= F[3]:
-    print('ok')
-elif fy < ly:
-    print('down')
-else:
-    print('up')
-PYEOF
-# Walk the focus onto a row by its label, then open it.
+# Compose gives the focused row no label, so the walk is steered by comparing the focused
+# row's vertical centre with the label's bounds: that says which way to move and when to stop,
+# instead of guessing a number of key presses.
+rowdir() {
+ label="$1"; f="$2"
+ lb=$(grep -o "text=\"[^\"]*$label[^\"]*\"[^>]*bounds=\"\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]\"" "$f" 2>/dev/null | head -1 | grep -o '\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]')
+ [ -z "$lb" ] && { echo nolabel; return; }
+ fb=$(grep -o '<node[^>]*focused="true"[^>]*>' "$f" 2>/dev/null | head -1 | grep -o 'bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"')
+ [ -z "$fb" ] && { echo nofocus; return; }
+ echo "$lb $fb" | sed 's/bounds=//; s/"//g; s/\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]/ \1 \2 \3 \4/g' | awk '{ly=int(($2+$4)/2); fy=int(($6+$8)/2); if ($6<=ly && ly<=$8) print "ok"; else if (fy<ly) print "down"; else print "up"}'
+}
 goto() {
  label="$1"; base="$2"
  for i in 1 2 3 4 5 6 7 8 9 10 11 12; do
   dump "$base"
-  d=$(python3 /tmp/rowcheck.py "$base.xml" "$label")
+  d=$(rowdir "$label" "$base.xml")
   stage "goto:$label:$d"
   case "$d" in
    ok) return 0 ;;
