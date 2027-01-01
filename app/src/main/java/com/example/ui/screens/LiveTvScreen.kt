@@ -254,22 +254,22 @@ fun LiveTvScreen(
             if (overlayChannels.isNotEmpty()) {
                 channelListState.scrollToItem(currentIdx.coerceIn(0, overlayChannels.lastIndex))
             }
-            runCatching { groupColumnFocus.requestFocus() }
+            runCatching { playerSurfaceFocus.requestFocus() }
         } else {
             runCatching { playerSurfaceFocus.requestFocus() }
         }
     }
 
-    LaunchedEffect(overlayFocusPane, showChannelDrawer) {
-        if (showChannelDrawer && overlayActionChannel == null) {
-            runCatching {
-                when (overlayFocusPane) {
-                    0 -> groupColumnFocus.requestFocus()
-                    1 -> channelColumnFocus.requestFocus()
-                    else -> playerSurfaceFocus.requestFocus()
-                }
-            }
+    // Take focus back after every pane change and every closed sub-panel.
+    LaunchedEffect(overlayFocusPane, showChannelDrawer, overlayActionChannel, showSideOptions, moveGroupChannel) {
+        if (overlayActionChannel == null && !showSideOptions && moveGroupChannel == null) {
+            runCatching { playerSurfaceFocus.requestFocus() }
         }
+    }
+    // A list that shrinks (a favourite removed, a channel hidden) keeps a highlighted row.
+    LaunchedEffect(overlayChannels.size, showChannelDrawer) {
+        overlayChannelIndex = overlayChannelIndex.coerceIn(0, overlayChannels.lastIndex.coerceAtLeast(0))
+        if (showChannelDrawer && overlayChannels.isEmpty() && overlayFocusPane == 1) overlayFocusPane = 0
     }
 
     BackHandler(enabled = moveGroupChannel != null || overlayActionChannel != null || showSideOptions || showChannelDrawer || playback.isMultiView) {
@@ -330,7 +330,12 @@ fun LiveTvScreen(
                             0 -> {
                                 overlaySelectedGroup = overlayGroups[overlayGroupIndex.coerceIn(0, overlayGroups.lastIndex)]
                                 overlayChannelIndex = 0
-                                overlayFocusPane = 1
+                                val hasChannels = when (overlaySelectedGroup) {
+                                    "All" -> channels.isNotEmpty()
+                                    "Favourites" -> channels.any { it.id in settings.favoriteChannelIds }
+                                    else -> channels.any { it.group.equals(overlaySelectedGroup, ignoreCase = true) }
+                                }
+                                if (hasChannels) overlayFocusPane = 1
                             }
                             1 -> overlayChannels.getOrNull(overlayChannelIndex)?.let { onSelectChannel(it) }
                             else -> {
@@ -873,10 +878,6 @@ fun LiveTvScreen(
                             "Favourites" -> channels.count { it.id in settings.favoriteChannelIds }
                             else -> channels.count { it.group.equals(grp, ignoreCase = true) }
                         }
-                        // Real focus follows the index, so a key press cannot move the highlight
-                        // without the focus going with it, or the other way round.
-                        val rowFocus = remember { FocusRequester() }
-                        LaunchedEffect(focused) { if (focused) runCatching { rowFocus.requestFocus() } }
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -884,16 +885,10 @@ fun LiveTvScreen(
                                 .heightIn(min = with(LocalDensity.current) { groupRowPx.toDp() })
                                 .onSizeChanged { if (it.height > groupRowPx) groupRowPx = it.height }
                                 .testTag("overlay_group_${grp.lowercase()}")
-                                .focusRequester(rowFocus)
                                 .tvInteractive(
                                     focused = focused,
                                     focusScale = 1.02f,
-                                    onFocusChange = {
-                                        if (it) {
-                                            overlayFocusPane = 0
-                                            overlayGroupIndex = idx
-                                        }
-                                    },
+                                    onFocusChange = {},
                                     onClick = {
                                         overlayFocusPane = 0
                                         overlayGroupIndex = idx
@@ -981,8 +976,6 @@ fun LiveTvScreen(
                         val displayName = remember(ch.rawName, settings.cleanChannelNames) {
                             NameCleaner.displayName(ch.rawName, settings.cleanChannelNames)
                         }
-                        val rowFocus = remember { FocusRequester() }
-                        LaunchedEffect(focused) { if (focused) runCatching { rowFocus.requestFocus() } }
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -990,16 +983,10 @@ fun LiveTvScreen(
                                 .heightIn(min = with(LocalDensity.current) { channelRowPx.toDp() })
                                 .onSizeChanged { if (it.height > channelRowPx) channelRowPx = it.height }
                                 .testTag("overlay_channel_row_${ch.number}")
-                                .focusRequester(rowFocus)
                                 .tvInteractive(
                                     focused = focused,
                                     focusScale = 1.015f,
-                                    onFocusChange = {
-                                        if (it) {
-                                            overlayFocusPane = 1
-                                            overlayChannelIndex = idx
-                                        }
-                                    },
+                                    onFocusChange = {},
                                     onLongClick = { overlayActionChannel = ch },
                                     onClick = {
                                         overlayFocusPane = 1
