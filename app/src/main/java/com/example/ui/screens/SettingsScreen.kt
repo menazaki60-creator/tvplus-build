@@ -147,6 +147,8 @@ fun SettingsScreen(
     onMoveGroup: (String, Int) -> Unit = { _, _ -> },
     onHideGroup: (String) -> Unit = {},
     onUnhideChannel: (String) -> Unit,
+    // id to name for every hidden channel, so the manager can offer it back by name.
+    hiddenChannels: List<Pair<String, String>> = emptyList(),
     onCheckForUpdates: () -> Unit,
     onInstallUpdate: () -> Unit = {},
     onClearCrashReports: () -> Unit,
@@ -168,7 +170,6 @@ fun SettingsScreen(
     }
     var showPlaylistsDialog by remember { mutableStateOf(openPlaylistsOnEnter) }
     var settingsFocusRestore by remember { mutableIntStateOf(0) }
-    var showHiddenDialog by remember { mutableStateOf(false) }
     var showCrashDialog by remember { mutableStateOf(false) }
     var showLanguageDialog by remember { mutableStateOf(false) }
     // The result of a check has to be visible whatever the row can draw. On a 630dp-tall screen the
@@ -501,10 +502,12 @@ fun SettingsScreen(
                             GroupManager(
                                 entries = groupEntries,
                                 hiddenGroups = settings.hiddenGroups,
+                                hiddenChannels = hiddenChannels,
                                 onRename = onRenameGroup,
                                 onMove = onMoveGroup,
                                 onHide = onHideGroup,
                                 onUnhide = onUnhideGroup,
+                                onUnhideChannel = onUnhideChannel,
                                 onClose = { settingsPage = null },
                                 scrim = false,
                             )
@@ -731,20 +734,6 @@ SettingsRowToggle(
                             onFocus = {},
                             onClick = { settingsPage = null },
                         )
-SettingsRowChevron(
-                    id = "hidden",
-                    icon = Icons.Rounded.VisibilityOff,
-                    title = tr(R.string.settings_hidden_title),
-                    subtitle = tr(R.string.settings_hidden_sub, settings.hiddenGroups.size, settings.hiddenChannelIds.size),
-                    showSubtitle = showSubtitles,
-                    rowPadV = rowPadV,
-                    iconBoxSize = rowIconBox,
-                    iconSize = rowIconSize,
-                    titleSize = titleFontSize,
-                    isFocusedOrSelected = selectedRowId == "hidden",
-                    onFocus = { selectedRowId = "hidden" },
-                    onClick = { showHiddenDialog = true },
-                )
                     }
                     "updates" -> {
                         SettingsRowChevron(
@@ -878,18 +867,6 @@ SettingsRowChevron(
                 // BACK must put the ring back where it came from, not on the rail's search button.
                 settingsFocusRestore += 1
             },
-        )
-    }
-
-    if (showHiddenDialog) {
-        HiddenItemsDialog(
-            hiddenGroups = settings.hiddenGroups,
-            hiddenChannelIds = settings.hiddenChannelIds,
-            allChannels = allChannels,
-            cleanChannelNames = settings.cleanChannelNames,
-            onUnhideGroup = onUnhideGroup,
-            onUnhideChannel = onUnhideChannel,
-            onDismiss = { showHiddenDialog = false },
         )
     }
 
@@ -1494,63 +1471,6 @@ private fun HandoffPanel(url: String?, code: String, note: String?) {
             Text(text = note, color = TvLiveRed, fontSize = 11.5.sp)
         }
     }
-}
-
-@Composable
-private fun HiddenItemsDialog(
-    hiddenGroups: Set<String>,
-    hiddenChannelIds: Set<String>,
-    allChannels: List<Channel>,
-    cleanChannelNames: Boolean,
-    onUnhideGroup: (String) -> Unit,
-    onUnhideChannel: (String) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = TvSurface,
-        titleContentColor = TvTextPrimary,
-        title = { Text(tr(R.string.settings_hidden_title)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (hiddenGroups.isEmpty() && hiddenChannelIds.isEmpty()) {
-                    Text(tr(R.string.hidden_empty), color = TvTextMuted)
-                } else {
-                    hiddenGroups.forEach { g ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(tr(R.string.hidden_group_prefix, g), color = TvTextPrimary)
-                            TextButton(onClick = { onUnhideGroup(g) }) { Text(tr(R.string.unhide), color = TvCyan) }
-                        }
-                    }
-                    hiddenChannelIds.forEach { id ->
-                        val ch = allChannels.firstOrNull { it.id == id }
-                        val label = ch?.let { NameCleaner.displayName(it.rawName, cleanChannelNames) } ?: id
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(
-                                tr(R.string.hidden_channel_prefix, label),
-                                color = TvTextPrimary,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f),
-                            )
-                            TextButton(onClick = { onUnhideChannel(id) }) { Text(tr(R.string.unhide), color = TvCyan) }
-                        }
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss, modifier = Modifier.focusRequester(com.example.ui.components.rememberOpenFocus()).tvFocusRing(RoundedCornerShape(12.dp))) { Text(tr(R.string.close), color = TvCyan) }
-        },
-    )
 }
 
 @Composable
