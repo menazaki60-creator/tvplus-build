@@ -3,6 +3,15 @@ package com.example.ui.screens
 import android.view.View
 import android.view.ViewGroup
 import androidx.activity.compose.BackHandler
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.layout
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.core.LinearEasing
@@ -228,6 +237,10 @@ fun LiveTvScreen(
     val channelColumnFocus = remember { FocusRequester() }
     val playerSurfaceFocus = remember { FocusRequester() }
     var okPressed by remember { mutableStateOf(false) }
+    // Measured row heights; measured again when the font scale changes.
+    val fontScale = LocalDensity.current.fontScale
+    var groupRowPx by remember(fontScale) { mutableIntStateOf(0) }
+    var channelRowPx by remember(fontScale) { mutableIntStateOf(0) }
 
     LaunchedEffect(showChannelDrawer) {
         if (showChannelDrawer) {
@@ -833,7 +846,7 @@ fun LiveTvScreen(
                     state = groupListState,
                     modifier = Modifier
                         .width(172.dp)
-                        .fillMaxHeight()
+                        .wholeRows(groupRowPx, 4.dp, inset = 20.dp)
                         .testTag("overlay_groups_column")
                         .focusRequester(groupColumnFocus)
                         .tvPanelCanvas(
@@ -842,8 +855,9 @@ fun LiveTvScreen(
                             borderColor = TvBorderSubtle,
                             useGradientBorder = overlayFocusPane == 0,
                         )
-                        .padding(8.dp),
-                    contentPadding = PaddingValues(vertical = 2.dp),
+                        .scrollThumb(groupListState, TvTextSecondary.copy(alpha = 0.7f))
+                        // No content padding: rows scrolled into it would show as slices.
+                        .padding(horizontal = 8.dp, vertical = 10.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     itemsIndexed(overlayGroups, key = { _, grp -> grp }) { idx, grp ->
@@ -866,6 +880,9 @@ fun LiveTvScreen(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
+                                // Every row takes the tallest row's height, so a whole number of them fits.
+                                .heightIn(min = with(LocalDensity.current) { groupRowPx.toDp() })
+                                .onSizeChanged { if (it.height > groupRowPx) groupRowPx = it.height }
                                 .testTag("overlay_group_${grp.lowercase()}")
                                 .focusRequester(rowFocus)
                                 .tvInteractive(
@@ -944,7 +961,7 @@ fun LiveTvScreen(
                     state = channelListState,
                     modifier = Modifier
                         .width(292.dp)
-                        .fillMaxHeight()
+                        .wholeRows(channelRowPx, 5.dp, inset = 20.dp)
                         .testTag("overlay_channels_column")
                         .focusRequester(channelColumnFocus)
                         .tvPanelCanvas(
@@ -953,8 +970,9 @@ fun LiveTvScreen(
                             borderColor = TvBorderSubtle,
                             useGradientBorder = overlayFocusPane == 1,
                         )
-                        .padding(8.dp),
-                    contentPadding = PaddingValues(vertical = 2.dp),
+                        .scrollThumb(channelListState, TvTextSecondary.copy(alpha = 0.7f))
+                        // No content padding: rows scrolled into it would show as slices.
+                        .padding(horizontal = 8.dp, vertical = 10.dp),
                     verticalArrangement = Arrangement.spacedBy(5.dp),
                 ) {
                     itemsIndexed(overlayChannels, key = { _, ch -> ch.id }) { idx, ch ->
@@ -968,6 +986,9 @@ fun LiveTvScreen(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
+                                // Every row takes the tallest row's height, so a whole number of them fits.
+                                .heightIn(min = with(LocalDensity.current) { channelRowPx.toDp() })
+                                .onSizeChanged { if (it.height > channelRowPx) channelRowPx = it.height }
                                 .testTag("overlay_channel_row_${ch.number}")
                                 .focusRequester(rowFocus)
                                 .tvInteractive(
@@ -1164,7 +1185,7 @@ fun LiveTvScreen(
 
         // Channel banner: logo tile, current programme with progress, then the next one. 5 seconds.
         AnimatedVisibility(
-            visible = showZapBanner && currentChannel != null && !playback.isMultiView,
+            visible = showZapBanner && !showChannelDrawer && currentChannel != null && !playback.isMultiView,
             enter = fadeIn(),
             exit = fadeOut(),
             modifier = Modifier.align(Alignment.BottomCenter).padding(24.dp),
@@ -1548,5 +1569,39 @@ private suspend fun LazyListState.keepItemVisible(index: Int) {
     when {
         index < first -> animateScrollToItem(index.coerceAtLeast(0))
         index > last -> animateScrollToItem((index - visible.size + 1).coerceAtLeast(0))
+    }
+}
+
+/** Cuts the panel height down to padding plus a whole number of rows. */
+private fun Modifier.wholeRows(rowPx: Int, gap: Dp, inset: Dp): Modifier = layout { measurable, constraints ->
+    var height = constraints.maxHeight
+    if (rowPx > 0) {
+        val gapPx = gap.roundToPx()
+        val rows = ((height - inset.roundToPx() + gapPx) / (rowPx + gapPx)).coerceAtLeast(1)
+        height = (rows * rowPx + (rows - 1) * gapPx + inset.roundToPx()).coerceAtMost(height)
+    }
+    val placeable = measurable.measure(constraints.copy(minHeight = height, maxHeight = height))
+    layout(placeable.width, height) { placeable.place(0, 0) }
+}
+
+/** Slim position indicator on the right edge, drawn only when the list overflows. */
+private fun Modifier.scrollThumb(state: LazyListState, color: Color): Modifier = drawWithContent {
+    drawContent()
+    val info = state.layoutInfo
+    val total = info.totalItemsCount
+    val shown = info.visibleItemsInfo.count {
+        it.offset >= info.viewportStartOffset && it.offset + it.size <= info.viewportEndOffset
+    }
+    if (shown in 1 until total) {
+        val inset = 10.dp.toPx()
+        val track = size.height - inset * 2
+        val length = track * shown / total
+        val first = state.firstVisibleItemIndex.coerceAtMost(total - shown)
+        drawRoundRect(
+            color = color,
+            topLeft = Offset(size.width - 5.dp.toPx(), inset + (track - length) * first / (total - shown)),
+            size = Size(3.dp.toPx(), length),
+            cornerRadius = CornerRadius(2.dp.toPx()),
+        )
     }
 }
