@@ -55,6 +55,8 @@ jobs:
             grep -E "^e: " qr-render.log 2>/dev/null | head -20 || true
             echo "===== FAILURES ====="
             grep -h -A 3 '<failure' $(find app/build -name '*.xml' -path '*test-results*' 2>/dev/null) 2>/dev/null | cut -c1-500 | head -30
+            echo "===== LOG TAIL ====="
+            tail -120 qr-render.log 2>/dev/null || true
           } > docs/qr/qr-report.txt || true
           ls -l docs/qr
           git config user.name "tvplus-ci"
