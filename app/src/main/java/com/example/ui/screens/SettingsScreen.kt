@@ -1430,10 +1430,17 @@ private fun PlaylistsManagerDialog(
             }
         },
         text = {
-            Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                // The QR and its code sit outside the scroll on purpose: they are what he looks at
+                // while typing on his phone, so scrolling the fields must not carry them away.
+                if (mode == "m3u" || mode == "xtream") {
+                    HandoffPanel(url = handoffUrl, code = handoffCode, note = handoffNote)
+                    Spacer(modifier = Modifier.height(8.dp))
+                }
+                Column(
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
                 when (mode) {
                     "list" -> {
                         playlists.forEach { p ->
@@ -1495,7 +1502,6 @@ private fun PlaylistsManagerDialog(
                         }
                     }
                     "m3u" -> {
-                        HandoffPanel(url = handoffUrl, code = handoffCode, note = handoffNote)
                         val fieldColors = OutlinedTextFieldDefaults.colors(
                             focusedBorderColor = TvCyan,
                             unfocusedBorderColor = TvBorderSubtle,
@@ -1507,7 +1513,6 @@ private fun PlaylistsManagerDialog(
                         OutlinedTextField(value = epgUrl, onValueChange = { epgUrl = it }, label = { Text(tr(R.string.field_epg_url)) }, singleLine = true, colors = fieldColors, modifier = Modifier.fillMaxWidth())
                     }
                     "xtream" -> {
-                        HandoffPanel(url = handoffUrl, code = handoffCode, note = handoffNote)
                         val fieldColors = OutlinedTextFieldDefaults.colors(
                             focusedBorderColor = TvCyan,
                             unfocusedBorderColor = TvBorderSubtle,
@@ -1519,6 +1524,7 @@ private fun PlaylistsManagerDialog(
                         OutlinedTextField(value = user, onValueChange = { user = it }, label = { Text(tr(R.string.field_username)) }, singleLine = true, colors = fieldColors, modifier = Modifier.fillMaxWidth())
                         OutlinedTextField(value = pass, onValueChange = { pass = it }, label = { Text(tr(R.string.field_password)) }, singleLine = true, colors = fieldColors, modifier = Modifier.fillMaxWidth())
                     }
+                }
                 }
             }
         },
