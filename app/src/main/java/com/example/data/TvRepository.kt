@@ -67,6 +67,10 @@ class TvRepository(private val context: Context) {
         val CRASH_REPORTING = booleanPreferencesKey("crash_reporting")
         val AUTOPLAY_NEXT = booleanPreferencesKey("autoplay_next")
         val PREFER_SURROUND = booleanPreferencesKey("prefer_surround")
+        val BUFFER_PROFILE = stringPreferencesKey("buffer_profile")
+        val VIDEO_DECODE = stringPreferencesKey("video_decode")
+        val AUDIO_DECODE = stringPreferencesKey("audio_decode")
+        val AUDIO_OUTPUT = stringPreferencesKey("audio_output")
         val SUBTITLES_ENABLED = booleanPreferencesKey("subtitles_enabled")
         val INTRO_DONE = booleanPreferencesKey("has_completed_intro")
         val HIDDEN_GROUPS = stringSetPreferencesKey("hidden_groups")
@@ -101,6 +105,10 @@ class TvRepository(private val context: Context) {
             resumeLastChannel = prefs[androidx.datastore.preferences.core.booleanPreferencesKey("resume_last")] ?: true,
             bannerSeconds = prefs[androidx.datastore.preferences.core.intPreferencesKey("banner_seconds")] ?: 5,
             preferSurroundAudio = prefs[Keys.PREFER_SURROUND] ?: true,
+            bufferProfile = prefs[Keys.BUFFER_PROFILE] ?: "medium",
+            videoDecode = prefs[Keys.VIDEO_DECODE] ?: "auto",
+            audioDecode = prefs[Keys.AUDIO_DECODE] ?: "auto",
+            audioOutput = prefs[Keys.AUDIO_OUTPUT] ?: "auto",
             subtitlesEnabled = prefs[Keys.SUBTITLES_ENABLED] ?: false,
             hasCompletedIntro = prefs[Keys.INTRO_DONE] ?: true,
             hiddenGroups = prefs[Keys.HIDDEN_GROUPS] ?: emptySet(),
@@ -143,6 +151,10 @@ class TvRepository(private val context: Context) {
             prefs[Keys.CRASH_REPORTING] = next.crashReportingEnabled
             prefs[Keys.AUTOPLAY_NEXT] = next.autoplayNext
             prefs[Keys.PREFER_SURROUND] = next.preferSurroundAudio
+            prefs[Keys.BUFFER_PROFILE] = next.bufferProfile
+            prefs[Keys.VIDEO_DECODE] = next.videoDecode
+            prefs[Keys.AUDIO_DECODE] = next.audioDecode
+            prefs[Keys.AUDIO_OUTPUT] = next.audioOutput
             prefs[Keys.SUBTITLES_ENABLED] = next.subtitlesEnabled
             prefs[Keys.INTRO_DONE] = next.hasCompletedIntro
             prefs[Keys.HIDDEN_GROUPS] = next.hiddenGroups
