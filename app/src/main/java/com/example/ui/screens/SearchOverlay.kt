@@ -9,7 +9,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -22,8 +24,13 @@ import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -35,11 +42,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.data.Channel
 import com.example.data.NameCleaner
 import com.example.data.VodItem
 import com.example.ui.components.ChannelLogoBadge
+import com.example.ui.components.tvFocusRing
 import com.example.ui.components.tvInteractive
 import com.example.ui.components.tvPanelCanvas
 import com.example.ui.i18n.tr
@@ -79,53 +88,64 @@ fun SearchOverlay(
         }.take(10)
     }
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(TvBackgroundDeep.copy(alpha = 0.72f))
-            .padding(24.dp),
-        contentAlignment = Alignment.TopCenter,
+    // A card over whatever screen he is on, with its own key grid: a normal text field would
+    // raise the system keyboard, which is a panel that covers the screen and is the thing he
+    // photographed. Nothing here asks for the IME, so the card keeps its shape.
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
-        Column(
+        Box(
             modifier = Modifier
-                .widthIn(max = 680.dp)
-                .fillMaxWidth()
-                .tvPanelCanvas(
-                    cornerRadius = 20.dp,
-                    fillColor = TvPanelDark,
-                    useGradientBorder = true,
-                    showGlow = true,
-                )
-                .padding(18.dp),
+                .fillMaxSize()
+                .background(TvBackgroundDeep.copy(alpha = 0.62f)),
+            contentAlignment = Alignment.Center,
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth(0.74f)
+                    .fillMaxHeight(0.88f)
+                    .tvPanelCanvas(
+                        cornerRadius = 20.dp,
+                        fillColor = TvPanelDark,
+                        useGradientBorder = true,
+                        showGlow = true,
+                    )
+                    .padding(16.dp),
             ) {
-                OutlinedTextField(
-                    value = query,
-                    onValueChange = { query = it },
-                    placeholder = { Text(tr(R.string.search_placeholder), color = TvTextMuted) },
-                    leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null, tint = TvCyan) },
-                    singleLine = true,
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = TvCyan,
-                        unfocusedBorderColor = TvBorderSubtle,
-                        focusedTextColor = TvTextPrimary,
-                        unfocusedTextColor = TvTextPrimary,
-                    ),
-                    modifier = Modifier.weight(1f),
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                IconButton(onClick = onDismiss) {
-                    Icon(Icons.Rounded.Close, contentDescription = tr(R.string.cd_close_search), tint = TvTextPrimary)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Icon(Icons.Rounded.Search, contentDescription = null, tint = TvCyan, modifier = Modifier.size(20.dp))
+                    Text(
+                        text = tr(R.string.search_placeholder),
+                        color = TvTextMuted,
+                        fontSize = 13.sp,
+                    )
+                    Text(
+                        text = if (query.isEmpty()) "_" else query,
+                        color = TvTextPrimary,
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.weight(1f),
+                    )
+                    IconButton(onClick = onDismiss) {
+                        Icon(Icons.Rounded.Close, contentDescription = tr(R.string.cd_close_search), tint = TvTextPrimary)
+                    }
                 }
-            }
 
-            Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(8.dp))
+                SearchKeyGrid(
+                    onKey = { c -> query = query + c },
+                    onBackspace = { query = query.dropLast(1) },
+                    onClear = { query = "" },
+                )
+                Spacer(modifier = Modifier.height(10.dp))
 
             LazyColumn(
-                modifier = Modifier.height(320.dp),
+                modifier = Modifier.fillMaxWidth().weight(1f),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 if (matchingChannels.isNotEmpty()) {
@@ -228,5 +248,56 @@ fun SearchOverlay(
                 }
             }
         }
+    }
+}
+}
+
+/** The card's own keys: no text field, so no system keyboard, and the d-pad walks them. */
+@Composable
+private fun SearchKeyGrid(
+    onKey: (String) -> Unit,
+    onBackspace: () -> Unit,
+    onClear: () -> Unit,
+) {
+    val rows = listOf(
+        "1234567890",
+        "QWERTYUIOP",
+        "ASDFGHJKL",
+        "ZXCVBNM",
+    )
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        rows.forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                row.forEach { ch ->
+                    SearchKey(label = ch.toString()) { onKey(ch.toString()) }
+                }
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            SearchKey(label = "Space", width = 150.dp) { onKey(" ") }
+            SearchKey(label = "Delete", width = 90.dp) { onBackspace() }
+            SearchKey(label = "Clear", width = 80.dp) { onClear() }
+        }
+    }
+}
+
+@Composable
+private fun SearchKey(
+    label: String,
+    width: androidx.compose.ui.unit.Dp = 40.dp,
+    onClick: () -> Unit,
+) {
+    Box(
+        modifier = Modifier
+            .size(width = width, height = 34.dp)
+            .clip(RoundedCornerShape(7.dp))
+            .background(TvSurface.copy(alpha = 0.75f))
+            .border(1.dp, TvBorderSubtle, RoundedCornerShape(7.dp))
+            .focusable()
+            .tvFocusRing(RoundedCornerShape(7.dp), color = TvCyan)
+            .clickable { onClick() },
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(text = label, color = TvTextPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
     }
 }
