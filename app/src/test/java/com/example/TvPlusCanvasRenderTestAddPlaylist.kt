@@ -66,6 +66,7 @@ class TvPlusCanvasRenderTestAddPlaylist {
  FileOutputStream(File(outDir, "$name.png")).use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
  }
 
+ @Composable
  private fun canvasFrame(theme: ThemeConfig, content: @Composable () -> Unit) {
  CompositionLocalProvider(LocalInspectionMode provides true) {
  TvPlusTheme(themeConfig = theme) {
