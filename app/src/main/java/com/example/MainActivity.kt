@@ -287,6 +287,17 @@ fun TvPlusApp(viewModel: TvPlusViewModel) {
                         Box(modifier = Modifier.weight(1f)) {
                         when (state.activeTab) {
                             NavTab.LIVE_TV -> if (!state.isLivePlayerOpen) {
+                                // A hidden channel has to be findable by name to be offered back,
+                                // and it is gone from every visible list, so resolve it from all.
+                                val hiddenChannelLabels = remember(
+                                    state.allChannels,
+                                    state.settings.hiddenChannelIds,
+                                    state.settings.cleanChannelNames,
+                                ) {
+                                    state.allChannels
+                                        .filter { it.id in state.settings.hiddenChannelIds }
+                                        .map { it.id to com.example.data.NameCleaner.displayName(it.rawName, state.settings.cleanChannelNames) }
+                                }
                                 val enabledIds = remember(state.playlists) {
                                     state.playlists.filter { it.enabled }.map { it.id }.toSet()
                                 }
@@ -329,6 +340,8 @@ fun TvPlusApp(viewModel: TvPlusViewModel) {
                                     onMoveGroup = viewModel::moveGroup,
                                     onHideGroup = viewModel::hideGroup,
                                     onUnhideGroup = viewModel::unhideGroup,
+                                    hiddenChannels = hiddenChannelLabels,
+                                    onUnhideChannel = viewModel::unhideChannel,
                                     isMuted = state.playback.isMuted,
                                     recordingChannelIds = state.recordingChannelIds,
                                     isLoading = state.isLoadingContent,
@@ -442,6 +455,7 @@ fun TvPlusApp(viewModel: TvPlusViewModel) {
                                     onRefreshPlaylists = viewModel::refreshAllPlaylists,
                                     onUnhideGroup = viewModel::unhideGroup,
                                     onUnhideChannel = viewModel::unhideChannel,
+                                    hiddenChannels = hiddenChannelLabels,
                                     onRenameGroup = viewModel::renameGroup,
                                     onMoveGroup = viewModel::moveGroup,
                                     onHideGroup = viewModel::hideGroup,
