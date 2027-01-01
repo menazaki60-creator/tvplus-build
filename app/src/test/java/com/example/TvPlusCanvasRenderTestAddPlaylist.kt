@@ -1,6 +1,8 @@
 package com.example
 
 import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.view.View
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -10,12 +12,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasScrollAction
-import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
@@ -42,6 +41,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowDialog
 
 /**
  * Photographs the add-playlist form twice: as it opens, and after the fields are scrolled to the
@@ -127,13 +127,27 @@ class TvPlusCanvasRenderTestAddPlaylist {
  composeRule.waitForIdle()
  }
 
- /** The dialog lives in its own window, so the frame is taken from the last root. */
+ /**
+ * The dialog lives in its own window, and the compose capture helper times out on it, so the
+ * frame is drawn straight off that window's decor view.
+ */
  private fun captureDialog(name: String) {
  composeRule.waitForIdle()
- val roots = composeRule.onAllNodes(isRoot())
- val count = roots.fetchSemanticsNodes().size
- val bitmap = roots[count - 1].captureToImage().asAndroidBitmap()
+ val dialog = ShadowDialog.getLatestDialog()
+ check(dialog != null && dialog.isShowing) { "no dialog window to photograph for $name" }
+ val decor = requireNotNull(dialog.window) { "dialog window is null for $name" }.decorView
+ composeRule.runOnUiThread {
+ if (decor.width == 0 || decor.height == 0) {
+ val w = View.MeasureSpec.makeMeasureSpec(1344, View.MeasureSpec.AT_MOST)
+ val h = View.MeasureSpec.makeMeasureSpec(756, View.MeasureSpec.AT_MOST)
+ decor.measure(w, h)
+ decor.layout(0, 0, decor.measuredWidth, decor.measuredHeight)
+ }
+ check(decor.width > 0 && decor.height > 0) { "dialog window measured ${decor.width}x${decor.height}" }
+ val bitmap = Bitmap.createBitmap(decor.width, decor.height, Bitmap.Config.ARGB_8888)
+ decor.draw(Canvas(bitmap))
  save(name, bitmap)
+ }
  }
 
  private fun firstFieldTop(): Float? =
