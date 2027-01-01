@@ -39,22 +39,20 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Generate debug keystore
+      - name: Restore the signing keystore
+        env:
+          KEYSTORE_B64: ${{ secrets.TVPLUS_KEYSTORE_B64 }}
         run: |
-          # One key for every build, restored from the repo, so build N can install over N-1.
-          if [ ! -f debug.keystore ] && [ -f debug.keystore.b64 ]; then
-            base64 -d debug.keystore.b64 > debug.keystore
+          # The signing key lives in a repository secret, never in the tree. A keystore committed to
+          # a public repo lets anyone sign an APK that installs over his, so there is no fallback:
+          # a missing secret fails the build instead of quietly producing a key nobody keeps.
+          if [ -z "${KEYSTORE_B64:-}" ]; then
+            echo "TVPLUS_KEYSTORE_B64 is not set; refusing to build an unsigned or throwaway key"
+            exit 1
           fi
-          if [ ! -f debug.keystore ]; then
-            keytool -genkeypair -v \
-              -keystore debug.keystore \
-              -storepass android -keypass android \
-              -alias androiddebugkey \
-              -keyalg RSA -keysize 2048 -validity 10000 \
-              -dname "CN=Android Debug,O=Android,C=US"
-          fi
-          if [ -d app ] && [ ! -f app/debug.keystore ]; then cp debug.keystore app/debug.keystore; fi
-          ls -l debug.keystore app/debug.keystore 2>/dev/null || true
+          printf '%s' "$KEYSTORE_B64" | base64 -d > debug.keystore
+          cp debug.keystore app/debug.keystore
+          ls -l debug.keystore app/debug.keystore
 
       - name: Make gradlew executable
         run: chmod +x ./gradlew
