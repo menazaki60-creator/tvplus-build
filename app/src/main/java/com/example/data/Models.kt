@@ -154,7 +154,6 @@ data class AppSettings(
     val cleanChannelNames: Boolean = true,
     val epgEnabled: Boolean = true,
     val crashReportingEnabled: Boolean = true,
-    val autoplayNext: Boolean = true,
     val resumeLastChannel: Boolean = true,
     val bannerSeconds: Int = 5,
     val preferSurroundAudio: Boolean = true,

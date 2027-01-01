@@ -65,7 +65,6 @@ class TvRepository(private val context: Context) {
         val CLEAN_NAMES = booleanPreferencesKey("clean_channel_names")
         val EPG_ENABLED = booleanPreferencesKey("epg_enabled")
         val CRASH_REPORTING = booleanPreferencesKey("crash_reporting")
-        val AUTOPLAY_NEXT = booleanPreferencesKey("autoplay_next")
         val PREFER_SURROUND = booleanPreferencesKey("prefer_surround")
         val BUFFER_PROFILE = stringPreferencesKey("buffer_profile")
         val VIDEO_DECODE = stringPreferencesKey("video_decode")
@@ -101,7 +100,6 @@ class TvRepository(private val context: Context) {
             cleanChannelNames = prefs[Keys.CLEAN_NAMES] ?: true,
             epgEnabled = prefs[Keys.EPG_ENABLED] ?: true,
             crashReportingEnabled = prefs[Keys.CRASH_REPORTING] ?: true,
-            autoplayNext = prefs[Keys.AUTOPLAY_NEXT] ?: true,
             resumeLastChannel = prefs[androidx.datastore.preferences.core.booleanPreferencesKey("resume_last")] ?: true,
             bannerSeconds = prefs[androidx.datastore.preferences.core.intPreferencesKey("banner_seconds")] ?: 5,
             preferSurroundAudio = prefs[Keys.PREFER_SURROUND] ?: true,
@@ -149,7 +147,6 @@ class TvRepository(private val context: Context) {
             prefs[androidx.datastore.preferences.core.intPreferencesKey("banner_seconds")] = next.bannerSeconds
             prefs[Keys.EPG_ENABLED] = next.epgEnabled
             prefs[Keys.CRASH_REPORTING] = next.crashReportingEnabled
-            prefs[Keys.AUTOPLAY_NEXT] = next.autoplayNext
             prefs[Keys.PREFER_SURROUND] = next.preferSurroundAudio
             prefs[Keys.BUFFER_PROFILE] = next.bufferProfile
             prefs[Keys.VIDEO_DECODE] = next.videoDecode
