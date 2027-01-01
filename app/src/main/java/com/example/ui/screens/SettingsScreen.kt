@@ -38,7 +38,11 @@ import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Autorenew
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Link
+import androidx.compose.material.icons.rounded.Memory
+import androidx.compose.material.icons.rounded.Movie
+import androidx.compose.material.icons.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Schedule
@@ -160,6 +164,12 @@ fun SettingsScreen(
     logoRefresh: LogoRefreshState = LogoRefreshState(),
     onRefreshLogos: () -> Unit = {},
     initialPage: String? = null,
+    // The card asks the screen first, so Back closes an open page before it closes the card.
+    backInterceptor: androidx.compose.runtime.MutableState<(() -> Boolean)?>? = null,
+    onCycleBuffer: () -> Unit = {},
+    onCycleVideoDecode: () -> Unit = {},
+    onCycleAudioDecode: () -> Unit = {},
+    onCycleAudioOutput: () -> Unit = {},
     onSelectLanguage: (String) -> Unit = {},
     openPlaylistsOnEnter: Boolean = false,
     onConsumedOpenPlaylists: () -> Unit = {},
@@ -167,7 +177,19 @@ fun SettingsScreen(
     modifier: Modifier = Modifier,
 ) {
     var selectedRowId by remember { mutableStateOf("playlists") }
-    var settingsPage by remember { mutableStateOf<String?>(initialPage) }
+    val settingsPageState = remember { mutableStateOf<String?>(initialPage) }
+    var settingsPage by settingsPageState
+    // Back from a row's own page returns to the list, exactly like the page's own Back row.
+    androidx.compose.runtime.SideEffect {
+        backInterceptor?.value = {
+            if (settingsPageState.value != null) {
+                settingsPageState.value = null
+                true
+            } else {
+                false
+            }
+        }
+    }
     val groupEntries = remember(allChannels, settings.groupOrder, settings.groupRenames) {
         com.example.data.groupEntries(allChannels, settings)
     }
@@ -196,6 +218,12 @@ fun SettingsScreen(
     // The panel is a sibling of the rail. Geometry-based focus search does not reliably
     // enter it (RIGHT from the rail's Settings item lands on the rail's search button),
     // so the first row takes focus explicitly when Settings opens.
+    val bufferProfile = com.example.player.PlayerBufferProfiles.of(settings.bufferProfile)
+    fun decodeLabel(value: String) = when (value) {
+        "hardware" -> "Hardware"
+        "software" -> "Software"
+        else -> "Auto"
+    }
     val firstRowFocus = remember { FocusRequester() }
     LaunchedEffect(settingsFocusRestore) {
         if (settingsFocusRestore > 0) {
@@ -626,6 +654,70 @@ SettingsRowChevron(
                     isFocusedOrSelected = selectedRowId == "banner",
                     onFocus = { selectedRowId = "banner" },
                     onClick = onCycleBanner,
+                )
+SettingsRowChevron(
+                    id = "buffer",
+                    icon = Icons.Rounded.Memory,
+                    title = "Buffer size",
+                    subtitle = "How much the player holds before it starts",
+                    trailingValue = "${bufferProfile.label} (${bufferProfile.megabytes} MB)",
+                    showSubtitle = showSubtitles,
+                    rowPadV = rowPadV,
+                    iconBoxSize = rowIconBox,
+                    iconSize = rowIconSize,
+                    titleSize = titleFontSize,
+                    isFocusedOrSelected = selectedRowId == "buffer",
+                    onFocus = { selectedRowId = "buffer" },
+                    onClick = onCycleBuffer,
+                )
+SettingsRowChevron(
+                    id = "video_decode",
+                    icon = Icons.Rounded.Movie,
+                    title = "Video decode",
+                    subtitle = "Auto lets the box decide, Software forces the software decoder",
+                    trailingValue = decodeLabel(settings.videoDecode),
+                    showSubtitle = showSubtitles,
+                    rowPadV = rowPadV,
+                    iconBoxSize = rowIconBox,
+                    iconSize = rowIconSize,
+                    titleSize = titleFontSize,
+                    isFocusedOrSelected = selectedRowId == "video_decode",
+                    onFocus = { selectedRowId = "video_decode" },
+                    onClick = onCycleVideoDecode,
+                )
+SettingsRowChevron(
+                    id = "audio_decode",
+                    icon = Icons.Rounded.GraphicEq,
+                    title = "Audio decode",
+                    subtitle = "Auto lets the box decide, Software forces the software decoder",
+                    trailingValue = decodeLabel(settings.audioDecode),
+                    showSubtitle = showSubtitles,
+                    rowPadV = rowPadV,
+                    iconBoxSize = rowIconBox,
+                    iconSize = rowIconSize,
+                    titleSize = titleFontSize,
+                    isFocusedOrSelected = selectedRowId == "audio_decode",
+                    onFocus = { selectedRowId = "audio_decode" },
+                    onClick = onCycleAudioDecode,
+                )
+SettingsRowChevron(
+                    id = "audio_output",
+                    icon = Icons.Rounded.VolumeUp,
+                    title = "Audio output",
+                    subtitle = "Passthrough sends the stream undecoded, Stereo downmixes to two channels",
+                    trailingValue = when (settings.audioOutput) {
+                        "passthrough" -> "Passthrough"
+                        "stereo" -> "Stereo"
+                        else -> "Auto"
+                    },
+                    showSubtitle = showSubtitles,
+                    rowPadV = rowPadV,
+                    iconBoxSize = rowIconBox,
+                    iconSize = rowIconSize,
+                    titleSize = titleFontSize,
+                    isFocusedOrSelected = selectedRowId == "audio_output",
+                    onFocus = { selectedRowId = "audio_output" },
+                    onClick = onCycleAudioOutput,
                 )
                     }
                     "appearance" -> {

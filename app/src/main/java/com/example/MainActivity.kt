@@ -268,6 +268,7 @@ fun TvPlusApp(viewModel: TvPlusViewModel) {
 
             // Settings is a card over whatever is on screen rather than a tab of its own: the rail
             // entry, the player menu and the guide menu all show the same content this way.
+            val settingsPageBack = remember { mutableStateOf<(() -> Boolean)?>(null) }
             val settingsContent: @Composable () -> Unit = {
                             if (state.showThemeSettings) {
                                 ThemeSettingsScreen(
@@ -319,6 +320,31 @@ fun TvPlusApp(viewModel: TvPlusViewModel) {
                                     openPlaylistsOnEnter = state.openPlaylistsOnEnter,
                                     onConsumedOpenPlaylists = viewModel::consumeOpenPlaylists,
                                     isLoading = state.isLoadingContent,
+                                    backInterceptor = settingsPageBack,
+                                    onCycleBuffer = {
+                                        viewModel.updateSetting {
+                                            val order = listOf("small", "medium", "large")
+                                            it.copy(bufferProfile = order[(order.indexOf(it.bufferProfile).coerceAtLeast(0) + 1) % order.size])
+                                        }
+                                    },
+                                    onCycleVideoDecode = {
+                                        viewModel.updateSetting {
+                                            val order = listOf("auto", "hardware", "software")
+                                            it.copy(videoDecode = order[(order.indexOf(it.videoDecode).coerceAtLeast(0) + 1) % order.size])
+                                        }
+                                    },
+                                    onCycleAudioDecode = {
+                                        viewModel.updateSetting {
+                                            val order = listOf("auto", "hardware", "software")
+                                            it.copy(audioDecode = order[(order.indexOf(it.audioDecode).coerceAtLeast(0) + 1) % order.size])
+                                        }
+                                    },
+                                    onCycleAudioOutput = {
+                                        viewModel.updateSetting {
+                                            val order = listOf("auto", "passthrough", "stereo")
+                                            it.copy(audioOutput = order[(order.indexOf(it.audioOutput).coerceAtLeast(0) + 1) % order.size])
+                                        }
+                                    },
                                 )
                             }
             }
@@ -525,7 +551,11 @@ fun TvPlusApp(viewModel: TvPlusViewModel) {
             // into the guide and Back dismisses the card instead of reaching the activity.
             if (state.showSettings) {
                 Dialog(
-                    onDismissRequest = { viewModel.setShowSettings(false) },
+                    // Back closes the page that is open inside the card first; only a second
+                    // Back, or a Back on the row list, closes the card itself.
+                    onDismissRequest = {
+                        if (settingsPageBack.value?.invoke() != true) viewModel.setShowSettings(false)
+                    },
                     properties = DialogProperties(usePlatformDefaultWidth = false),
                 ) {
                     Box(
