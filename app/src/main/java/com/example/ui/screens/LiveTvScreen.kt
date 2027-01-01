@@ -46,6 +46,7 @@ import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.LiveTv
 import androidx.compose.material.icons.rounded.Movie
 import androidx.compose.material.icons.rounded.VideoLibrary
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.VisibilityOff
@@ -168,6 +169,7 @@ fun LiveTvScreen(
     onOpenSettings: () -> Unit,
     onBackToChannels: () -> Unit = {},
     onOpenTab: (com.example.data.NavTab) -> Unit = {},
+    onOpenSearch: () -> Unit = {},
     recordingChannelIds: Set<String> = emptySet(),
     modifier: Modifier = Modifier,
 ) {
@@ -326,12 +328,12 @@ fun LiveTvScreen(
                                     val tabs = com.example.data.NavTab.values()
                                     when {
                                         event.key == Key.DirectionUp -> menuIndex = (menuIndex - 1).coerceAtLeast(0)
-                                        event.key == Key.DirectionDown -> menuIndex = (menuIndex + 1).coerceAtMost(tabs.lastIndex)
+                                        event.key == Key.DirectionDown -> menuIndex = (menuIndex + 1).coerceAtMost(tabs.size)
                                         event.key == Key.DirectionRight -> overlayFocusPane = 0
                                         isOkKey -> {
                                             overlayFocusPane = 1
                                             showChannelDrawer = false
-                                            onOpenTab(tabs[menuIndex])
+                                            if (menuIndex == 0) onOpenSearch() else onOpenTab(tabs[menuIndex - 1])
                                         }
                                     }
                                     true
@@ -798,8 +800,20 @@ fun LiveTvScreen(
                         .clip(RoundedCornerShape(28.dp)).background(Color(0xF2101014)).padding(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
+                    Box(
+                        modifier = Modifier.clip(RoundedCornerShape(50))
+                            .background(if (overlayFocusPane == 2 && menuIndex == 0) TvMarkCrimson else Color.Transparent)
+                            .padding(10.dp),
+                    ) {
+                        androidx.compose.material3.Icon(
+                            imageVector = androidx.compose.material.icons.Icons.Rounded.Search,
+                            contentDescription = "Search",
+                            tint = Color.White,
+                            modifier = Modifier.width(24.dp).height(24.dp),
+                        )
+                    }
                     com.example.data.NavTab.values().forEachIndexed { index, tab ->
-                        val selected = overlayFocusPane == 2 && index == menuIndex
+                        val selected = overlayFocusPane == 2 && index + 1 == menuIndex
                         Box(
                             modifier = Modifier.clip(RoundedCornerShape(50))
                                 .background(if (selected) TvMarkCrimson else Color.Transparent).padding(10.dp),
