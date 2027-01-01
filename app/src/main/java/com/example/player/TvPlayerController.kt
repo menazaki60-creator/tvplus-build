@@ -7,6 +7,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.TrackSelectionOverride
+import androidx.media3.common.TrackSelectionParameters
 import androidx.media3.common.Tracks
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.DefaultRenderersFactory
@@ -142,12 +143,11 @@ class TvPlayerController(
             val renderers = DefaultRenderersFactory(context)
                 .setEnableDecoderFallback(true)
                 .setMediaCodecSelector(decodeSelector(tuning))
-                // Passthrough hands the undecoded audio to the box, which is the only way a TV
-                // gets Dolby out to a receiver.
-                .setEnableAudioOffload(tuning.audioOutput == "passthrough")
             val trackSelector = DefaultTrackSelector(context).apply {
                 val params = buildUponParameters()
-                if (tuning.audioOutput == "stereo") params.setPreferredAudioChannelCount(2)
+                // Stereo asks for two channels and no more, so a 5.1 stream is downmixed instead
+                // of arriving as six channels the box may not know what to do with.
+                if (tuning.audioOutput == "stereo") params.setMaxAudioChannelCount(2)
                 parameters = params.build()
             }
             ExoPlayer.Builder(context, renderers)
@@ -168,6 +168,23 @@ class TvPlayerController(
                 )
                 .build()
                 .also { player ->
+                    // Passthrough: offload hands the undecoded audio to the box, which is the only
+                    // way Dolby reaches a receiver instead of being decoded into PCM first.
+                    if (tuning.audioOutput == "passthrough") {
+                        runCatching {
+                            player.trackSelectionParameters = player.trackSelectionParameters
+                                .buildUpon()
+                                .setAudioOffloadPreferences(
+                                    TrackSelectionParameters.AudioOffloadPreferences.DEFAULT
+                                        .buildUpon()
+                                        .setAudioOffloadMode(
+                                            TrackSelectionParameters.AudioOffloadPreferences.AUDIO_OFFLOAD_MODE_ENABLED
+                                        )
+                                        .build()
+                                )
+                                .build()
+                        }
+                    }
                     player.addListener(
                         object : Player.Listener {
                             override fun onIsPlayingChanged(isPlaying: Boolean) {
