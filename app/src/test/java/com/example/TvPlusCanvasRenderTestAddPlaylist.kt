@@ -63,6 +63,8 @@ class TvPlusCanvasRenderTestAddPlaylist {
  // Gradle runs the test with the module as the working directory, but the publish step looks
  // from the repository root, so the frame is written to both places and then checked on disk.
  private val outDirs = listOf(
+ File("docs/renders"),
+ File("../docs/renders"),
  File("build/outputs/tv_canvas_renders"),
  File("app/build/outputs/tv_canvas_renders"),
  )
