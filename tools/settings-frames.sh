@@ -38,6 +38,13 @@ dump s2
 shot s2
 grep -o 'text="[^"]*"' s2.xml > settings_text.txt 2>/dev/null || true
 stage scrolled
+# The About page: the version and the playlist count live here now, not in the header.
+adb shell input keyevent 23
+sleep 5
+dump a3
+shot a3
+grep -o 'text="[^"]*"' a3.xml > about_text.txt 2>/dev/null || true
+stage about_open
 adb shell dumpsys window | grep -E "mCurrentFocus" > d_focus.txt
 stage done
 exit 0
