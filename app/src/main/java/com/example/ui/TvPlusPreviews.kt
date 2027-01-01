@@ -175,7 +175,6 @@ fun TvPlusSettingsPreview() {
                     onToggleCleanNames = {},
                     onToggleEpg = {},
                     onToggleCrashReporting = {},
-                    onToggleAutoplay = {},
                     onAddM3uPlaylist = { _, _, _ -> },
                     onAddXtreamPlaylist = { _, _, _, _, _ -> },
                     onTogglePlaylistEnabled = { _, _ -> },
