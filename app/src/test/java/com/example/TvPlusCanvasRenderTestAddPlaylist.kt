@@ -20,8 +20,8 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.unit.dp
 import com.example.data.AppSettings
 import com.example.data.BundledPlaylist
@@ -173,8 +173,12 @@ class TvPlusCanvasRenderTestAddPlaylist {
  val scrollables = composeRule.onAllNodes(hasScrollAction())
  val count = scrollables.fetchSemanticsNodes().size
  if (count == 0) return false
+ // A scroll action, not a swipe: a fling animation never settles under the paused test clock,
+ // which is what timed the 960x540 run out with AppNotIdleException.
  repeat(times) {
- scrollables[count - 1].performTouchInput { swipeUp() }
+ runCatching {
+ scrollables[count - 1].performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 240f) }
+ }
  composeRule.waitForIdle()
  }
  return true
