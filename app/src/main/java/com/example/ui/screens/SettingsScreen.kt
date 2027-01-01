@@ -34,11 +34,6 @@ import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.LiveTv
-import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material.icons.rounded.Autorenew
-import androidx.compose.material.icons.rounded.Lock
-import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Schedule
@@ -254,15 +249,15 @@ fun SettingsScreen(
             else -> 6.dp
         }
         val rowIconBox: Dp = when {
-            isUltraShortH -> 20.dp
-            isCompactH -> 26.dp
-            isMediumH -> 32.dp
-            else -> 38.dp
+            isUltraShortH -> 17.dp
+            isCompactH -> 20.dp
+            isMediumH -> 24.dp
+            else -> 28.dp
         }
         val rowIconSize: Dp = when {
-            isUltraShortH -> 13.dp
-            isCompactH -> 17.dp
-            else -> 23.dp
+            isUltraShortH -> 11.dp
+            isCompactH -> 12.5.dp
+            else -> 16.dp
         }
         val titleFontSize: TextUnit = when {
             isUltraShortH -> 10.5.sp
@@ -335,6 +330,18 @@ fun SettingsScreen(
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
+                Text(
+                    text = tr(R.string.settings_version_playlists, updateStatus.currentVersion, playlists.count { it.enabled }),
+                    modifier = Modifier.testTag("settings_header_version"),
+                    style = MaterialTheme.typography.bodySmall.copy(
+                        fontSize = headerVersionSize,
+                        lineHeight = (headerVersionSize.value + 2f).sp,
+                        color = TvTextMuted,
+                        platformStyle = PlatformTextStyle(includeFontPadding = false),
+                    ),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
                 val statusText = syncStatus?.let { tr(it.resId, *it.args.toTypedArray()) } ?: syncStatusMessage
                 if (!statusText.isNullOrBlank()) {
                     Box(
@@ -377,7 +384,7 @@ fun SettingsScreen(
                         SettingsRowChevron(
                             sharedFocusRequester = firstRowFocus,
                             id = "page_playlists",
-                            icon = Icons.Rounded.Link,
+                            icon = Icons.AutoMirrored.Rounded.PlaylistPlay,
                             title = tr(R.string.settings_playlists_title),
                             subtitle = tr(R.string.settings_playlists_sub, playlists.size),
                             showSubtitle = showSubtitles,
@@ -405,7 +412,7 @@ fun SettingsScreen(
                         )
                         SettingsRowChevron(
                             id = "page_playback",
-                            icon = Icons.Rounded.PlayArrow,
+                            icon = Icons.Rounded.SkipNext,
                             title = tr(R.string.settings_playback_title),
                             subtitle = tr(R.string.settings_playback_sub),
                             showSubtitle = showSubtitles,
@@ -433,7 +440,7 @@ fun SettingsScreen(
                         )
                         SettingsRowChevron(
                             id = "page_parental",
-                            icon = Icons.Rounded.Lock,
+                            icon = Icons.Rounded.VisibilityOff,
                             title = tr(R.string.settings_parental_title),
                             subtitle = tr(R.string.settings_parental_sub),
                             showSubtitle = showSubtitles,
@@ -447,7 +454,7 @@ fun SettingsScreen(
                         )
                         SettingsRowChevron(
                             id = "page_updates",
-                            icon = Icons.Rounded.Autorenew,
+                            icon = Icons.Rounded.SystemUpdate,
                             title = tr(R.string.settings_updates_title),
                             subtitle = tr(R.string.settings_updates_sub),
                             showSubtitle = showSubtitles,
@@ -461,7 +468,7 @@ fun SettingsScreen(
                         )
                         SettingsRowChevron(
                             id = "page_about",
-                            icon = Icons.Rounded.Info,
+                            icon = Icons.Rounded.AutoAwesome,
                             title = tr(R.string.settings_about_title),
                             subtitle = tr(R.string.settings_about_sub),
                             showSubtitle = showSubtitles,
@@ -825,20 +832,6 @@ SettingsRowToggle(
                             isFocusedOrSelected = false,
                             onFocus = {},
                             onClick = { settingsPage = null },
-                        )
-                        // The version and the playlist count used to sit in the header; they live
-                        // here now, where they are looked for rather than in the way.
-                        Text(
-                            text = tr(R.string.settings_version_playlists, updateStatus.currentVersion, playlists.count { it.enabled }),
-                            modifier = Modifier
-                                .padding(horizontal = 12.dp, vertical = 2.dp)
-                                .testTag("about_version"),
-                            style = MaterialTheme.typography.bodySmall.copy(
-                                fontSize = titleFontSize,
-                                color = TvTextSecondary,
-                            ),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
                         )
 SettingsRowChevron(
                     id = "intro",
