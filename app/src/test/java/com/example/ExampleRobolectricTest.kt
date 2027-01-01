@@ -449,7 +449,7 @@ class ExampleRobolectricTest {
             assertEquals(ThemePresets.CRIMSON_LIGHT.panelArgb, explicitLight.panelArgb)
 
             // Unrelated setting save preserves explicit Crimson Light
-            repo.saveSettings { it.copy(autoplayNext = false) }
+            repo.saveSettings { it.copy(cleanChannelNames = false) }
             assertEquals(ThemePresets.CRIMSON_LIGHT.presetId, repo.settingsFlow.first().theme.presetId)
 
             // Cleared preferences revert to Crimson Dark default
