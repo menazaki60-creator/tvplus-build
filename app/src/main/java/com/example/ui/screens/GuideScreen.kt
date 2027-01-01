@@ -121,6 +121,8 @@ fun GuideScreen(
     onMoveGroup: (String, Int) -> Unit = { _, _ -> },
     onHideGroup: (String) -> Unit = {},
     onUnhideGroup: (String) -> Unit = {},
+    hiddenChannels: List<Pair<String, String>> = emptyList(),
+    onUnhideChannel: (String) -> Unit = {},
     isMuted: Boolean = false,
     recordingChannelIds: Set<String> = emptySet(),
     isLoading: Boolean = false,
@@ -462,6 +464,8 @@ fun GuideScreen(
             GroupManager(
                 entries = groupRows,
                 hiddenGroups = settings.hiddenGroups,
+                hiddenChannels = hiddenChannels,
+                onUnhideChannel = onUnhideChannel,
                 onRename = onRenameGroup,
                 onMove = onMoveGroup,
                 onHide = onHideGroup,
