@@ -104,7 +104,7 @@ fun SearchOverlay(
             Column(
                 modifier = Modifier
                     .fillMaxWidth(0.74f)
-                    .fillMaxHeight(0.88f)
+                    .fillMaxHeight(0.76f)
                     .tvPanelCanvas(
                         cornerRadius = 20.dp,
                         fillColor = TvPanelDark,
@@ -146,7 +146,7 @@ fun SearchOverlay(
 
             LazyColumn(
                 modifier = Modifier.fillMaxWidth().weight(1f),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 if (matchingChannels.isNotEmpty()) {
                     item(key = "hdr_ch") {
@@ -178,7 +178,7 @@ fun SearchOverlay(
                                     useGradientBorder = focused,
                                     borderColor = TvBorderSubtle,
                                 )
-                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                                .padding(horizontal = 12.dp, vertical = 6.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
@@ -223,7 +223,7 @@ fun SearchOverlay(
                                     useGradientBorder = focused,
                                     borderColor = TvBorderSubtle,
                                 )
-                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                                .padding(horizontal = 12.dp, vertical = 6.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
@@ -265,18 +265,20 @@ private fun SearchKeyGrid(
         "ASDFGHJKL",
         "ZXCVBNM",
     )
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        rows.forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+    // Four rows instead of five: Space, Delete and Clear sit on the letters row, which keeps
+    // the grid short enough that the results get the room under it.
+    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        rows.forEachIndexed { index, row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                 row.forEach { ch ->
                     SearchKey(label = ch.toString()) { onKey(ch.toString()) }
                 }
+                if (index == rows.lastIndex) {
+                    SearchKey(label = "Space", width = 150.dp) { onKey(" ") }
+                    SearchKey(label = "Delete", width = 90.dp) { onBackspace() }
+                    SearchKey(label = "Clear", width = 80.dp) { onClear() }
+                }
             }
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            SearchKey(label = "Space", width = 150.dp) { onKey(" ") }
-            SearchKey(label = "Delete", width = 90.dp) { onBackspace() }
-            SearchKey(label = "Clear", width = 80.dp) { onClear() }
         }
     }
 }
@@ -289,7 +291,7 @@ private fun SearchKey(
 ) {
     Box(
         modifier = Modifier
-            .size(width = width, height = 34.dp)
+            .size(width = width, height = 28.dp)
             .clip(RoundedCornerShape(7.dp))
             .background(TvSurface.copy(alpha = 0.75f))
             .border(1.dp, TvBorderSubtle, RoundedCornerShape(7.dp))
