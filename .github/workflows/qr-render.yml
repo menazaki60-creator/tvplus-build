@@ -4,62 +4,62 @@ name: QR render
 # fields under it scroll? Renders the form at TV size in a Robolectric test and publishes the
 # frames to a branch of its own, so nothing here depends on the emulator finding a row.
 on:
- workflow_dispatch:
+  workflow_dispatch:
 
 permissions:
- contents: write
+  contents: write
 
 concurrency:
- group: qr-render
- cancel-in-progress: false
+  group: qr-render
+  cancel-in-progress: false
 
 jobs:
- render:
- runs-on: ubuntu-latest
- timeout-minutes: 30
- steps:
- - name: Check out
- uses: actions/checkout@v4
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
 
- - name: Set up JDK 21
- uses: actions/setup-java@v4
- with:
- distribution: temurin
- java-version: '21'
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
 
- - name: Make gradlew executable
- run: chmod +x ./gradlew
+      - name: Make gradlew executable
+        run: chmod +x ./gradlew
 
- - name: Stamp the build version
- run: |
- code=$(grep '^versionCode=' version.txt | cut -d= -f2 | tr -d ' ')
- sed -i "s/versionCode = 1$/versionCode = $code/" app/build.gradle.kts
- sed -i "s/versionName = \"1.0.0\"/versionName = \"1.0.$((code - 1000))\"/" app/build.gradle.kts
- grep -n "versionCode\|versionName" app/build.gradle.kts
+      - name: Stamp the build version
+        run: |
+          code=$(grep '^versionCode=' version.txt | cut -d= -f2 | tr -d ' ')
+          sed -i "s/versionCode = 1$/versionCode = $code/" app/build.gradle.kts
+          sed -i "s/versionName = \"1.0.0\"/versionName = \"1.0.$((code - 1000))\"/" app/build.gradle.kts
+          grep -n "versionCode\|versionName" app/build.gradle.kts
 
- - name: Render the add-playlist forms
- run: |
- set -o pipefail
- ./gradlew :app:testDebugUnitTest --tests '*TvPlusCanvasRenderTestAddPlaylist*' --no-daemon --stacktrace 2>&1 | tee qr-render.log
+      - name: Render the add-playlist forms
+        run: |
+          set -o pipefail
+          ./gradlew :app:testDebugUnitTest --tests '*TvPlusCanvasRenderTestAddPlaylist*' --no-daemon --stacktrace 2>&1 | tee qr-render.log
 
- - name: Publish the frames
- if: always()
- run: |
- mkdir -p docs/qr
- find . -path ./.git -prune -o -name 'add_m3u_*.png' -print | while read f; do cp "$f" docs/qr/; done
- find . -path ./.git -prune -o -name 'add_xtream_*.png' -print | while read f; do cp "$f" docs/qr/; done
- {
- echo "===== QR RENDER ====="
- grep -h -o '<testsuite name="[^"]*" tests="[0-9]*" skipped="[0-9]*" failures="[0-9]*" errors="[0-9]*"' $(find app/build -name '*.xml' -path '*test-results*' 2>/dev/null) 2>/dev/null | head -5
- echo "===== KOTLIN ERRORS ====="
- grep -E "^e: " qr-render.log 2>/dev/null | head -20 || true
- echo "===== FAILURES ====="
- grep -h -A 3 '<failure' $(find app/build -name '*.xml' -path '*test-results*' 2>/dev/null) 2>/dev/null | cut -c1-500 | head -30
- } > docs/qr/qr-report.txt || true
- ls -l docs/qr
- git config user.name "tvplus-ci"
- git config user.email "tvplus-ci@users.noreply.github.com"
- git checkout -B qr-evidence || true
- git add -f docs/qr
- git commit -m "qr render: run ${{ github.run_number }}" || echo "nothing to commit"
- git push -f origin qr-evidence || echo "push skipped"
+      - name: Publish the frames
+        if: always()
+        run: |
+          mkdir -p docs/qr
+          find . -path ./.git -prune -o -name 'add_m3u_*.png' -print | while read f; do cp "$f" docs/qr/; done
+          find . -path ./.git -prune -o -name 'add_xtream_*.png' -print | while read f; do cp "$f" docs/qr/; done
+          {
+            echo "===== QR RENDER ====="
+            grep -h -o '<testsuite name="[^"]*" tests="[0-9]*" skipped="[0-9]*" failures="[0-9]*" errors="[0-9]*"' $(find app/build -name '*.xml' -path '*test-results*' 2>/dev/null) 2>/dev/null | head -5
+            echo "===== KOTLIN ERRORS ====="
+            grep -E "^e: " qr-render.log 2>/dev/null | head -20 || true
+            echo "===== FAILURES ====="
+            grep -h -A 3 '<failure' $(find app/build -name '*.xml' -path '*test-results*' 2>/dev/null) 2>/dev/null | cut -c1-500 | head -30
+          } > docs/qr/qr-report.txt || true
+          ls -l docs/qr
+          git config user.name "tvplus-ci"
+          git config user.email "tvplus-ci@users.noreply.github.com"
+          git checkout -B qr-evidence || true
+          git add -f docs/qr
+          git commit -m "qr render: run ${{ github.run_number }}" || echo "nothing to commit"
+          git push -f origin qr-evidence || echo "push skipped"
