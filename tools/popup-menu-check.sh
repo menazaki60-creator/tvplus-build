@@ -1,10 +1,9 @@
 #!/usr/bin/env bash
-# The popup menu card in the fullscreen channel overlay, on a real emulator and driven only by
-# the d-pad: does it open, does Up/Down move between its rows, does OK open the row it is on, and
-# does Back close the overlay again?
+# The popup menus in the fullscreen player, on a real emulator and driven only by the d-pad:
+# does the channel overlay open, does the menu card take the d-pad, do Up/Down move between its
+# rows, does OK open the row it is on, does the side options panel open, and does Back close it.
 #
-# Every step waits for the text or description that proves it arrived, because a key sent before
-# the screen settles lands somewhere else.
+# Every state is also photographed, because the shape of these panels is what is being judged.
 set -x
 set +e
 
@@ -23,7 +22,6 @@ shot() {
 has() { grep -q "text=\"$1\"" "$2.xml" 2>/dev/null; }
 hasdesc() { grep -q "content-desc=\"$1\"" "$2.xml" 2>/dev/null; }
 
-# wait_desc <content-desc> <tries> [key-to-repeat]
 wait_desc() {
   local want="$1" tries="$2" keypress="$3" i
   for i in $(seq 1 "$tries"); do
@@ -57,7 +55,6 @@ dump ui0
 shot g0
 stage list_loaded
 
-# A channel row on the right of the guide, tapped by name: the same press the remote makes.
 target=$(uicenter "Al Ittihad" ui0.xml)
 echo "channel row at: $target" > verdict.txt
 if [ -z "$target" ]; then stage no_channel_row; exit 0; fi
@@ -68,37 +65,36 @@ shot g1
 if has "Al Mayadeen TV" ui1; then stage playback_never_opened; exit 0; fi
 stage player_open
 
-# Short OK opens the translucent overlay; its left edge carries the menu pill, whose icons are
-# announced by their tab names, so the drawer is proven present by those descriptions.
+# --- the channel overlay: default focus, the menu card, and a row mid-list ---
 adb shell input keyevent 23
 sleep 2
 if ! wait_desc "Movies" 6 23; then stage drawer_never_opened; shot g2; dump ui2; exit 0; fi
-shot g2
 dump ui2
+shot g2
 stage drawer_open
 grep -o 'content-desc="[^"]*"' ui2.xml > menu.txt 2>/dev/null || true
 
-# LEFT twice walks off the channel column, through the groups column, onto the menu pill.
 adb shell input keyevent 21; sleep 1
 adb shell input keyevent 21; sleep 1
 dump ui3
 shot g3
 stage menu_focused
 
-# DOWN twice moves from the first row to the third, which is Series. OK opens it: if the index
-# moved, the app lands on Series rather than on Live TV.
 adb shell input keyevent 20; sleep 1
 adb shell input keyevent 20; sleep 1
 dump ui4
+shot g4
+stage menu_row_moved
+
 adb shell input keyevent 23
 sleep 6
 dump ui5
 shot g5
 grep -o 'text="[^"]*"' ui5.xml > after_ok.txt 2>/dev/null || true
-if has "Series" ui5; then echo "menu_row_opened: Series" >> verdict.txt; stage menu_row_opened_series; else echo "menu_row_opened: other" >> verdict.txt; stage menu_row_did_not_open; exit 0; fi
+if has "Series" ui5; then echo "menu_row_opened: Series" >> verdict.txt; stage menu_row_opened_series; else echo "menu_row_opened: other" >> verdict.txt; stage menu_row_did_not_open; fi
 
-# Back out: return to Live TV from the rail, open a channel again, open the drawer, and close it
-# with Back. The drawer is gone when its descriptions are gone and the player is still there.
+# --- back to Live TV, then the side options panel: default row, a row mid-list, and whatever the
+# --- OK on that row opens ---
 adb shell input keyevent 21; sleep 1.5
 dump ui6
 xy=$(uicenter "Live TV" ui6.xml)
@@ -109,17 +105,38 @@ dump ui7
 target=$(uicenter "Al Ittihad" ui7.xml)
 [ -n "$target" ] && adb shell input tap $target
 sleep 8
-adb shell input keyevent 23
-sleep 2
-if ! wait_desc "Movies" 6 23; then stage drawer_never_opened_again; shot g6; dump ui8; exit 0; fi
+adb shell input keyevent 22
+sleep 3
 dump ui8
 shot g6
+if grep -q 'text="Record"' ui8.xml || grep -q 'text="Audio"' ui8.xml; then stage side_options_open; else stage side_options_missing; fi
+adb shell input keyevent 20; sleep 1
+adb shell input keyevent 20; sleep 1
+adb shell input keyevent 20; sleep 1
+dump ui9
+shot g7
+stage side_options_row_moved
+adb shell input keyevent 23
+sleep 4
+dump ui10
+shot g8
+stage side_options_opened_row
+
+# --- back out: the overlay opens with OK and closes with Back ---
+adb shell input keyevent 4; sleep 2
+adb shell input keyevent 4; sleep 2
+dump ui11
+adb shell input keyevent 23
+sleep 2
+if ! wait_desc "Movies" 6 23; then stage drawer_never_opened_again; shot g9; dump ui12; exit 0; fi
+dump ui12
+shot g9
 stage drawer_open_again
 adb shell input keyevent 4
 sleep 3
-dump ui9
-shot g7
-if hasdesc "Movies" ui9; then echo "back_out: drawer still open" >> verdict.txt; stage back_did_not_close; exit 0; fi
+dump ui13
+shot g10
+if hasdesc "Movies" ui13; then echo "back_out: drawer still open" >> verdict.txt; stage back_did_not_close; exit 0; fi
 echo "back_out: drawer closed" >> verdict.txt
 stage back_closed
 adb shell dumpsys window | grep -E "mCurrentFocus" > d_focus.txt
