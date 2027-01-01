@@ -487,14 +487,46 @@ class TvPlusCanvasRenderTest {
         assertEquals(0, composeRule.onAllNodes(hasScrollAction()).fetchSemanticsNodes().size)
         val brand = composeRule.onNodeWithTag("settings_brand_mark", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
         val title = composeRule.onNodeWithTag("settings_header_title", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
-        val version = composeRule.onNodeWithTag("settings_header_version", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
         val card = composeRule.onNodeWithTag("settings_card").fetchSemanticsNode().boundsInRoot
         val introRow = composeRule.onNodeWithTag("settings_row_page_about").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
         assertTrue("Expected brand right <= title left", brand.right <= title.left + 1f)
-        assertTrue("Expected brand right <= version left", brand.right <= version.left + 1f)
-        assertTrue("Expected title right <= version left", title.right <= version.left + 1f)
+        // The version and the playlist count moved to the About page, so the header is brand and title only.
         assertTrue("Expected last row inside card bottom", introRow.bottom <= card.bottom + 1f)
         assertTrue("Expected card inside 756px height", card.bottom <= 756f)
+    }
+
+    @Test
+    fun `render the about page with the version and playlist line at 1344x756`() {
+        composeRule.setContent {
+            TvCanvasFrame(tab = NavTab.SETTINGS, theme = ThemePresets.CRIMSON_DARK) {
+                SettingsScreen(
+                    settings = AppSettings(theme = ThemePresets.CRIMSON_DARK),
+                    playlists = listOf(BundledPlaylist.defaultSource),
+                    allChannels = BundledPlaylist.channels,
+                    crashReports = emptyList(),
+                    updateStatus = UpdateCheckResult(currentVersion = com.example.BuildConfig.VERSION_NAME),
+                    syncStatusMessage = null,
+                    onToggleRuntimeLogos = {},
+                    onToggleCleanNames = {},
+                    onToggleEpg = {},
+                    onToggleCrashReporting = {},
+                    onToggleAutoplay = {},
+                    onAddM3uPlaylist = { _, _, _ -> },
+                    onAddXtreamPlaylist = { _, _, _, _, _ -> },
+                    onTogglePlaylistEnabled = { _, _ -> },
+                    onDeletePlaylist = {},
+                    onRefreshPlaylists = {},
+                    onUnhideGroup = {},
+                    onUnhideChannel = {},
+                    onCheckForUpdates = {},
+                    onClearCrashReports = {},
+                    onOpenIntro = {},
+                    initialPage = "about",
+                )
+            }
+        }
+        saveTvCanvasPng("settings_about_1344x756")
+        composeRule.onNodeWithTag("about_version", useUnmergedTree = true).assertIsDisplayed()
     }
 
     @Test
