@@ -77,6 +77,7 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -226,6 +227,7 @@ fun LiveTvScreen(
     val groupColumnFocus = remember { FocusRequester() }
     val channelColumnFocus = remember { FocusRequester() }
     val playerSurfaceFocus = remember { FocusRequester() }
+    var okPressed by remember { mutableStateOf(false) }
 
     LaunchedEffect(showChannelDrawer) {
         if (showChannelDrawer) {
@@ -247,10 +249,12 @@ fun LiveTvScreen(
 
     LaunchedEffect(overlayFocusPane, showChannelDrawer) {
         if (showChannelDrawer && overlayActionChannel == null) {
-            if (overlayFocusPane == 0) {
-                runCatching { groupColumnFocus.requestFocus() }
-            } else {
-                runCatching { channelColumnFocus.requestFocus() }
+            runCatching {
+                when (overlayFocusPane) {
+                    0 -> groupColumnFocus.requestFocus()
+                    1 -> channelColumnFocus.requestFocus()
+                    else -> playerSurfaceFocus.requestFocus()
+                }
             }
         }
     }
@@ -287,6 +291,72 @@ fun LiveTvScreen(
         modifier = modifier
             .fillMaxSize()
             .focusRequester(playerSurfaceFocus)
+            // While the overlay is open this sees every key before any row can use it.
+            // overlayFocusPane (0 groups, 1 channels, 2 menu card) is the only source of truth.
+            .onPreviewKeyEvent { event ->
+                if (!showChannelDrawer || overlayActionChannel != null || showSideOptions || moveGroupChannel != null) {
+                    return@onPreviewKeyEvent false
+                }
+                val isOk = event.key == Key.DirectionCenter || event.key == Key.Enter || event.key == Key.NumPadEnter
+                val isArrow = event.key == Key.DirectionLeft || event.key == Key.DirectionRight ||
+                    event.key == Key.DirectionUp || event.key == Key.DirectionDown
+                if (!isOk && !isArrow) return@onPreviewKeyEvent false
+                val down = event.type == KeyEventType.KeyDown
+                if (isOk) {
+                    // Act on release, so a long press can be told apart from a click.
+                    if (down) {
+                        if (event.nativeKeyEvent.repeatCount == 0) {
+                            okPressed = true
+                        } else if (okPressed && overlayFocusPane == 1) {
+                            okPressed = false
+                            overlayChannels.getOrNull(overlayChannelIndex)?.let { overlayActionChannel = it }
+                        }
+                    } else if (okPressed) {
+                        okPressed = false
+                        when (overlayFocusPane) {
+                            0 -> {
+                                overlaySelectedGroup = overlayGroups[overlayGroupIndex.coerceIn(0, overlayGroups.lastIndex)]
+                                overlayChannelIndex = 0
+                                overlayFocusPane = 1
+                            }
+                            1 -> overlayChannels.getOrNull(overlayChannelIndex)?.let { onSelectChannel(it) }
+                            else -> {
+                                showChannelDrawer = false
+                                if (menuIndex == 0) onOpenSearch()
+                                else onOpenTab(com.example.data.NavTab.values()[menuIndex - 1])
+                            }
+                        }
+                    }
+                    return@onPreviewKeyEvent true
+                }
+                if (!down) return@onPreviewKeyEvent true
+                // The layout is mirrored in right-to-left languages.
+                val towardMenu = if (isRtl) Key.DirectionRight else Key.DirectionLeft
+                when (event.key) {
+                    Key.DirectionUp -> when (overlayFocusPane) {
+                        0 -> overlayGroupIndex = (overlayGroupIndex - 1).coerceAtLeast(0)
+                        1 -> overlayChannelIndex = (overlayChannelIndex - 1).coerceAtLeast(0)
+                        else -> menuIndex = (menuIndex - 1).coerceAtLeast(0)
+                    }
+                    Key.DirectionDown -> when (overlayFocusPane) {
+                        0 -> overlayGroupIndex = (overlayGroupIndex + 1).coerceAtMost(overlayGroups.lastIndex)
+                        1 -> overlayChannelIndex = (overlayChannelIndex + 1).coerceAtMost(overlayChannels.lastIndex.coerceAtLeast(0))
+                        else -> menuIndex = (menuIndex + 1).coerceAtMost(com.example.data.NavTab.values().size)
+                    }
+                    towardMenu -> when (overlayFocusPane) {
+                        1 -> overlayFocusPane = 0
+                        0 -> {
+                            menuIndex = 0
+                            overlayFocusPane = 2
+                        }
+                    }
+                    else -> when (overlayFocusPane) {
+                        2 -> overlayFocusPane = 0
+                        0 -> if (overlayChannels.isNotEmpty()) overlayFocusPane = 1
+                    }
+                }
+                true
+            }
             .onKeyEvent { event ->
                 val isOkKey = event.key == Key.DirectionCenter ||
                     event.key == Key.Enter ||
@@ -316,78 +386,6 @@ fun LiveTvScreen(
                                 showSideOptions = !showSideOptions
                             }
                             true
-                        }
-                        // Overlay navigation: Left/Right switch columns, Up/Down move inside column,
-                        // OK selects, long-press OK opens channel actions, Back closes overlay.
-                        showChannelDrawer && overlayActionChannel == null && !showSideOptions -> {
-                            when {
-                                overlayFocusPane == 2 && event.key != Key.Escape && event.key != Key.Back -> {
-                                    val tabs = com.example.data.NavTab.values()
-                                    when {
-                                        event.key == Key.DirectionUp -> menuIndex = (menuIndex - 1).coerceAtLeast(0)
-                                        event.key == Key.DirectionDown -> menuIndex = (menuIndex + 1).coerceAtMost(tabs.size)
-                                        event.key == Key.DirectionRight -> overlayFocusPane = 0
-                                        isOkKey -> {
-                                            overlayFocusPane = 1
-                                            showChannelDrawer = false
-                                            if (menuIndex == 0) onOpenSearch() else onOpenTab(tabs[menuIndex - 1])
-                                        }
-                                    }
-                                    true
-                                }
-                                event.key == Key.Escape || event.key == Key.Back -> {
-                                    showChannelDrawer = false
-                                    true
-                                }
-                                event.key == Key.DirectionLeft -> {
-                                    overlayFocusPane = if (isRtl) 1 else if (overlayFocusPane == 0) 2 else 0
-                                    true
-                                }
-                                event.key == Key.DirectionRight -> {
-                                    overlayFocusPane = if (isRtl) 0 else 1
-                                    true
-                                }
-                                event.key == Key.DirectionUp -> {
-                                    if (overlayFocusPane == 0) {
-                                        overlayGroupIndex = (overlayGroupIndex - 1).coerceAtLeast(0)
-                                    } else {
-                                        overlayChannelIndex = (overlayChannelIndex - 1).coerceAtLeast(0)
-                                    }
-                                    true
-                                }
-                                event.key == Key.DirectionDown -> {
-                                    if (overlayFocusPane == 0) {
-                                        overlayGroupIndex = (overlayGroupIndex + 1).coerceAtMost(overlayGroups.lastIndex)
-                                    } else if (overlayChannels.isNotEmpty()) {
-                                        overlayChannelIndex = (overlayChannelIndex + 1).coerceAtMost(overlayChannels.lastIndex)
-                                    }
-                                    true
-                                }
-                                isOkKey && (event.nativeKeyEvent.isLongPress || event.nativeKeyEvent.repeatCount > 0) -> {
-                                    if (overlayFocusPane == 1) {
-                                        overlayChannels.getOrNull(overlayChannelIndex)?.let {
-                                            overlayActionChannel = it
-                                        }
-                                        true
-                                    } else {
-                                        false
-                                    }
-                                }
-                                isOkKey -> {
-                                    if (overlayFocusPane == 0) {
-                                        overlaySelectedGroup = overlayGroups[overlayGroupIndex.coerceIn(0, overlayGroups.lastIndex)]
-                                        overlayChannelIndex = 0
-                                        // OK on a group moves the focus into that group's channels.
-                                        overlayFocusPane = 1
-                                    } else {
-                                        overlayChannels.getOrNull(overlayChannelIndex)?.let { ch ->
-                                            onSelectChannel(ch)
-                                        }
-                                    }
-                                    true
-                                }
-                                else -> false
-                            }
                         }
                         // Watching live fullscreen: long-press OK opens 7-row options; short OK opens translucent overlay;
                         // Up/Down change channel directly!
