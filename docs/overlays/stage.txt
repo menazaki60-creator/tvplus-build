@@ -1,0 +1,18 @@
+start
+booted
+installed
+guide
+player_open
+menu_done
+drawer_done
+search_open
+search_keyboard
+add_section
+settings_button:[44,941][168,1037]
+settings_card
+goto:Playlists:ok
+settings_playlists_focused
+playlists_open:Settings|raw.githubusercontent.com/free-epg-d4e3fbc21f4b.tsv.gz covers 4 of 11126 channels|Back|Playlists (M3U &amp; Xtream)|
+goto:Add M3U:nolabel
+goto:Add:nolabel
+done
