@@ -380,6 +380,10 @@ fun TvPlusApp(viewModel: TvPlusViewModel) {
                                     onRestartPlayback = viewModel::restartPlayback,
                                     onOpenSettings = { viewModel.selectTab(NavTab.SETTINGS) },
                                     onBackToChannels = viewModel::closeLivePlayer,
+                                    onOpenTab = { tab ->
+                                        viewModel.closeLivePlayer()
+                                        viewModel.selectTab(tab)
+                                    },
                                     recordingChannelIds = state.recordingChannelIds,
                                 )
                             }
