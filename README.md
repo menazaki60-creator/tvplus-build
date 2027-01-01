@@ -10,6 +10,17 @@ Every push to `main` is built by GitHub Actions, stamped with a real version (`1
 release tag and uploaded to the fixed `latest` release. The app can check for and install that build itself, from
 Settings → Updates.
 
+## Signing
+
+Builds are signed with a key that lives only in the repository secret `TVPLUS_KEYSTORE_B64`; the workflow
+decodes it at build time and fails if it is missing. No keystore is stored in the tree.
+
+The key that signed builds up to 1.0.431 was committed to this public repository as `debug.keystore.b64`
+(commit 5361fbb). It is burned: anyone can read it from the history and sign an APK that installs over a build
+signed with it. It has been removed from the tree, and it is the reason the first build after this note cannot
+install over an older one: a different key means Android refuses the update, so the app has to be uninstalled
+and installed once by hand. Every update after that installs from inside the app again.
+
 ## Screenshots
 
 Every screen below is rendered by the app itself on an exact 1344x756 TV canvas (Robolectric native graphics,
