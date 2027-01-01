@@ -10,6 +10,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import com.example.ui.theme.TvBackground
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -41,7 +44,21 @@ fun VodRows(
 
     Box(modifier = modifier.fillMaxSize()) {
     Column(modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
-        Column(modifier = Modifier.fillMaxWidth().height(170.dp), verticalArrangement = Arrangement.Center) {
+        Box(modifier = Modifier.fillMaxWidth().height(250.dp)) {
+        if (!hero?.posterUrl.isNullOrBlank()) {
+            Box(modifier = Modifier.align(Alignment.CenterEnd).fillMaxWidth(0.6f).fillMaxHeight()) {
+                AsyncImage(
+                    model = hero?.posterUrl,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
+                )
+                // Fade the art into the page so the text stays readable.
+                Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(listOf(TvBackground, Color.Transparent))))
+                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, TvBackground))))
+            }
+        }
+        Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center) {
             Text(
                 hero?.title ?: pageTitle,
                 style = MaterialTheme.typography.headlineMedium.copy(color = TvTextPrimary),
@@ -60,6 +77,7 @@ fun VodRows(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.widthIn(max = 640.dp),
             )
+        }
         }
         LazyColumn(verticalArrangement = Arrangement.spacedBy(16.dp)) {
             items(rows, key = { it.first }) { (category, titles) ->
