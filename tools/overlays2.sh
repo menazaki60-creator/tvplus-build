@@ -13,9 +13,6 @@ uicenter() {
  [ -z "$b" ] && { echo ""; return 0; }
  echo "$b" | sed 's/\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]/\1 \2 \3 \4/' | awk '{print int(($1+$3)/2), int(($2+$4)/2)}'
 }
-focused() {
- grep -o '<node[^>]*focused="true"[^>]*>' "$1" 2>/dev/null | head -1 | grep -o 'text="[^"]*"\|content-desc="[^"]*"' | tr '\n' ' '
-}
 adb wait-for-device
 stage booted
 adb install -r app/build/outputs/apk/debug/app-debug.apk
@@ -63,9 +60,57 @@ if [ -n "$b" ]; then
  adb shell input keyevent 4; sleep 2
 fi
 
+# Compose rows carry no label on the focused node, so the walk is steered by comparing the
+# focused row's vertical centre with the label's: this tells the script which way to move and
+# lets it stop on the right row instead of guessing a number of key presses.
+cat > /tmp/rowcheck.py <<'PYEOF'
+import re, sys
+dump, label = sys.argv[1], sys.argv[2]
+t = open(dump).read()
+nodes = re.findall(r'<node[^>]*>', t)
+def attr(n, a):
+    m = re.search(a + r'="([^"]*)"', n)
+    return m.group(1) if m else ''
+rows = []
+for n in nodes:
+    b = [int(x) for x in re.findall(r'\d+', attr(n, 'bounds'))]
+    if len(b) != 4:
+        continue
+    rows.append({'t': (attr(n, 'text') + ' ' + attr(n, 'content-desc')).lower(),
+                 'f': attr(n, 'focused') == 'true', 'b': b})
+lab = [r for r in rows if label.lower() in r['t']]
+foc = [r for r in rows if r['f']]
+if not lab:
+    print('nolabel'); sys.exit()
+if not foc:
+    print('nofocus'); sys.exit()
+L, F = lab[0]['b'], foc[0]['b']
+ly, fy = (L[1] + L[3]) // 2, (F[1] + F[3]) // 2
+if F[1] <= ly <= F[3]:
+    print('ok')
+elif fy < ly:
+    print('down')
+else:
+    print('up')
+PYEOF
+# Walk the focus onto a row by its label, then open it.
+goto() {
+ label="$1"; base="$2"
+ for i in 1 2 3 4 5 6 7 8 9 10 11 12; do
+  dump "$base"
+  d=$(python3 /tmp/rowcheck.py "$base.xml" "$label")
+  stage "goto:$label:$d"
+  case "$d" in
+   ok) return 0 ;;
+   down) adb shell input keyevent 20; sleep 1 ;;
+   up) adb shell input keyevent 19; sleep 1 ;;
+   *) return 1 ;;
+  esac
+ done
+ return 1
+}
+
 # The add-playlist dialog and its QR, before and after scrolling the fields.
-# Every move is made with the d-pad and checked against a dump, so a missed step
-# shows up in stage.txt instead of quietly producing a picture of the wrong screen.
 adb shell input keyevent 21; sleep 1.5
 dump probe2
 b=$(grep -o 'content-desc="[^"]*[Ss]ettings[^"]*"[^>]*bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"' probe2.xml | head -1 | grep -o '\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]')
@@ -73,42 +118,31 @@ b=$(grep -o 'content-desc="[^"]*[Ss]ettings[^"]*"[^>]*bounds="\[[0-9]*,[0-9]*\]\
 if [ -n "$b" ]; then
  xy=$(echo "$b" | sed 's/\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]/\1 \2 \3 \4/' | awk '{print int(($1+$3)/2), int(($2+$4)/2)}')
  adb shell input tap $xy; sleep 5
- dump card; shot card
- stage "settings_card:$(focused card.xml)"
- case "$(focused card.xml)" in
- *Playlists*) : ;;
- *) adb shell input keyevent 20; sleep 1.5 ;;
- esac
- stage "settings_focus:$(focused card.xml)"
- adb shell input keyevent 23; sleep 5
- dump pl; shot pl
- stage "playlists_page:$(focused pl.xml)"
- case "$(focused pl.xml)" in
- *Add*) : ;;
- *) adb shell input keyevent 20; sleep 1.5 ;;
- esac
- stage "playlists_focus:$(focused pl.xml)"
- adb shell input keyevent 23; sleep 5
- dump dlg; shot dlg
- stage "dialog_open:$(focused dlg.xml)"
- # The dialog opens on the playlist list; walk down to the M3U button and open it,
- # because the QR only exists in the m3u and xtream modes.
-for i in 1 2 3 4 5 6 7 8; do
- f=$(focused dlg.xml)
- case "$f" in *M3U*) break ;; esac
- adb shell input keyevent 20; sleep 1
- dump dlg
- done
- stage "dialog_m3u_focus:$(focused dlg.xml)"
- adb shell input keyevent 23; sleep 4
- dump add1; shot add1
- stage add_open
- for i in 1 2 3 4; do adb shell input keyevent 20; sleep 0.8; done
- dump add2; shot add2
- stage "add_scroll1:$(focused add2.xml)"
- for i in 1 2 3 4; do adb shell input keyevent 20; sleep 0.8; done
- dump add3; shot add3
- stage "add_scroll2:$(focused add3.xml)"
+ shot card
+ stage settings_card
+ if goto "Playlists" card; then
+  stage settings_playlists_focused
+  adb shell input keyevent 23; sleep 5
+  shot pl
+  stage playlists_page
+  if goto "Add" pl; then
+   stage playlists_add_focused
+   adb shell input keyevent 23; sleep 5
+   shot dlg
+   stage dialog_open
+   if goto "Add M3U" dlg; then
+    stage dialog_m3u_focused
+    adb shell input keyevent 23; sleep 5
+    dump add1; shot add1
+    stage add_open
+    for i in 1 2 3 4; do adb shell input keyevent 20; sleep 0.8; done
+    stage add_scroll1
+    for i in 1 2 3 4; do adb shell input keyevent 20; sleep 0.8; done
+    dump add2; shot add2
+    stage add_scroll2
+   fi
+  fi
+ fi
 fi
 adb shell wm size >> geometry.txt
 stage done
