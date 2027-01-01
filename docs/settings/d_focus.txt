@@ -1,0 +1,1 @@
+  mCurrentFocus=Window{f827002 u0 com.tvplus.player/com.example.MainActivity}

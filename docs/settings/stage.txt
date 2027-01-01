@@ -1,0 +1,9 @@
+start
+booted
+installed
+list_loaded
+settings_open
+scrolled
+dpad_walk_done
+about_open
+done
