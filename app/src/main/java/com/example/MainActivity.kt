@@ -39,6 +39,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.platform.testTag
@@ -218,12 +220,13 @@ fun TvPlusApp(viewModel: TvPlusViewModel) {
     // Back handler for overlays / player / secondary tabs (disabled while locked loading)
     BackHandler(
         enabled = !state.isLoadingContent &&
-            (state.showSearch || state.showGuideOptions || state.showThemeSettings || state.isLivePlayerOpen || state.activeTab != NavTab.LIVE_TV),
+            (state.showSearch || state.showGuideOptions || state.showThemeSettings || state.showSettings || state.isLivePlayerOpen || state.activeTab != NavTab.LIVE_TV),
     ) {
         when {
             state.showSearch -> viewModel.setShowSearch(false)
             state.showGuideOptions -> viewModel.setShowGuideOptions(false)
             state.showThemeSettings -> viewModel.setShowThemeSettings(false)
+            state.showSettings -> viewModel.setShowSettings(false)
             state.playback.isFullscreen -> viewModel.toggleFullscreen()
             state.activeTab == NavTab.LIVE_TV && state.isLivePlayerOpen -> viewModel.closeLivePlayer()
             state.activeTab != NavTab.LIVE_TV -> viewModel.selectTab(NavTab.LIVE_TV)
@@ -240,7 +243,7 @@ fun TvPlusApp(viewModel: TvPlusViewModel) {
         (it as? android.content.ContextWrapper)?.baseContext
     }.filterIsInstance<android.app.Activity>().firstOrNull()
     BackHandler(
-        enabled = !state.isLoadingContent &&
+        enabled = !state.isLoadingContent && !state.showSettings &&
             !(state.showSearch || state.showGuideOptions || state.showThemeSettings || state.isLivePlayerOpen || state.activeTab != NavTab.LIVE_TV),
     ) {
         val now = System.currentTimeMillis()
@@ -257,6 +260,64 @@ fun TvPlusApp(viewModel: TvPlusViewModel) {
         // sitting there while the guide builds underneath.
         if (splashAnimationFinished) {
             TvAmbientBackdrop()
+
+            // Settings is a card over whatever is on screen rather than a tab of its own: the rail
+            // entry, the player menu and the guide menu all show the same content this way.
+            val settingsContent: @Composable () -> Unit = {
+                            if (state.showThemeSettings) {
+                                ThemeSettingsScreen(
+                                    theme = state.settings.theme,
+                                    onUpdateTheme = viewModel::updateTheme,
+                                    onBack = { viewModel.setShowThemeSettings(false) },
+                                )
+                            } else {
+                                SettingsScreen(
+                                    settings = state.settings,
+                                    playlists = state.playlists,
+                                    epgSummary = state.epgSummary,
+                                    allChannels = state.allChannels,
+                                    crashReports = state.crashReports,
+                                    updateStatus = state.updateStatus,
+                                    syncStatus = state.syncStatus,
+                                    syncStatusMessage = state.syncStatusMessage,
+                                    onToggleRuntimeLogos = { v -> viewModel.updateSetting { it.copy(useRuntimeLogoLibrary = v) } },
+                                    onToggleCleanNames = { v -> viewModel.updateSetting { it.copy(cleanChannelNames = v) } },
+                                    onToggleEpg = { v -> viewModel.updateSetting { it.copy(epgEnabled = v) } },
+                                    onToggleResume = { v -> viewModel.updateSetting { it.copy(resumeLastChannel = v) } },
+                                    onCycleBanner = {
+                                        viewModel.updateSetting {
+                                            it.copy(bannerSeconds = when (it.bannerSeconds) { 3 -> 5; 5 -> 8; else -> 3 })
+                                        }
+                                    },
+                                    onToggleCrashReporting = { v -> viewModel.updateSetting { it.copy(crashReportingEnabled = v) } },
+                                    onToggleAutoplay = { v -> viewModel.updateSetting { it.copy(autoplayNext = v) } },
+                                    onAddM3uPlaylist = viewModel::addM3uPlaylist,
+                                    onAddXtreamPlaylist = { n, u, user, pass, epg ->
+                                        viewModel.addXtreamPlaylist(n, u, user, pass, epg)
+                                    },
+                                    onTogglePlaylistEnabled = viewModel::togglePlaylistEnabled,
+                                    onDeletePlaylist = viewModel::deletePlaylist,
+                                    onRefreshPlaylists = viewModel::refreshAllPlaylists,
+                                    onUnhideGroup = viewModel::unhideGroup,
+                                    onUnhideChannel = viewModel::unhideChannel,
+                                    onRenameGroup = viewModel::renameGroup,
+                                    onMoveGroup = viewModel::moveGroup,
+                                    onHideGroup = viewModel::hideGroup,
+                                    onCheckForUpdates = viewModel::checkForUpdates,
+                                    logoRefresh = state.logoRefresh,
+                                    onRefreshLogos = viewModel::refreshLogos,
+                                onInstallUpdate = viewModel::downloadAndInstallUpdate,
+                                    onClearCrashReports = viewModel::clearCrashReports,
+                                    onOpenIntro = { viewModel.setShowIntro(true) },
+                                    onOpenThemeSettings = { viewModel.setShowThemeSettings(true) },
+                                    onSelectLanguage = viewModel::setLanguage,
+                                    openPlaylistsOnEnter = state.openPlaylistsOnEnter,
+                                    onConsumedOpenPlaylists = viewModel::consumeOpenPlaylists,
+                                    isLoading = state.isLoadingContent,
+                                )
+                            }
+            }
+
 
             // A launch whose playlists have not loaded yet shows the normal loading state, not
             // the carousel: "nothing loaded" is not the same as "nothing to watch".
@@ -296,8 +357,10 @@ fun TvPlusApp(viewModel: TvPlusViewModel) {
                     ) {
                         if (!state.playback.isFullscreen || state.activeTab != NavTab.LIVE_TV) {
                             IconRail(
-                                activeTab = state.activeTab,
-                                onSelectTab = viewModel::selectTab,
+                                activeTab = if (state.showSettings) NavTab.SETTINGS else state.activeTab,
+                                onSelectTab = { tab ->
+                                    if (tab == NavTab.SETTINGS) viewModel.setShowSettings(true) else viewModel.selectTab(tab)
+                                },
                                 onOpenSearch = { viewModel.setShowSearch(true) },
                             )
                         }
@@ -342,7 +405,7 @@ fun TvPlusApp(viewModel: TvPlusViewModel) {
                                         viewModel.restartPlayback()
                                     },
                                     onOpenMultiView = viewModel::openMultiView,
-                                    onOpenSettings = { viewModel.selectTab(NavTab.SETTINGS) },
+                                    onOpenSettings = { viewModel.setShowSettings(true) },
                                     onRenameGroup = viewModel::renameGroup,
                                     onMoveGroup = viewModel::moveGroup,
                                     onHideGroup = viewModel::hideGroup,
@@ -396,7 +459,7 @@ fun TvPlusApp(viewModel: TvPlusViewModel) {
                                     onMoveChannelToGroup = viewModel::moveChannelToGroup,
                                     onToggleRecord = viewModel::toggleRecordChannel,
                                     onRestartPlayback = viewModel::restartPlayback,
-                                    onOpenSettings = { viewModel.selectTab(NavTab.SETTINGS) },
+                                    onOpenSettings = { viewModel.setShowSettings(true) },
                                     onBackToChannels = viewModel::closeLivePlayer,
                                     onOpenSearch = {
                                         viewModel.closeLivePlayer()
@@ -432,58 +495,7 @@ fun TvPlusApp(viewModel: TvPlusViewModel) {
                                 isLoading = state.isLoadingContent || viewModel.vodLoading,
                             )
 
-                            NavTab.SETTINGS -> if (state.showThemeSettings) {
-                                ThemeSettingsScreen(
-                                    theme = state.settings.theme,
-                                    onUpdateTheme = viewModel::updateTheme,
-                                    onBack = { viewModel.setShowThemeSettings(false) },
-                                )
-                            } else {
-                                SettingsScreen(
-                                    settings = state.settings,
-                                    playlists = state.playlists,
-                                    epgSummary = state.epgSummary,
-                                    allChannels = state.allChannels,
-                                    crashReports = state.crashReports,
-                                    updateStatus = state.updateStatus,
-                                    syncStatus = state.syncStatus,
-                                    syncStatusMessage = state.syncStatusMessage,
-                                    onToggleRuntimeLogos = { v -> viewModel.updateSetting { it.copy(useRuntimeLogoLibrary = v) } },
-                                    onToggleCleanNames = { v -> viewModel.updateSetting { it.copy(cleanChannelNames = v) } },
-                                    onToggleEpg = { v -> viewModel.updateSetting { it.copy(epgEnabled = v) } },
-                                    onToggleResume = { v -> viewModel.updateSetting { it.copy(resumeLastChannel = v) } },
-                                    onCycleBanner = {
-                                        viewModel.updateSetting {
-                                            it.copy(bannerSeconds = when (it.bannerSeconds) { 3 -> 5; 5 -> 8; else -> 3 })
-                                        }
-                                    },
-                                    onToggleCrashReporting = { v -> viewModel.updateSetting { it.copy(crashReportingEnabled = v) } },
-                                    onToggleAutoplay = { v -> viewModel.updateSetting { it.copy(autoplayNext = v) } },
-                                    onAddM3uPlaylist = viewModel::addM3uPlaylist,
-                                    onAddXtreamPlaylist = { n, u, user, pass, epg ->
-                                        viewModel.addXtreamPlaylist(n, u, user, pass, epg)
-                                    },
-                                    onTogglePlaylistEnabled = viewModel::togglePlaylistEnabled,
-                                    onDeletePlaylist = viewModel::deletePlaylist,
-                                    onRefreshPlaylists = viewModel::refreshAllPlaylists,
-                                    onUnhideGroup = viewModel::unhideGroup,
-                                    onUnhideChannel = viewModel::unhideChannel,
-                                    onRenameGroup = viewModel::renameGroup,
-                                    onMoveGroup = viewModel::moveGroup,
-                                    onHideGroup = viewModel::hideGroup,
-                                    onCheckForUpdates = viewModel::checkForUpdates,
-                                    logoRefresh = state.logoRefresh,
-                                    onRefreshLogos = viewModel::refreshLogos,
-                                onInstallUpdate = viewModel::downloadAndInstallUpdate,
-                                    onClearCrashReports = viewModel::clearCrashReports,
-                                    onOpenIntro = { viewModel.setShowIntro(true) },
-                                    onOpenThemeSettings = { viewModel.setShowThemeSettings(true) },
-                                    onSelectLanguage = viewModel::setLanguage,
-                                    openPlaylistsOnEnter = state.openPlaylistsOnEnter,
-                                    onConsumedOpenPlaylists = viewModel::consumeOpenPlaylists,
-                                    isLoading = state.isLoadingContent,
-                                )
-                            }
+                            NavTab.SETTINGS -> settingsContent()
                         }
                     }
                 }
@@ -500,6 +512,39 @@ fun TvPlusApp(viewModel: TvPlusViewModel) {
                     onSelectVod = viewModel::watchVod,
                     onDismiss = { viewModel.setShowSearch(false) },
                 )
+            }
+
+            // Settings as a card over the current screen. The scrim takes the clicks and the card
+            // takes the focus, so the screen underneath is neither reachable nor visible through it.
+            if (state.showSettings) {
+                val cardScrim = remember { MutableInteractionSource() }
+                val cardFocus = remember { FocusRequester() }
+                LaunchedEffect(Unit) {
+                    withFrameNanos { }
+                    runCatching { cardFocus.requestFocus() }
+                }
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .testTag("settings_card_scrim")
+                        .background(Color.Black.copy(alpha = 0.62f))
+                        .clickable(interactionSource = cardScrim, indication = null) {
+                            viewModel.setShowSettings(false)
+                        },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(0.88f)
+                            .fillMaxHeight(0.94f)
+                            .testTag("settings_card")
+                            .focusRequester(cardFocus)
+                            .focusable()
+                            .clip(RoundedCornerShape(22.dp)),
+                    ) {
+                        settingsContent()
+                    }
+                }
             }
 
             // Transparent input lock while loading: nothing dims, remote stays locked until load finishes.
