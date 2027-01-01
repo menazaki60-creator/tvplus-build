@@ -1,0 +1,5 @@
+card_back_app_alive: yes
+focus after close:
+text="" resource-id="" class="android.view.View" package="com.tvplus.player" content-desc="" checkable="false" checked="false" clickable="true" enabled="true" focusable="true" focused="true"
+focus_back_on_rail: no
+quick_pair_app_exited: yes

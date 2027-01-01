@@ -1,0 +1,11 @@
+start
+booted
+installed
+list_loaded
+rail_settings
+card_open
+card_walked
+row_opened
+row_back
+card_closed
+done

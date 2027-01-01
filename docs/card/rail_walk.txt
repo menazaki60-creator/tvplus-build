@@ -1,0 +1,12 @@
+rail step 1:
+text="" resource-id="" class="android.view.View" package="com.tvplus.player" content-desc="Search channels and movies" checkable="false" checked="false" clickable="true" enabled="true" focusable="true" focused="true"
+rail step 2:
+text="" resource-id="" class="android.view.View" package="com.tvplus.player" content-desc="" checkable="false" checked="false" clickable="true" enabled="true" focusable="true" focused="true"
+rail step 3:
+text="" resource-id="" class="android.view.View" package="com.tvplus.player" content-desc="" checkable="false" checked="false" clickable="true" enabled="true" focusable="true" focused="true"
+rail step 4:
+text="" resource-id="" class="android.view.View" package="com.tvplus.player" content-desc="" checkable="false" checked="false" clickable="true" enabled="true" focusable="true" focused="true"
+rail step 5:
+text="" resource-id="" class="android.view.View" package="com.tvplus.player" content-desc="" checkable="false" checked="false" clickable="true" enabled="true" focusable="true" focused="true"
+rail step 6:
+text="" resource-id="" class="android.view.View" package="com.tvplus.player" content-desc="" checkable="false" checked="false" clickable="true" enabled="true" focusable="true" focused="true"
