@@ -144,7 +144,6 @@ fun SettingsScreen(
     onToggleResume: (Boolean) -> Unit = {},
     onCycleBanner: () -> Unit = {},
     onToggleCrashReporting: (Boolean) -> Unit,
-    onToggleAutoplay: (Boolean) -> Unit,
     onAddM3uPlaylist: (name: String, url: String, guides: List<String>) -> Unit,
     epgSummary: String = "",
     onAddXtreamPlaylist: (name: String, serverUrl: String, username: String, password: String, guides: List<String>) -> Unit,
@@ -588,23 +587,6 @@ SettingsRowChevron(
                             onFocus = {},
                             onClick = { settingsPage = null },
                         )
-SettingsRowToggle(
-                    id = "autoplay",
-                    icon = Icons.Rounded.SkipNext,
-                    title = tr(R.string.settings_autoplay_title),
-                    subtitle = tr(R.string.settings_autoplay_sub, settings.maxDeadChannelHops),
-                    checked = settings.autoplayNext,
-                    showSubtitle = showSubtitles,
-                    rowPadV = rowPadV,
-                    iconBoxSize = rowIconBox,
-                    iconSize = rowIconSize,
-                    titleSize = titleFontSize,
-                    toggleWidth = toggleW,
-                    toggleHeight = toggleH,
-                    isFocusedOrSelected = selectedRowId == "autoplay",
-                    onFocus = { selectedRowId = "autoplay" },
-                    onCheckedChange = onToggleAutoplay,
-                )
 SettingsRowToggle(
                     id = "epg",
                     icon = Icons.Rounded.Schedule,
