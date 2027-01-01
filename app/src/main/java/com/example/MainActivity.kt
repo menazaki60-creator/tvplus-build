@@ -47,6 +47,8 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -517,35 +519,31 @@ fun TvPlusApp(viewModel: TvPlusViewModel) {
                 )
             }
 
-            // Settings as a card over the current screen. The scrim takes the clicks and the card
-            // takes the focus, so the screen underneath is neither reachable nor visible through it.
+            // Settings as a card over the current screen. A dialog window is what keeps the d-pad
+            // inside the card: the screen behind is still composed and still visible, but Compose
+            // searches for the next focusable only inside this window, so arrows cannot walk out
+            // into the guide and Back dismisses the card instead of reaching the activity.
             if (state.showSettings) {
-                val cardScrim = remember { MutableInteractionSource() }
-                val cardFocus = remember { FocusRequester() }
-                LaunchedEffect(Unit) {
-                    withFrameNanos { }
-                    runCatching { cardFocus.requestFocus() }
-                }
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .testTag("settings_card_scrim")
-                        .background(Color.Black.copy(alpha = 0.62f))
-                        .clickable(interactionSource = cardScrim, indication = null) {
-                            viewModel.setShowSettings(false)
-                        },
-                    contentAlignment = Alignment.Center,
+                Dialog(
+                    onDismissRequest = { viewModel.setShowSettings(false) },
+                    properties = DialogProperties(usePlatformDefaultWidth = false),
                 ) {
                     Box(
                         modifier = Modifier
-                            .fillMaxWidth(0.88f)
-                            .fillMaxHeight(0.94f)
-                            .testTag("settings_card")
-                            .focusRequester(cardFocus)
-                            .focusable()
-                            .clip(RoundedCornerShape(22.dp)),
+                            .fillMaxSize()
+                            .testTag("settings_card_scrim")
+                            .background(Color.Black.copy(alpha = 0.62f)),
+                        contentAlignment = Alignment.Center,
                     ) {
-                        settingsContent()
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth(0.88f)
+                                .fillMaxHeight(0.94f)
+                                .testTag("settings_card")
+                                .clip(RoundedCornerShape(22.dp)),
+                        ) {
+                            settingsContent()
+                        }
                     }
                 }
             }
