@@ -1,0 +1,3 @@
+d6a.xml | bounds=[0,48][1920,1080] desc= text=
+d6b.xml | bounds=[0,48][1920,1080] desc= text=
+d6c.xml | bounds=[0,48][1920,1080] desc= text=

@@ -1,0 +1,8 @@
+start
+booted
+installed
+list_loaded
+check5_tab_not_opened
+check6_right
+check7_back_closed
+done

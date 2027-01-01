@@ -1,0 +1,2 @@
+check5_tab_opened: no
+check7_back_closed: yes
