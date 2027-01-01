@@ -9,8 +9,55 @@ import androidx.media3.common.Player
 import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.common.Tracks
 import androidx.media3.exoplayer.DefaultLoadControl
+import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.mediacodec.MediaCodecInfo
+import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
+import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
+import androidx.media3.exoplayer.upstream.DefaultAllocator
+import com.example.data.AppSettings
 import com.example.data.TrackOption
+
+/**
+ * The buffer windows the Playback page offers. The megabytes are what the allocator is allowed to
+ * hold; the durations are the window ExoPlayer keeps around them, so the two move together.
+ */
+object PlayerBufferProfiles {
+    data class Profile(
+        val id: String,
+        val label: String,
+        val megabytes: Int,
+        val minBufferMs: Int,
+        val maxBufferMs: Int,
+        val playMs: Int,
+        val rebufferMs: Int,
+    )
+
+    val all = listOf(
+        Profile("small", "Small", 16, 8_000, 16_000, 1_500, 3_000),
+        Profile("medium", "Medium", 32, 15_000, 30_000, 2_000, 5_000),
+        Profile("large", "Large", 64, 30_000, 60_000, 3_000, 8_000),
+    )
+
+    fun of(id: String): Profile = all.firstOrNull { it.id == id } ?: all[1]
+}
+
+/** What the Playback page decided, in the form the player needs. */
+data class PlayerTuning(
+    val bufferProfile: String = "medium",
+    val videoDecode: String = "auto",
+    val audioDecode: String = "auto",
+    val audioOutput: String = "auto",
+) {
+    companion object {
+        fun of(settings: AppSettings) = PlayerTuning(
+            bufferProfile = settings.bufferProfile,
+            videoDecode = settings.videoDecode,
+            audioDecode = settings.audioDecode,
+            audioOutput = settings.audioOutput,
+        )
+    }
+}
 
 /**
  * Wraps Media3 ExoPlayer lazily so TV+ first-frame startup never blocks or crashes
@@ -33,23 +80,90 @@ class TvPlayerController(
     private var currentStreamUrl: String? = null
     private var playerUnavailable = false
 
+    var tuning: PlayerTuning = PlayerTuning()
+        private set
+
+    /**
+     * A decoder list the renderers can actually use. "Software" keeps only codecs the platform
+     * does not hardware accelerate, so the choice changes the decoder rather than storing a word;
+     * if that leaves nothing for a codec the player fails on that stream, which is the truth of
+     * the setting rather than a silent fall back to the hardware decoder.
+     */
+    private fun decodeSelector(forTuning: PlayerTuning) = object : MediaCodecSelector {
+        override fun getDecoderInfos(
+            mimeType: String,
+            requiresSecureDecoder: Boolean,
+            requiresTunnelingDecoder: Boolean,
+        ): List<MediaCodecInfo> {
+            val all = MediaCodecSelector.DEFAULT.getDecoderInfos(
+                mimeType,
+                requiresSecureDecoder,
+                requiresTunnelingDecoder,
+            )
+            val want = when {
+                mimeType.startsWith("video/") -> forTuning.videoDecode
+                mimeType.startsWith("audio/") -> forTuning.audioDecode
+                else -> "auto"
+            }
+            return when (want) {
+                "software" -> all.filter { !it.hardwareAccelerated }
+                "hardware" -> all.filter { it.hardwareAccelerated }
+                else -> all
+            }
+        }
+    }
+
+    /**
+     * Applies a new tuning: the player is rebuilt, so a buffer or decoder change takes effect on
+     * the stream that is on screen instead of on the next launch. The channel and its position
+     * carry across, and a paused stream stays paused.
+     */
+    fun applyTuning(next: PlayerTuning) {
+        if (next == tuning) return
+        tuning = next
+        val player = _exoPlayer ?: return
+        val url = currentStreamUrl ?: return
+        val position = player.currentPosition.coerceAtLeast(0L)
+        val wasPlaying = player.isPlaying
+        release()
+        currentStreamUrl = null
+        playUrl(url)
+        runCatching {
+            if (position > 0L) _exoPlayer?.seekTo(position)
+            if (!wasPlaying) _exoPlayer?.pause()
+        }
+    }
+
     fun getOrCreatePlayer(): ExoPlayer? {
         if (_exoPlayer != null) return _exoPlayer
         if (playerUnavailable) return null
         return runCatching {
-            ExoPlayer.Builder(context)
+            val profile = PlayerBufferProfiles.of(tuning.bufferProfile)
+            val renderers = DefaultRenderersFactory(context)
+                .setEnableDecoderFallback(true)
+                .setMediaCodecSelector(decodeSelector(tuning))
+                // Passthrough hands the undecoded audio to the box, which is the only way a TV
+                // gets Dolby out to a receiver.
+                .setEnableAudioOffload(tuning.audioOutput == "passthrough")
+            val trackSelector = DefaultTrackSelector(context).apply {
+                val params = buildUponParameters()
+                if (tuning.audioOutput == "stereo") params.setPreferredAudioChannelCount(2)
+                parameters = params.build()
+            }
+            ExoPlayer.Builder(context, renderers)
+                .setTrackSelector(trackSelector)
                 .setHandleAudioBecomingNoisy(true)
-                // Live IPTV: start on a couple of seconds, hold a fifteen to thirty second window
-                // so a stall at the source does not turn into a stutter in front of him, and do
-                // not wait for a long buffer before the first frame.
+                // Live IPTV: the window comes from the Playback page, so the same player can be
+                // told to hold more before it starts or to start sooner.
                 .setLoadControl(
                     DefaultLoadControl.Builder()
                         .setBufferDurationsMs(
-                            15_000,
-                            30_000,
-                            2_000,
-                            5_000,
+                            profile.minBufferMs,
+                            profile.maxBufferMs,
+                            profile.playMs,
+                            profile.rebufferMs,
                         )
+                        .setAllocator(DefaultAllocator(true, profile.megabytes * 1024 * 1024))
                         .build(),
                 )
                 .build()
