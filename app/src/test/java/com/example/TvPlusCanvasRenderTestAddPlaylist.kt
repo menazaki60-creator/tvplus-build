@@ -17,6 +17,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
@@ -172,6 +173,18 @@ class TvPlusCanvasRenderTestAddPlaylist {
  val after = firstFieldTop()
  val moved = if (before != null && after != null) (before - after).toInt() else -1
  captureDialog("${prefix}_after_scroll_moved${moved}px_scrollable${scrolled}_1344x756")
+ dismissForm()
+ }
+
+ /**
+ * Closes the form so the hand-off server it started is disposed. Leaving it running keeps a
+ * socket and a handler alive past the test, which is how one test starts breaking the next.
+ */
+ private fun dismissForm() {
+ runCatching { composeRule.onAllNodesWithText("Back").onFirst().performClick() }
+ composeRule.waitForIdle()
+ runCatching { composeRule.onAllNodesWithText("Done").onFirst().performClick() }
+ composeRule.waitForIdle()
  }
 
  @Test
