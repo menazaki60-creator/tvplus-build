@@ -1,0 +1,7 @@
+start
+booted
+installed
+list_loaded
+decode_set
+playing
+logged

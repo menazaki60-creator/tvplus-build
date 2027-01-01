@@ -1,0 +1,40 @@
+01-01 15:48:47.244  3254  5825 D CCodecBuffers: }
+01-01 15:48:47.353  3254  3856 D CCodecBufferChannel: [c2.android.avc.decoder#104] Ignoring stale input buffer done callback: last flush index = 0, frameIndex = 0
+01-01 15:48:47.353  3254  5821 D CCodecConfig: c2 config diff is   c2::u32 output.delay.value = 3
+01-01 15:48:47.353  3254  5821 D Codec2-OutputBufferQueue: set max dequeue count 15 from update
+01-01 15:48:47.528  3254  5821 D CCodecConfig: c2 config diff is   c2::u32 raw.crop.height = 576
+01-01 15:48:47.528  3254  5821 D CCodecConfig:   c2::u32 raw.crop.left = 0
+01-01 15:48:47.528  3254  5821 D CCodecConfig:   c2::u32 raw.crop.top = 0
+01-01 15:48:47.528  3254  5821 D CCodecConfig:   c2::u32 raw.crop.width = 1024
+01-01 15:48:48.722  5208  5688 I NamespaceManager: Package com.android.media.swcodec name not found! Using module version.
+01-01 15:48:48.758  5208  5812 I NamespaceManager: Package com.android.media.swcodec name not found! Using module version.
+01-01 15:48:56.167  5208  5688 I NamespaceManager: Package com.android.media.swcodec name not found! Using module version.
+01-01 15:48:56.362  5208  5688 I NamespaceManager: Package com.android.media.swcodec name not found! Using module version.
+01-01 15:48:56.384  5208  6178 I NamespaceManager: Package com.android.media.swcodec name not found! Using module version.
+01-01 15:48:56.420  5208  6178 I NamespaceManager: Package com.android.media.swcodec name not found! Using module version.
+01-01 15:48:56.474  5208  6178 I NamespaceManager: Package com.android.media.swcodec name not found! Using module version.
+01-01 15:48:56.510  5208  5688 I NamespaceManager: Package com.android.media.swcodec name not found! Using module version.
+01-01 15:48:56.556  5208  6180 I NamespaceManager: Package com.android.media.swcodec name not found! Using module version.
+01-01 15:48:56.596  5208  6179 I NamespaceManager: Package com.android.media.swcodec name not found! Using module version.
+01-01 15:48:56.602  5208  6181 I NamespaceManager: Package com.android.media.swcodec name not found! Using module version.
+01-01 15:48:56.699  5208  6181 I NamespaceManager: Package com.android.media.swcodec name not found! Using module version.
+01-01 15:48:56.812  5208  6183 I NamespaceManager: Package com.android.media.swcodec name not found! Using module version.
+01-01 15:48:56.858  5208  6180 I NamespaceManager: Package com.android.media.swcodec name not found! Using module version.
+01-01 15:48:56.946  5208  6181 I NamespaceManager: Package com.android.media.swcodec name not found! Using module version.
+01-01 15:48:56.976  5208  6216 I NamespaceManager: Package com.android.media.swcodec name not found! Using module version.
+01-01 15:48:57.673  5208  6159 I NamespaceManager: Package com.android.media.swcodec name not found! Using module version.
+01-01 15:48:58.438  5208  6180 I NamespaceManager: Package com.android.media.swcodec name not found! Using module version.
+01-01 15:48:58.584  5208  6179 I NamespaceManager: Package com.android.media.swcodec name not found! Using module version.
+01-01 15:48:58.735  5208  6179 I NamespaceManager: Package com.android.media.swcodec name not found! Using module version.
+01-01 15:48:58.855  5208  6179 I NamespaceManager: Package com.android.media.swcodec name not found! Using module version.
+01-01 15:48:58.879  5208  6160 I NamespaceManager: Package com.android.media.swcodec name not found! Using module version.
+01-01 15:48:58.946  5208  6179 I NamespaceManager: Package com.android.media.swcodec name not found! Using module version.
+01-01 15:48:58.976  5208  6179 I NamespaceManager: Package com.android.media.swcodec name not found! Using module version.
+01-01 15:48:58.986  5208  6180 I NamespaceManager: Package com.android.media.swcodec name not found! Using module version.
+01-01 15:48:59.225  5208  6180 I NamespaceManager: Package com.android.media.swcodec name not found! Using module version.
+01-01 15:48:59.285  5208  6185 I NamespaceManager: Package com.android.media.swcodec name not found! Using module version.
+01-01 15:48:59.611  5208  6217 I NamespaceManager: Package com.android.media.swcodec name not found! Using module version.
+01-01 15:49:00.270  5208  6217 I NamespaceManager: Package com.android.media.swcodec name not found! Using module version.
+01-01 15:49:00.282  5208  6160 I NamespaceManager: Package com.android.media.swcodec name not found! Using module version.
+01-01 15:49:01.519  5208  6160 I NamespaceManager: Package com.android.media.swcodec name not found! Using module version.
+01-01 15:49:01.699  5208  6180 I NamespaceManager: Package com.android.media.swcodec name not found! Using module version.

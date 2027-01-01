@@ -1,0 +1,4 @@
+text="Auto Dead-Channel Skip"
+text="Software"
+text="Auto"
+text="Auto"
