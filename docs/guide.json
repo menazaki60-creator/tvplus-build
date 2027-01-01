@@ -1,11 +1,11 @@
 {
-  "built": "2027-01-01T06:59:26Z",
-  "channels": 438,
-  "guide": "free-guide-91bd9e608df1.tsv.gz",
-  "guideBytes": 1398250,
-  "guideGzBytes": 324781,
-  "hash": "91bd9e608df1",
-  "index": "free-guide-91bd9e608df1.idx.gz",
-  "indexGzBytes": 9331,
-  "lines": 8538
+  "built": "2027-01-01T19:54:41Z",
+  "channels": 440,
+  "guide": "free-guide-8b72141f15f5.tsv.gz",
+  "guideBytes": 2509378,
+  "guideGzBytes": 548113,
+  "hash": "8b72141f15f5",
+  "index": "free-guide-8b72141f15f5.idx.gz",
+  "indexGzBytes": 9621,
+  "lines": 15120
 }
