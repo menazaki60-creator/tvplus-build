@@ -3,4 +3,4 @@
 # versionCode is this number; versionName is 1.0.<versionCode - 1000>, which keeps the
 # release tags in the v1.0.<patch> shape promote.yml parses. The build job reserves the
 # number here before it compiles, so two builds cannot share one and the code always rises.
-versionCode=1451
+versionCode=1452
