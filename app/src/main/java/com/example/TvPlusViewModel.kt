@@ -59,6 +59,7 @@ data class TvUiState(
     val showIntro: Boolean = false,
     val openPlaylistsOnEnter: Boolean = false,
     val showThemeSettings: Boolean = false,
+    val showSettings: Boolean = false,
     val showSearch: Boolean = false,
     val logoRefresh: LogoRefreshState = LogoRefreshState(),
     val showGuideOptions: Boolean = false,
@@ -271,6 +272,7 @@ class TvPlusViewModel(application: Application) : AndroidViewModel(application) 
                 showGuideOptions = false,
                 showIntro = false,
                 showThemeSettings = false,
+                showSettings = false,
                 isLivePlayerOpen = if (tab == NavTab.LIVE_TV) false else it.isLivePlayerOpen,
             )
         }
@@ -661,6 +663,17 @@ class TvPlusViewModel(application: Application) : AndroidViewModel(application) 
 
     fun setShowThemeSettings(show: Boolean) {
         _uiState.update { it.copy(showThemeSettings = show) }
+    }
+
+    // Settings is a card over the current screen, not a tab: opening it leaves whatever is
+    // underneath where it was, and closing it puts focus back on that screen.
+    fun setShowSettings(show: Boolean) {
+        _uiState.update {
+            it.copy(
+                showSettings = show,
+                showThemeSettings = if (show) it.showThemeSettings else false,
+            )
+        }
     }
 
     fun updateTheme(theme: ThemeConfig) {
