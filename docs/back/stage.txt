@@ -1,0 +1,8 @@
+start
+booted
+installed
+list_loaded
+single_back_done
+pair_1500ms_done
+pair_600ms_done
+done

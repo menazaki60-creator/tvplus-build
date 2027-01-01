@@ -1,0 +1,4 @@
+single_back_app_alive: yes
+single_back_overlay_closed: yes
+pair_1500ms_app_alive: yes
+pair_600ms_app_exited: yes
