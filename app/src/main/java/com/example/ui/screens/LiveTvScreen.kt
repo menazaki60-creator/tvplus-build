@@ -43,6 +43,9 @@ import androidx.compose.material.icons.outlined.Videocam
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.LiveTv
+import androidx.compose.material.icons.rounded.Movie
+import androidx.compose.material.icons.rounded.VideoLibrary
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.VisibilityOff
@@ -163,6 +166,7 @@ fun LiveTvScreen(
     onRestartPlayback: () -> Unit = {},
     onOpenSettings: () -> Unit,
     onBackToChannels: () -> Unit = {},
+    onOpenTab: (com.example.data.NavTab) -> Unit = {},
     recordingChannelIds: Set<String> = emptySet(),
     modifier: Modifier = Modifier,
 ) {
@@ -206,6 +210,7 @@ fun LiveTvScreen(
 
     val overlayGroups = remember(channels) { listOf("All", "Favourites") + channels.map { it.group }.distinct() }
     val groupListState = rememberLazyListState()
+    var menuIndex by remember { mutableStateOf(0) }
     val channelListState = rememberLazyListState()
     // The player consumes the arrow keys in its preview handler, so Compose never scrolls these
     // lists itself: the highlight moved while the list stayed put and the selection walked off the
@@ -314,12 +319,26 @@ fun LiveTvScreen(
                         // OK selects, long-press OK opens channel actions, Back closes overlay.
                         showChannelDrawer && overlayActionChannel == null && !showSideOptions -> {
                             when {
+                                overlayFocusPane == 2 && event.key != Key.Escape && event.key != Key.Back -> {
+                                    val tabs = com.example.data.NavTab.values()
+                                    when {
+                                        event.key == Key.DirectionUp -> menuIndex = (menuIndex - 1).coerceAtLeast(0)
+                                        event.key == Key.DirectionDown -> menuIndex = (menuIndex + 1).coerceAtMost(tabs.lastIndex)
+                                        event.key == Key.DirectionRight -> overlayFocusPane = 0
+                                        isOkKey -> {
+                                            overlayFocusPane = 1
+                                            showChannelDrawer = false
+                                            onOpenTab(tabs[menuIndex])
+                                        }
+                                    }
+                                    true
+                                }
                                 event.key == Key.Escape || event.key == Key.Back -> {
                                     showChannelDrawer = false
                                     true
                                 }
                                 event.key == Key.DirectionLeft -> {
-                                    overlayFocusPane = if (isRtl) 1 else 0
+                                    overlayFocusPane = if (isRtl) 1 else if (overlayFocusPane == 0) 2 else 0
                                     true
                                 }
                                 event.key == Key.DirectionRight -> {
@@ -758,7 +777,7 @@ fun LiveTvScreen(
         // Translucent two-column overlay over STILL-PLAYING video (groups left, channels right)
         AnimatedVisibility(
             visible = showChannelDrawer && !playback.isMultiView,
-            enter = fadeIn(),
+            enter = fadeIn() + androidx.compose.animation.scaleIn(initialScale = 0.92f),
             exit = fadeOut(),
             modifier = Modifier
                 .align(Alignment.CenterStart)
@@ -770,6 +789,33 @@ fun LiveTvScreen(
                     .testTag("fullscreen_live_overlay"),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
+                // MENU CARD: floating icon pill; Left from the groups moves onto it
+                Column(
+                    modifier = Modifier.align(Alignment.CenterVertically)
+                        .clip(RoundedCornerShape(28.dp)).background(Color(0xF2101014)).padding(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    com.example.data.NavTab.values().forEachIndexed { index, tab ->
+                        val selected = overlayFocusPane == 2 && index == menuIndex
+                        Box(
+                            modifier = Modifier.clip(RoundedCornerShape(50))
+                                .background(if (selected) TvMarkCrimson else Color.Transparent).padding(10.dp),
+                        ) {
+                            androidx.compose.material3.Icon(
+                                imageVector = when (tab) {
+                                    com.example.data.NavTab.LIVE_TV -> androidx.compose.material.icons.Icons.Rounded.LiveTv
+                                    com.example.data.NavTab.MOVIES -> androidx.compose.material.icons.Icons.Rounded.Movie
+                                    com.example.data.NavTab.SERIES -> androidx.compose.material.icons.Icons.Rounded.VideoLibrary
+                                    com.example.data.NavTab.SETTINGS -> androidx.compose.material.icons.Icons.Rounded.Settings
+                                },
+                                contentDescription = tab.label,
+                                tint = Color.White,
+                                modifier = Modifier.width(24.dp).height(24.dp),
+                            )
+                        }
+                    }
+                }
+
                 // LEFT COLUMN: Groups LazyColumn
                 LazyColumn(
                     state = groupListState,
