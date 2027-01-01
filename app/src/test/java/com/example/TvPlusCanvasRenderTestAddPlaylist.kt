@@ -83,13 +83,13 @@ class TvPlusCanvasRenderTestAddPlaylist {
  }
 
  @Composable
- private fun canvasFrame(theme: ThemeConfig, content: @Composable () -> Unit) {
+ private fun canvasFrame(width: Int, height: Int, theme: ThemeConfig, content: @Composable () -> Unit) {
  CompositionLocalProvider(LocalInspectionMode provides true) {
  TvPlusTheme(themeConfig = theme) {
  ProvideAppLocale("en") {
  Box(
  modifier = Modifier
- .size(width = 1344.dp, height = 756.dp)
+ .size(width = width.dp, height = height.dp)
  .testTag("tv_canvas_root"),
  ) {
  TvAmbientBackdrop()
@@ -110,9 +110,9 @@ class TvPlusCanvasRenderTestAddPlaylist {
  }
  }
 
- private fun openForm(buttonLabel: String) {
+ private fun openForm(buttonLabel: String, width: Int, height: Int) {
  composeRule.setContent {
- canvasFrame(ThemePresets.CRIMSON_DARK) {
+ canvasFrame(width, height, ThemePresets.CRIMSON_DARK) {
  SettingsScreen(
  settings = AppSettings(theme = ThemePresets.CRIMSON_DARK),
  playlists = listOf(BundledPlaylist.defaultSource),
@@ -180,14 +180,14 @@ class TvPlusCanvasRenderTestAddPlaylist {
  return true
  }
 
- private fun photographForm(buttonLabel: String, prefix: String) {
- openForm(buttonLabel)
- captureDialog("${prefix}_open_1344x756")
+ private fun photographForm(buttonLabel: String, prefix: String, width: Int, height: Int, tag: String) {
+ openForm(buttonLabel, width, height)
+ captureDialog("${prefix}_${tag}_open")
  val before = firstFieldTop()
  val scrolled = scrollFields(3)
  val after = firstFieldTop()
  val moved = if (before != null && after != null) (before - after).toInt() else -1
- captureDialog("${prefix}_after_scroll_moved${moved}px_scrollable${scrolled}_1344x756")
+ captureDialog("${prefix}_${tag}_after_scroll_moved${moved}px_scrollable${scrolled}")
  dismissForm()
  }
 
@@ -203,12 +203,26 @@ class TvPlusCanvasRenderTestAddPlaylist {
  }
 
  @Test
- fun `the m3u form keeps the QR and its code while the fields scroll`() {
- photographForm("M3U URL", "add_m3u")
+ fun `the m3u form keeps the QR at the design canvas`() {
+ photographForm("M3U URL", "add_m3u", 1344, 756, "1344x756")
  }
 
  @Test
- fun `the xtream form keeps the QR and its code while the fields scroll`() {
- photographForm("Xtream", "add_xtream")
+ fun `the xtream form keeps the QR at the design canvas`() {
+ photographForm("Xtream", "add_xtream", 1344, 756, "1344x756")
+ }
+
+ // His box is 1920x1080 at density 2, which is 960x540dp: the canvas where the form is cramped
+ // and the fields really do have to scroll.
+ @Test
+ @Config(qualifiers = "w960dp-h540dp-land-mdpi")
+ fun `the m3u form keeps the QR while the fields scroll on a 1080p TV`() {
+ photographForm("M3U URL", "add_m3u", 960, 540, "960x540")
+ }
+
+ @Test
+ @Config(qualifiers = "w960dp-h540dp-land-mdpi")
+ fun `the xtream form keeps the QR while the fields scroll on a 1080p TV`() {
+ photographForm("Xtream", "add_xtream", 960, 540, "960x540")
  }
 }
