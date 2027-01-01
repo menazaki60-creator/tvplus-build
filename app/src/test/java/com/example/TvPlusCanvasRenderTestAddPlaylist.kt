@@ -60,7 +60,7 @@ class TvPlusCanvasRenderTestAddPlaylist {
  @get:Rule
  val composeRule = createComposeRule()
 
- private val outDir = File("app/build/outputs/tv_canvas_renders")
+ private val outDir = File("build/outputs/tv_canvas_renders")
 
  private fun save(name: String, bitmap: Bitmap) {
  outDir.mkdirs()
