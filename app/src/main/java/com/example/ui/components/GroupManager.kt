@@ -52,6 +52,10 @@ import com.example.ui.theme.TvTextSecondary
 fun GroupManager(
     entries: List<GroupEntry>,
     hiddenGroups: Set<String>,
+    // Hidden channels live here too: this panel is where hiding happens, so it is where the way
+    // back belongs. Each pair is the channel id and the name to show.
+    hiddenChannels: List<Pair<String, String>> = emptyList(),
+    onUnhideChannel: (String) -> Unit = {},
     onRename: (String, String) -> Unit,
     onMove: (String, Int) -> Unit,
     onHide: (String) -> Unit,
@@ -115,6 +119,15 @@ fun GroupManager(
                         subtitle = tr(R.string.unhide),
                         dim = true,
                         onClick = { onUnhide(hidden) },
+                    )
+                }
+                hiddenChannels.forEach { (id, label) ->
+                    GroupManagerRow(
+                        tag = "hidden_channel_row_${id.lowercase().replace(" ", "_")}",
+                        title = label,
+                        subtitle = tr(R.string.unhide),
+                        dim = true,
+                        onClick = { onUnhideChannel(id) },
                     )
                 }
                 entries.forEachIndexed { index, entry ->
