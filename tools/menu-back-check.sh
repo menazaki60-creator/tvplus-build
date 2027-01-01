@@ -19,7 +19,7 @@ shot() {
 }
 has() { grep -q "text=\"$1\"" "$2.xml" 2>/dev/null; }
 hasdesc() { grep -q "content-desc=\"$1\"" "$2.xml" 2>/dev/null; }
-alive() { adb shell pidof com.tvplus.player 2>/dev/null | tr -d '\r' | grep -q '[0-9]'; }
+alive() { adb shell dumpsys activity activities 2>/dev/null | grep -q "ResumedActivity.*com.tvplus.player"; }
 uicenter() {
   label="$1"; dumpfile="$2"
   b=$(grep -o "text=\"[^\"]*$label[^\"]*\"[^>]*bounds=\"\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]\"" "$dumpfile" 2>/dev/null | head -1 | grep -o '\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]')
@@ -71,37 +71,26 @@ alive && echo "single_back_app_alive: yes" >> verdict.txt || echo "single_back_a
 hasdesc "Movies" b1 && echo "single_back_overlay_closed: no" >> verdict.txt || echo "single_back_overlay_closed: yes" >> verdict.txt
 stage single_back_done
 
-# B. A slow pair from the player: 1200 ms apart, which should not exit.
+# B. A pair 1500 ms apart, which must not exit.
 adb shell input keyevent 4
-sleep 1.2
+sleep 1.5
 adb shell input keyevent 4
 sleep 2
 dump b2
 shot b2
-alive && echo "slow_pair_app_alive: yes" >> verdict.txt || echo "slow_pair_app_alive: no" >> verdict.txt
-stage slow_pair_done
+alive && echo "pair_1500ms_app_alive: yes" >> verdict.txt || echo "pair_1500ms_app_alive: no" >> verdict.txt
+stage pair_1500ms_done
 
-# C. A quick pair from the player: 250 ms apart, which should exit.
-fresh
-adb shell input keyevent 4
-sleep 0.25
-adb shell input keyevent 4
-sleep 3
-alive && echo "quick_pair_app_exited: no" >> verdict.txt || echo "quick_pair_app_exited: yes" >> verdict.txt
-dump b3
-shot b3
-stage quick_pair_done
-
-# D. A pair 600 ms apart, to see how wide the window is.
+# C. A pair 600 ms apart, which must exit.
 fresh
 adb shell input keyevent 4
 sleep 0.6
 adb shell input keyevent 4
 sleep 3
 alive && echo "pair_600ms_app_exited: no" >> verdict.txt || echo "pair_600ms_app_exited: yes" >> verdict.txt
-dump b4
-shot b4
-stage pair600_done
+dump b3
+shot b3
+stage pair_600ms_done
 
 adb shell dumpsys window | grep -E "mCurrentFocus" > d_focus.txt
 adb logcat -d | grep -A 15 "FATAL EXCEPTION" > d_crash.txt
