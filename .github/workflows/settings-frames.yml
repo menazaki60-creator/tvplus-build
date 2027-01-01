@@ -72,7 +72,7 @@ jobs:
           mkdir -p docs/settings
           cp "${GITHUB_WORKSPACE}/stage.txt" docs/settings/stage.txt || true
           echo "run ${GITHUB_RUN_NUMBER} at $(date -u +%H:%M:%SZ)" > docs/settings/run.txt
-          for f in stage.txt verdict.txt settings_text.txt s1.xml s2.xml s1.png s2.png d_focus.txt; do
+          for f in stage.txt verdict.txt settings_text.txt about_text.txt s1.xml s2.xml a3.xml s1.png s2.png a3.png d_focus.txt; do
             [ -f "$f" ] && cp "$f" "docs/settings/$f" || true
           done
           ls -l docs/settings || true
