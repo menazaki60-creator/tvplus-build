@@ -1,0 +1,8 @@
+start
+booted
+installed
+list_loaded
+player_open
+drawer_open
+keys_done
+done

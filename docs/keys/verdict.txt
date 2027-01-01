@@ -1,0 +1,8 @@
+channel row at: 1318 633
+pill_present: yes
+key 21 done
+key 21 done
+key 22 done
+key 20 done
+key 19 done
+key 23 done

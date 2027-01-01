@@ -1,0 +1,7 @@
+k0.xml | bounds=[544,198][1100,296] desc= text=
+k_21.xml | bounds=[181,194][496,291] desc= text=
+k_21.xml | bounds=[544,198][1100,296] desc= text=
+k_22.xml | bounds=[544,198][1100,296] desc= text=
+k_20.xml | bounds=[544,284][1100,382] desc= text=
+k_19.xml | bounds=[544,198][1100,296] desc= text=
+k_23.xml | bounds=[544,198][1100,296] desc= text=
