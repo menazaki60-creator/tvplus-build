@@ -1,0 +1,9 @@
+row_buffer: yes
+row_video: yes
+row_audio_decode: yes
+row_audio_output: yes
+text="Large (64 MB)"
+back_to_list: no
+card_still_open: no
+card_closed_app_alive: yes
+quick_pair_app_exited: yes

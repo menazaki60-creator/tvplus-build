@@ -1,0 +1,9 @@
+start
+booted
+installed
+list_loaded
+page_open
+buffer_changed
+card_closed
+done
+restarted
