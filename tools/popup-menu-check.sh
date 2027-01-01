@@ -103,8 +103,53 @@ if ! open_drawer; then stage drawer_never_opened; shot g2; dump ui2; exit 0; fi
 dump ui2
 shot g2
 focused ui2
+cp ui2.xml c0.xml 2>/dev/null || true
+cp g2.png c0.png 2>/dev/null || true
 stage drawer_open
 grep -o 'content-desc="[^"]*"' ui2.xml > menu.txt 2>/dev/null || true
+
+# Layout checks: no row may be cut by the bottom of either list, and the banner must not cover rows.
+python3 - <<'ANALYSE' >> verdict.txt 2>/dev/null
+import re
+t=open('c0.xml').read()
+nodes=[]
+for m in re.finditer(r'<node[^>]*>',t):
+    s=m.group(0)
+    b=re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',s)
+    if not b: continue
+    nodes.append(dict(
+        x1=int(b.group(1)),y1=int(b.group(2)),x2=int(b.group(3)),y2=int(b.group(4)),
+        scrollable='scrollable="true"' in s,
+        clickable='clickable="true"' in s,
+        text=(re.search(r'text="([^"]*)"',s).group(1) if re.search(r'text="([^"]*)"',s) else ''),
+    ))
+cols=[n for n in nodes if n['scrollable']]
+print('scrollable_lists:', len(cols))
+for c in cols:
+    rows=[n for n in nodes if n['clickable'] and not n['scrollable'] and n['x1']>=c['x1'] and n['x2']<=c['x2']+4 and n['y1']>=c['y1']-4]
+    partial=[r for r in rows if r['y2']>c['y2']+1]
+    print('list x=%d-%d y=%d-%d rows=%d partial_at_bottom=%d' % (c['x1'],c['x2'],c['y1'],c['y2'],len(rows),len(partial)))
+    for r in partial:
+        print('   partial row text=%r bounds=%d,%d-%d,%d' % (r['text'],r['x1'],r['y1'],r['x2'],r['y2']))
+ANALYSE
+stage layout_analysed
+
+# Bottom of the channels list: walk the highlight to the end.
+for i in $(seq 1 16); do adb shell input keyevent 20; sleep 0.35; done
+dump c0b
+shot c0b
+stage channels_bottom
+# Bottom of the groups list.
+adb shell input keyevent 21; sleep 1
+for i in $(seq 1 12); do adb shell input keyevent 20; sleep 0.35; done
+dump c0c
+shot c0c
+stage groups_bottom
+adb shell input keyevent 4; sleep 2
+if ! open_drawer; then stage no_drawer_after_layout; shot c0d; dump c0d; exit 0; fi
+dump c0d
+shot c0d
+stage drawer_reopened
 
 # 1. Left from the channels column onto Search.
 adb shell input keyevent 21; sleep 1.5
