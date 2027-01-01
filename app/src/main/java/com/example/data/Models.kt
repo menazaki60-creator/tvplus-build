@@ -158,6 +158,12 @@ data class AppSettings(
     val resumeLastChannel: Boolean = true,
     val bannerSeconds: Int = 5,
     val preferSurroundAudio: Boolean = true,
+    // Playback: the buffer window, which decoders may be used, and how audio leaves the box.
+    // Stored as words, so a value this build does not know falls back to auto instead of crashing.
+    val bufferProfile: String = "medium",
+    val videoDecode: String = "auto",
+    val audioDecode: String = "auto",
+    val audioOutput: String = "auto",
     val subtitlesEnabled: Boolean = false,
     val maxDeadChannelHops: Int = 3,
     val hasCompletedIntro: Boolean = true,
