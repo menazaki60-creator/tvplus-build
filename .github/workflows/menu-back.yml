@@ -26,12 +26,12 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Generate debug keystore
+      - name: Restore the signing keystore
+        env:
+          KEYSTORE_B64: ${{ secrets.TVPLUS_KEYSTORE_B64 }}
         run: |
-          if [ ! -f debug.keystore ] && [ -f debug.keystore.b64 ]; then
-            base64 -d debug.keystore.b64 > debug.keystore
-          fi
-          if [ -d app ] && [ ! -f app/debug.keystore ]; then cp debug.keystore app/debug.keystore; fi
+          printf '%s' "$KEYSTORE_B64" | base64 -d > debug.keystore
+          cp debug.keystore app/debug.keystore
 
       - name: Stamp the build version
         run: |
