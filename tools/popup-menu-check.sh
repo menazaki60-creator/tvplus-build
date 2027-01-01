@@ -1,7 +1,13 @@
 #!/usr/bin/env bash
-# The five-item pill in the fullscreen channel overlay, driven only by the d-pad, with a frame of
-# every state: does Left reach the pill on Search, do Down presses move to the tabs, does OK open
-# a tab, does OK on Search open the search screen, and does Right come back to the groups column?
+# The seven acceptance checks for the overlay d-pad, driven only by the remote, with a frame of
+# every state:
+#   1 Left from the channels column reaches Search on the pill
+#   2 Left again does nothing
+#   3 Up and Down walk all five rows of the pill
+#   4 OK on Search opens the search screen
+#   5 OK on a tab opens that tab
+#   6 Right returns to the groups column, and Right again to the channels column
+#   7 Back closes the overlay
 set -x
 set +e
 
@@ -20,16 +26,19 @@ shot() {
 has() { grep -q "text=\"$1\"" "$2.xml" 2>/dev/null; }
 hasdesc() { grep -q "content-desc=\"$1\"" "$2.xml" 2>/dev/null; }
 hastext() { grep -q "text=\"$1" "$2.xml" 2>/dev/null; }
-
-wait_desc() {
-  local want="$1" tries="$2" keypress="$3" i
-  for i in $(seq 1 "$tries"); do
-    dump probe
-    if hasdesc "$want" probe; then return 0; fi
-    if [ -n "$keypress" ]; then adb shell input keyevent "$keypress"; fi
-    sleep 1.5
-  done
-  return 1
+focused() {
+  python3 - "$1.xml" <<'PY' >> focus.txt 2>/dev/null
+import re,sys
+t=open(sys.argv[1]).read()
+out=[]
+for m in re.finditer(r'<node[^>]*focused="true"[^>]*>',t):
+    s=m.group(0)
+    b=re.search(r'bounds="([^"]*)"',s)
+    d=re.search(r'content-desc="([^"]*)"',s)
+    x=re.search(r'text="([^"]*)"',s)
+    out.append("bounds=%s desc=%s text=%s" % (b.group(1) if b else '?', d.group(1) if d else '', x.group(1) if x else ''))
+print(sys.argv[1], '|', ' ; '.join(out) if out else 'none')
+PY
 }
 
 uicenter() {
@@ -42,21 +51,32 @@ uicenter() {
 open_drawer() {
   adb shell input keyevent 23
   sleep 2
-  wait_desc "Movies" 6 23
+  for i in 1 2 3 4 5 6; do
+    dump probe
+    hasdesc "Movies" probe && return 0
+    adb shell input keyevent 23
+    sleep 1.5
+  done
+  return 1
+}
+
+play_channel() {
+  dump guide
+  local t
+  t=$(uicenter "Al Ittihad" guide.xml)
+  [ -n "$t" ] && adb shell input tap $t
+  sleep 8
 }
 
 back_to_player() {
-  # Leave whatever screen we are on and open a live channel again.
   adb shell input keyevent 4; sleep 1.5
   adb shell input keyevent 4; sleep 1.5
   dump rail
+  local xy
   xy=$(uicenter "Live TV" rail.xml)
   [ -n "$xy" ] && adb shell input tap $xy
   sleep 6
-  dump guide
-  target=$(uicenter "Al Ittihad" guide.xml)
-  [ -n "$target" ] && adb shell input tap $target
-  sleep 8
+  play_channel
 }
 
 adb wait-for-device
@@ -73,75 +93,90 @@ sleep 50
 dump ui0
 shot g0
 stage list_loaded
-
-target=$(uicenter "Al Ittihad" ui0.xml)
-echo "channel row at: $target" > verdict.txt
-if [ -z "$target" ]; then stage no_channel_row; exit 0; fi
-adb shell input tap $target
-sleep 8
+play_channel
 dump ui1
 shot g1
-if has "Al Mayadeen TV" ui1; then stage playback_never_opened; exit 0; fi
+has "Al Mayadeen TV" ui1 && { stage playback_never_opened; exit 0; }
 stage player_open
 
 if ! open_drawer; then stage drawer_never_opened; shot g2; dump ui2; exit 0; fi
 dump ui2
 shot g2
+focused ui2
 stage drawer_open
 grep -o 'content-desc="[^"]*"' ui2.xml > menu.txt 2>/dev/null || true
 
-# LEFT twice: channels column, groups column, then the pill, where Search is the first item.
-adb shell input keyevent 21; sleep 1
-adb shell input keyevent 21; sleep 1
-dump ui3
-shot g3
-stage search_focused
+# 1. Left from the channels column onto Search.
+adb shell input keyevent 21; sleep 1.5
+dump c1
+shot c1
+focused c1
+stage check1_left_onto_search
 
-# DOWN once: the first tab (Live TV).
-adb shell input keyevent 20; sleep 1
-dump ui4
-shot g4
-stage first_tab_focused
+# 2. Left again: nothing should move.
+adb shell input keyevent 21; sleep 1.5
+dump c2
+shot c2
+focused c2
+stage check2_left_again
 
-# DOWN once more: Movies. OK opens it.
-adb shell input keyevent 20; sleep 1
-dump ui5
-shot g5
-adb shell input keyevent 23
-sleep 6
-dump ui6
-shot g6
-grep -o 'text="[^"]*"' ui6.xml > after_ok.txt 2>/dev/null || true
-if has "Movies" ui6 && ! has "All Channels" ui6; then echo "tab_opened: Movies" >> verdict.txt; stage tab_opened_movies; else echo "tab_opened: no" >> verdict.txt; stage tab_did_not_open; fi
+# 3. Down through the four tabs and back up.
+adb shell input keyevent 20; sleep 1; dump c3a; shot c3a; focused c3a
+adb shell input keyevent 20; sleep 1; dump c3b; shot c3b; focused c3b
+adb shell input keyevent 20; sleep 1; dump c3c; shot c3c; focused c3c
+adb shell input keyevent 20; sleep 1; dump c3d; shot c3d; focused c3d
+adb shell input keyevent 19; sleep 1; dump c3e; shot c3e; focused c3e
+stage check3_down_up
 
-# Back to a playing channel, to the pill, and OK on Search (the first item).
+# 4. Back up to Search and open it.
+adb shell input keyevent 19; sleep 1
+adb shell input keyevent 19; sleep 1
+adb shell input keyevent 19; sleep 1
+dump c4pre
+shot c4pre
+adb shell input keyevent 23; sleep 3
+dump c4
+shot c4
+grep -o 'text="[^"]*"' c4.xml > after_search.txt 2>/dev/null || true
+if hastext "Search" c4; then echo "check4_search_opened: yes" >> verdict.txt; stage check4_search_opened; else echo "check4_search_opened: no" >> verdict.txt; stage check4_search_not_opened; fi
+
+# 5. OK on a tab opens it: back to the player, to the pill, down to Movies, OK.
 back_to_player
-if ! open_drawer; then stage drawer_never_opened_for_search; shot g7; dump ui7; exit 0; fi
+if ! open_drawer; then stage no_drawer_for_tab; shot c5; dump c5; exit 0; fi
 adb shell input keyevent 21; sleep 1
-adb shell input keyevent 21; sleep 1
-dump ui8
-adb shell input keyevent 23
-sleep 4
-dump ui9
-shot g7
-grep -o 'text="[^"]*"' ui9.xml > after_search.txt 2>/dev/null || true
-if hastext "Search" ui9; then echo "search_opened: yes" >> verdict.txt; stage search_opened; else echo "search_opened: no" >> verdict.txt; stage search_did_not_open; fi
+adb shell input keyevent 20; sleep 1
+adb shell input keyevent 20; sleep 1
+dump c5pre
+shot c5pre
+adb shell input keyevent 23; sleep 5
+dump c5
+shot c5
+grep -o 'text="[^"]*"' c5.xml > after_tab.txt 2>/dev/null || true
+if has "Movies" c5 && ! has "All Channels" c5; then echo "check5_tab_opened: Movies" >> verdict.txt; stage check5_tab_opened; else echo "check5_tab_opened: no" >> verdict.txt; stage check5_tab_not_opened; fi
 
-# Out of search, back to a channel, to the pill, then Right: the groups column has to answer.
+# 6. Right from the pill to the groups column, then Right again to the channels column.
+back_to_player
+if ! open_drawer; then stage no_drawer_for_right; shot c6; dump c6; exit 0; fi
+adb shell input keyevent 21; sleep 1
+adb shell input keyevent 22; sleep 1.5
+dump c6a
+shot c6a
+focused c6a
+adb shell input keyevent 20; sleep 1
+dump c6b
+shot c6b
+focused c6b
+adb shell input keyevent 22; sleep 1.5
+dump c6c
+shot c6c
+focused c6c
+stage check6_right
+
+# 7. Back closes the overlay.
 adb shell input keyevent 4; sleep 2
-back_to_player
-if ! open_drawer; then stage drawer_never_opened_for_right; shot g8; dump ui10; exit 0; fi
-adb shell input keyevent 21; sleep 1
-adb shell input keyevent 21; sleep 1
-adb shell input keyevent 22; sleep 1
-dump ui11
-shot g8
-stage right_back_to_groups
-adb shell input keyevent 20; sleep 1
-adb shell input keyevent 23; sleep 2
-dump ui12
-shot g9
-if has "Favourites" ui12 && ! has "Aghani Aghani TV" ui12; then echo "right_returned: groups" >> verdict.txt; stage groups_column_responds; else echo "right_returned: no" >> verdict.txt; stage groups_column_silent; fi
+dump c7
+shot c7
+if hasdesc "Movies" c7; then echo "check7_back_closed: no" >> verdict.txt; stage check7_back_did_not_close; else echo "check7_back_closed: yes" >> verdict.txt; stage check7_back_closed; fi
 
 adb shell dumpsys window | grep -E "mCurrentFocus" > d_focus.txt
 adb logcat -d | grep -A 15 "FATAL EXCEPTION" > d_crash.txt
