@@ -77,7 +77,6 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
-import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -288,9 +287,7 @@ fun LiveTvScreen(
         modifier = modifier
             .fillMaxSize()
             .focusRequester(playerSurfaceFocus)
-            // Preview, not bubble: the focused channel row swallowed Left and Right, so the d-pad
-            // never reached the menu card and Left jumped out to the top bar's close button.
-            .onPreviewKeyEvent { event ->
+            .onKeyEvent { event ->
                 val isOkKey = event.key == Key.DirectionCenter ||
                     event.key == Key.Enter ||
                     event.key == Key.NumPadEnter
