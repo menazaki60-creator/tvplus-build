@@ -285,7 +285,9 @@ fun LiveTvScreen(
         modifier = modifier
             .fillMaxSize()
             .focusRequester(playerSurfaceFocus)
-            .onKeyEvent { event ->
+            // Preview, not bubble: the focused channel row swallowed Left and Right, so the d-pad
+            // never reached the menu card and Left jumped out to the top bar's close button.
+            .onPreviewKeyEvent { event ->
                 val isOkKey = event.key == Key.DirectionCenter ||
                     event.key == Key.Enter ||
                     event.key == Key.NumPadEnter
