@@ -29,6 +29,7 @@ import com.example.data.TvRepository
 import com.example.data.UpdateCheckResult
 import com.example.data.VodItem
 import com.example.data.WeatherSnapshot
+import com.example.player.PlayerTuning
 import com.example.player.TvPlayerController
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -218,6 +219,9 @@ class TvPlusViewModel(application: Application) : AndroidViewModel(application) 
         // Observe persisted settings without blocking startup
         viewModelScope.launch {
             repo.settingsFlow.collect { s ->
+                // A buffer or decoder change is applied to the player that is on screen, not
+                // saved for the next launch: applyTuning rebuilds it and keeps the channel.
+                playerController.applyTuning(PlayerTuning.of(s))
                 _uiState.update { state -> state.copy(settings = s) }
             }
         }
