@@ -38,9 +38,24 @@ dump s2
 shot s2
 grep -o 'text="[^"]*"' s2.xml > settings_text.txt 2>/dev/null || true
 stage scrolled
-# The About page: the version and the playlist count live here now, not in the header.
-adb shell input keyevent 23
-sleep 5
+: > dpad_walk.txt
+# Walk the list with the d-pad, dumping after every press so the movement is provable.
+adb shell input keyevent 22; sleep 1.5
+for i in $(seq 1 8); do
+  adb shell input keyevent 20; sleep 0.8
+  dump row$i
+  {
+    echo "step $i:"
+    grep -o 'text="[^"]*"[^>]*focused="true"' row$i.xml 2>/dev/null | head -3
+  } >> dpad_walk.txt
+done
+stage dpad_walk_done
+# Then open About by tapping the row itself, so the frame does not depend on the walk.
+dump cur
+xy=$(uicenter "About" cur.xml)
+echo "about row at: $xy" >> dpad_walk.txt
+[ -n "$xy" ] && adb shell input tap $xy
+sleep 6
 dump a3
 shot a3
 grep -o 'text="[^"]*"' a3.xml > about_text.txt 2>/dev/null || true
