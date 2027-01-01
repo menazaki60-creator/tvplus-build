@@ -1,0 +1,15 @@
+start
+booted
+installed
+list_loaded
+player_open
+drawer_open
+layout_analysed
+channels_bottom
+groups_bottom
+drawer_reopened
+check1_left_onto_search
+check2_left_again
+check3_down_up
+check4_search_opened
+no_drawer_for_tab

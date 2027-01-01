@@ -1,0 +1,4 @@
+scrollable_lists: 2
+list x=168-512 y=192-845 rows=9 partial_at_bottom=0
+list x=532-1116 y=192-824 rows=7 partial_at_bottom=0
+check4_search_opened: yes

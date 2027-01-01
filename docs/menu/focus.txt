@@ -1,0 +1,8 @@
+ui2.xml | bounds=[0,48][1920,1080] desc= text=
+c1.xml | bounds=[0,48][1920,1080] desc= text=
+c2.xml | bounds=[0,48][1920,1080] desc= text=
+c3a.xml | bounds=[0,48][1920,1080] desc= text=
+c3b.xml | bounds=[0,48][1920,1080] desc= text=
+c3c.xml | bounds=[0,48][1920,1080] desc= text=
+c3d.xml | bounds=[0,48][1920,1080] desc= text=
+c3e.xml | bounds=[0,48][1920,1080] desc= text=
