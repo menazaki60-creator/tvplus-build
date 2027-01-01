@@ -121,7 +121,7 @@
     <string name="settings_playlists_title">Playlists (M3U &amp; Xtream)</string>
     <string name="settings_playlists_sub">%1$d configured • Bundled free playlist active by default</string>
     <string name="settings_hidden_title">Hidden Groups &amp; Channels</string>
-    <string name="settings_groups_title">Groups</string>
+    <string name="settings_groups_title">Manage Groups</string>
     <string name="settings_groups_sub">%1$d groups: rename, reorder, hide</string>
     <string name="group_rename">Rename</string>
     <string name="group_move_up">Move up</string>
