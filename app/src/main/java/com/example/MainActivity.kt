@@ -33,6 +33,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -227,6 +228,20 @@ fun TvPlusApp(viewModel: TvPlusViewModel) {
             state.activeTab == NavTab.LIVE_TV && state.isLivePlayerOpen -> viewModel.closeLivePlayer()
             state.activeTab != NavTab.LIVE_TV -> viewModel.selectTab(NavTab.LIVE_TV)
         }
+    }
+
+    // Double Back to exit. Nothing else handles Back on the guide, so before this one press went
+    // straight to the system and closed the app. One press now only arms, and a second within
+    // 800 ms leaves. This handler is enabled only when nothing else is open, so a Back that closes
+    // an overlay, the player or a secondary tab never reaches it.
+    var lastBackAt by remember { androidx.compose.runtime.mutableLongStateOf(0L) }
+    val hostActivity = LocalContext.current as? android.app.Activity
+    BackHandler(
+        enabled = !state.isLoadingContent &&
+            !(state.showSearch || state.showGuideOptions || state.showThemeSettings || state.isLivePlayerOpen || state.activeTab != NavTab.LIVE_TV),
+    ) {
+        val now = System.currentTimeMillis()
+        if (now - lastBackAt <= 800L) hostActivity?.finish() else lastBackAt = now
     }
 
     Box(
