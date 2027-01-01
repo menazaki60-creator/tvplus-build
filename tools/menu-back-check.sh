@@ -37,6 +37,14 @@ fresh() {
   [ -n "$t" ] && adb shell input tap $t
   sleep 8
 }
+fresh_guide() {
+  adb shell am force-stop com.tvplus.player
+  sleep 2
+  adb shell am start -n com.tvplus.player/com.example.MainActivity
+  sleep 45
+  dump g
+}
+
 open_drawer() {
   adb shell input keyevent 23
   sleep 2
@@ -71,7 +79,8 @@ alive && echo "single_back_app_alive: yes" >> verdict.txt || echo "single_back_a
 hasdesc "Movies" b1 && echo "single_back_overlay_closed: no" >> verdict.txt || echo "single_back_overlay_closed: yes" >> verdict.txt
 stage single_back_done
 
-# B. A pair 1500 ms apart, which must not exit.
+# B. Two Backs 1500 ms apart on the guide, which must not exit.
+fresh_guide
 adb shell input keyevent 4
 sleep 1.5
 adb shell input keyevent 4
@@ -81,8 +90,8 @@ shot b2
 alive && echo "pair_1500ms_app_alive: yes" >> verdict.txt || echo "pair_1500ms_app_alive: no" >> verdict.txt
 stage pair_1500ms_done
 
-# C. A pair 600 ms apart, which must exit.
-fresh
+# C. Two Backs 600 ms apart on the guide, which must exit.
+fresh_guide
 adb shell input keyevent 4
 sleep 0.6
 adb shell input keyevent 4
