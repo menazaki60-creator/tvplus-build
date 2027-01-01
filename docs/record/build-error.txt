@@ -1,2 +1,10 @@
-e: file:///home/runner/work/tvplus-build/tvplus-build/app/src/main/java/com/example/MainActivity.kt:523:21 Unresolved reference 'withFrameNanos'.
-e: file:///home/runner/work/tvplus-build/tvplus-build/app/src/main/java/com/example/MainActivity.kt:538:30 Unresolved reference 'fillMaxWidth'.
+e: file:///home/runner/work/tvplus-build/tvplus-build/app/src/main/java/com/example/player/TvPlayerController.kt:140:16 Cannot infer type for type parameter 'R'. Specify it explicitly.
+e: file:///home/runner/work/tvplus-build/tvplus-build/app/src/main/java/com/example/player/TvPlayerController.kt:147:18 Unresolved reference 'setEnableAudioOffload' on receiver of type 'DefaultRenderersFactory'.
+e: file:///home/runner/work/tvplus-build/tvplus-build/app/src/main/java/com/example/player/TvPlayerController.kt:150:60 Unresolved reference 'setPreferredAudioChannelCount' on receiver of type 'DefaultTrackSelector.Parameters.Builder'.
+e: file:///home/runner/work/tvplus-build/tvplus-build/app/src/main/java/com/example/player/TvPlayerController.kt:154:18 Unresolved reference 'setTrackSelector'.
+e: file:///home/runner/work/tvplus-build/tvplus-build/app/src/main/java/com/example/player/TvPlayerController.kt:170:18 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///home/runner/work/tvplus-build/tvplus-build/app/src/main/java/com/example/player/TvPlayerController.kt:170:25 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///home/runner/work/tvplus-build/tvplus-build/app/src/main/java/com/example/player/TvPlayerController.kt:171:28 Unresolved reference 'addListener'.
+e: file:///home/runner/work/tvplus-build/tvplus-build/app/src/main/java/com/example/player/TvPlayerController.kt:175:66 Unresolved reference 'playbackState'.
+e: file:///home/runner/work/tvplus-build/tvplus-build/app/src/main/java/com/example/player/TvPlayerController.kt:183:55 Unresolved reference 'isPlaying'.
+e: file:///home/runner/work/tvplus-build/tvplus-build/app/src/main/java/com/example/player/TvPlayerController.kt:204:11 Cannot infer type for type parameter 'T'. Specify it explicitly.
