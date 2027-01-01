@@ -235,7 +235,10 @@ fun TvPlusApp(viewModel: TvPlusViewModel) {
     // 800 ms leaves. This handler is enabled only when nothing else is open, so a Back that closes
     // an overlay, the player or a secondary tab never reaches it.
     var lastBackAt by remember { androidx.compose.runtime.mutableLongStateOf(0L) }
-    val hostActivity = LocalContext.current as? android.app.Activity
+    // LocalContext is often a ContextThemeWrapper, not the Activity, so the cast has to unwrap.
+    val hostActivity = generateSequence(LocalContext.current as android.content.Context?) {
+        (it as? android.content.ContextWrapper)?.baseContext
+    }.filterIsInstance<android.app.Activity>().firstOrNull()
     BackHandler(
         enabled = !state.isLoadingContent &&
             !(state.showSearch || state.showGuideOptions || state.showThemeSettings || state.isLivePlayerOpen || state.activeTab != NavTab.LIVE_TV),
