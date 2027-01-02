@@ -1,6 +1,8 @@
 package com.example.player
 
 import android.content.Context
+import android.os.Handler
+import android.os.Looper
 import android.util.Log
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
@@ -9,11 +11,14 @@ import androidx.media3.common.Player
 import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.common.TrackSelectionParameters
 import androidx.media3.common.Tracks
+import androidx.media3.datasource.DefaultDataSource
+import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.mediacodec.MediaCodecInfo
 import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
 import androidx.media3.exoplayer.upstream.DefaultAllocator
 import com.example.data.AppSettings
@@ -49,6 +54,7 @@ data class PlayerTuning(
     val videoDecode: String = "auto",
     val audioDecode: String = "auto",
     val audioOutput: String = "auto",
+    val streamAgent: String = "vlc",
 ) {
     companion object {
         fun of(settings: AppSettings) = PlayerTuning(
@@ -56,7 +62,36 @@ data class PlayerTuning(
             videoDecode = settings.videoDecode,
             audioDecode = settings.audioDecode,
             audioOutput = settings.audioOutput,
+            streamAgent = settings.streamAgent,
         )
+    }
+}
+
+/**
+ * The agents a stream request can announce itself as. Provider lines often refuse the player's
+ * own agent and answer nothing, which reaches the screen as not available; VLC is the client
+ * those panels whitelist most often. "player" keeps the ExoPlayer default.
+ */
+object StreamAgents {
+    const val VLC = "VLC/3.0.20 LibVLC/3.0.20"
+    const val SMARTERS = "IPTVSmartersPlayer"
+    const val BROWSER = "Mozilla/5.0 (Linux; Android 12; SmartTV) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+
+    val order = listOf("vlc", "smarters", "browser", "player")
+
+    fun label(id: String): String = when (id) {
+        "smarters" -> "IPTV Smarters"
+        "browser" -> "Browser"
+        "player" -> "Player default"
+        else -> "VLC"
+    }
+
+    /** Empty means send nothing of our own and let the player use its default agent. */
+    fun valueOf(id: String): String = when (id) {
+        "smarters" -> SMARTERS
+        "browser" -> BROWSER
+        "player" -> ""
+        else -> VLC
     }
 }
 
@@ -78,6 +113,9 @@ class TvPlayerController(
     val exoPlayerOrNull: ExoPlayer? get() = _exoPlayer
 
     private var consecutiveFailures = 0
+    // One silent re-open after a first failure, before a channel is called not available.
+    private var retriedOnce = false
+    private val mainHandler = Handler(Looper.getMainLooper())
     private var currentStreamUrl: String? = null
     private var playerUnavailable = false
 
@@ -150,7 +188,15 @@ class TvPlayerController(
                 if (tuning.audioOutput == "stereo") params.setMaxAudioChannelCount(2)
                 parameters = params.build()
             }
+            val agent = StreamAgents.valueOf(tuning.streamAgent)
+            val httpFactory = DefaultHttpDataSource.Factory()
+                .setAllowCrossProtocolRedirects(true)
+            if (agent.isNotEmpty()) httpFactory.setUserAgent(agent)
+            val mediaSourceFactory = DefaultMediaSourceFactory(
+                DefaultDataSource.Factory(context, httpFactory)
+            )
             ExoPlayer.Builder(context, renderers)
+                .setMediaSourceFactory(mediaSourceFactory)
                 .setTrackSelector(trackSelector)
                 .setHandleAudioBecomingNoisy(true)
                 // Live IPTV: the window comes from the Playback page, so the same player can be
@@ -188,7 +234,10 @@ class TvPlayerController(
                     player.addListener(
                         object : Player.Listener {
                             override fun onIsPlayingChanged(isPlaying: Boolean) {
-                                if (isPlaying) consecutiveFailures = 0
+                                if (isPlaying) {
+                                    consecutiveFailures = 0
+                                    retriedOnce = false
+                                }
                                 onStateChanged(isPlaying, player.playbackState == Player.STATE_BUFFERING)
                             }
 
@@ -196,6 +245,7 @@ class TvPlayerController(
                                 val buffering = playbackState == Player.STATE_BUFFERING
                                 if (playbackState == Player.STATE_READY) {
                                     consecutiveFailures = 0
+                                    retriedOnce = false
                                 }
                                 onStateChanged(player.isPlaying, buffering)
                             }
@@ -206,6 +256,19 @@ class TvPlayerController(
 
                             override fun onPlayerError(error: PlaybackException) {
                                 val reason = error.errorCodeName.replace("ERROR_CODE_", "").replace("_", " ")
+                                // A line that is slow to answer fails once and plays on a second
+                                // attempt. Re-open the same channel once, silently; only a second
+                                // failure is reported as not available.
+                                if (!retriedOnce) {
+                                    retriedOnce = true
+                                    mainHandler.postDelayed({
+                                        runCatching {
+                                            player.prepare()
+                                            player.playWhenReady = true
+                                        }
+                                    }, 1200L)
+                                    return
+                                }
                                 consecutiveFailures++
                                 if (consecutiveFailures <= maxDeadChannelHops) {
                                     onDeadChannelHop(consecutiveFailures, reason)
@@ -226,6 +289,7 @@ class TvPlayerController(
 
     fun playUrl(url: String, resetHopCounter: Boolean = true) {
         if (resetHopCounter) consecutiveFailures = 0
+        retriedOnce = false
         if (url.isBlank()) {
             onDeadChannelHop(++consecutiveFailures, "Empty stream URL")
             return
