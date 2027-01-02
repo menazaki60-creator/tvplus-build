@@ -195,10 +195,23 @@ if wait_label "Xtream" dlg2 6; then
  dump xt_f5; shot 15_xt_add_focused
  stage "xt_add_focus:$(focused_node xt_f5.xml | tr '\n' ' ')"
  adb shell input keyevent 23
- sleep 20
- dump xt_result; shot 16_xt_result
- stage "xtream_result:$(labels xt_result.xml)"
- adb logcat -d | grep -i "TVPERF\|Failed\|xtream" | tail -20 > logcat_xtream.txt
+ sleep 2
+ shot 16_xt_result_2s; dump xt_result
+ stage "xt_result_2s:$(labels xt_result.xml)"
+ sleep 4
+ shot 17_xt_result_6s; dump xt_result2
+ stage "xt_result_6s:$(labels xt_result2.xml)"
+ sleep 10
+ shot 18_xt_result_16s; dump xt_result3
+ stage "xt_result_16s:$(labels xt_result3.xml)"
+ for i in 1 2 3 4 5 6; do
+  adb shell input keyevent 4; sleep 2
+  dump xt_back
+  if labels xt_back.xml | grep -q "All Channels"; then break; fi
+ done
+ shot 19_xt_after_back
+ stage "xt_after_back:$(labels xt_back.xml)"
+ adb logcat -d | grep -i "TVPERF\|xtream\|Failed" | grep -iv "picker\|chrome\|launcher" | tail -20 > logcat_xtream.txt
 else
  stage "dialog2:notopened:$(labels dlg2.xml)"
 fi
