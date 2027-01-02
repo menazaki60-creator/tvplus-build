@@ -27,8 +27,17 @@ center_of() {
  sed 's/\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]/\1 \2 \3 \4/' |
  awk '$3>$1 && $4>$2 {print int(($1+$3)/2), int(($2+$4)/2); exit}'
 }
+# Centre of a node whose text is exactly the given words (buttons, not titles that contain them).
+exact_center() {
+ label="$1"; f="$2"
+ grep -o "text=\"$label\"[^>]*bounds=\"\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]\"" "$f" 2>/dev/null |
+ grep -o '\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]' |
+ sed 's/\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]/\1 \2 \3 \4/' |
+ awk '$3>$1 && $4>$2 {print int(($1+$3)/2), int(($2+$4)/2); exit}'
+}
 tap_label() {
- xy=$(center_of "$1" "$2")
+ xy=$(exact_center "$1" "$2")
+ if [ -z "$xy" ]; then xy=$(center_of "$1" "$2"); fi
  if [ -n "$xy" ]; then
   stage "tap:$1:$xy"
   adb shell input tap $xy
@@ -62,6 +71,18 @@ tap_field() {
   return 0
  fi
  stage "tapfield:$2:notfound"
+ return 1
+}
+# Bring the n-th EditText into view: the form scrolls, so a field below the fold has to be
+# swiped up into the dump before it can be tapped.
+reveal_field() {
+ want="$1"; f="$2"
+ for i in 1 2 3 4; do
+  dump "$f"
+  if [ -n "$(field_center "$f.xml" "$want")" ]; then return 0; fi
+  adb shell input swipe 960 950 960 500 400
+  sleep 1
+ done
  return 1
 }
 # Dump repeatedly until the named label shows up (or give up after $3 tries).
@@ -221,15 +242,16 @@ if wait_label "Xtream" dlg2 6; then
  fi
  type_text "$WRONG_XTREAM"
  dump xt_next2; stage "xt_next2:$(focused_field xt_next2.xml | tr '\n' ' ')"
- if [ "$(focused_field xt_next2.xml | cut -d' ' -f1)" != "3" ]; then
-  tap_field xt_next2 3
- fi
+ reveal_field 3 xt_next2
+ tap_field xt_next2 3
  type_text "nobody"
  dump xt_next3; stage "xt_next3:$(focused_field xt_next3.xml | tr '\n' ' ')"
- if [ "$(focused_field xt_next3.xml | cut -d' ' -f1)" != "4" ]; then
-  tap_field xt_next3 4
- fi
+ reveal_field 4 xt_next3
+ tap_field xt_next3 4
  type_text "nothing"
+ # Bring the Add button back into view after the scroll.
+ adb shell input swipe 960 500 960 1000 400
+ sleep 1
  dump xt_filled; shot 10_xtream_filled
  stage "xtream_filled:$(labels xt_filled.xml)"
  stage "xt_filled:$(focused_field xt_filled.xml | tr '\n' ' ')"
