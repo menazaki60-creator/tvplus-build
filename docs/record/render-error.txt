@@ -1,0 +1,5 @@
+===== RENDER TEST FAILURES =====
+===== SUITES =====
+<testsuite name="com.example.TvPlusCanvasRenderTest" tests="18" skipped="0" failures="0" errors="0"
+<testsuite name="com.example.WikipediaClientTest" tests="10" skipped="0" failures="0" errors="0"
+<testsuite name="com.example.TvPlusCanvasRenderTestAddPlaylist" tests="2" skipped="0" failures="0" errors="0"
