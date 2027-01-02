@@ -163,6 +163,9 @@ data class AppSettings(
     val videoDecode: String = "auto",
     val audioDecode: String = "auto",
     val audioOutput: String = "auto",
+    // What the player announces itself as on a stream request. Many lines refuse the player's
+    // own agent and answer nothing, which shows as not available.
+    val streamAgent: String = "vlc",
     val subtitlesEnabled: Boolean = false,
     val maxDeadChannelHops: Int = 3,
     val hasCompletedIntro: Boolean = true,
