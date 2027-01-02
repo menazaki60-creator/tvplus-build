@@ -70,6 +70,7 @@ class TvRepository(private val context: Context) {
         val VIDEO_DECODE = stringPreferencesKey("video_decode")
         val AUDIO_DECODE = stringPreferencesKey("audio_decode")
         val AUDIO_OUTPUT = stringPreferencesKey("audio_output")
+        val STREAM_AGENT = stringPreferencesKey("stream_agent")
         val SUBTITLES_ENABLED = booleanPreferencesKey("subtitles_enabled")
         val INTRO_DONE = booleanPreferencesKey("has_completed_intro")
         val HIDDEN_GROUPS = stringSetPreferencesKey("hidden_groups")
@@ -107,6 +108,7 @@ class TvRepository(private val context: Context) {
             videoDecode = prefs[Keys.VIDEO_DECODE] ?: "auto",
             audioDecode = prefs[Keys.AUDIO_DECODE] ?: "auto",
             audioOutput = prefs[Keys.AUDIO_OUTPUT] ?: "auto",
+            streamAgent = prefs[Keys.STREAM_AGENT] ?: "vlc",
             subtitlesEnabled = prefs[Keys.SUBTITLES_ENABLED] ?: false,
             hasCompletedIntro = prefs[Keys.INTRO_DONE] ?: true,
             hiddenGroups = prefs[Keys.HIDDEN_GROUPS] ?: emptySet(),
@@ -152,6 +154,7 @@ class TvRepository(private val context: Context) {
             prefs[Keys.VIDEO_DECODE] = next.videoDecode
             prefs[Keys.AUDIO_DECODE] = next.audioDecode
             prefs[Keys.AUDIO_OUTPUT] = next.audioOutput
+            prefs[Keys.STREAM_AGENT] = next.streamAgent
             prefs[Keys.SUBTITLES_ENABLED] = next.subtitlesEnabled
             prefs[Keys.INTRO_DONE] = next.hasCompletedIntro
             prefs[Keys.HIDDEN_GROUPS] = next.hiddenGroups
