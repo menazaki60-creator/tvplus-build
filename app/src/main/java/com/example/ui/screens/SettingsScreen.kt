@@ -169,6 +169,7 @@ fun SettingsScreen(
     onCycleVideoDecode: () -> Unit = {},
     onCycleAudioDecode: () -> Unit = {},
     onCycleAudioOutput: () -> Unit = {},
+    onCycleStreamAgent: () -> Unit = {},
     onSelectLanguage: (String) -> Unit = {},
     openPlaylistsOnEnter: Boolean = false,
     onConsumedOpenPlaylists: () -> Unit = {},
@@ -700,6 +701,26 @@ SettingsRowChevron(
                     isFocusedOrSelected = selectedRowId == "audio_output",
                     onFocus = { selectedRowId = "audio_output" },
                     onClick = onCycleAudioOutput,
+                )
+                SettingsRowChevron(
+                    id = "stream_agent",
+                    icon = Icons.Rounded.Language,
+                    title = "Stream agent",
+                    subtitle = "What the player says it is on a stream request; some lines refuse the default",
+                    trailingValue = when (settings.streamAgent) {
+                        "smarters" -> "IPTV Smarters"
+                        "browser" -> "Browser"
+                        "player" -> "Player default"
+                        else -> "VLC"
+                    },
+                    showSubtitle = showSubtitles,
+                    rowPadV = rowPadV,
+                    iconBoxSize = rowIconBox,
+                    iconSize = rowIconSize,
+                    titleSize = titleFontSize,
+                    isFocusedOrSelected = selectedRowId == "stream_agent",
+                    onFocus = { selectedRowId = "stream_agent" },
+                    onClick = onCycleStreamAgent,
                 )
                     }
                     "appearance" -> {
