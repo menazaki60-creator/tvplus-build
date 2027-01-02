@@ -1,0 +1,81 @@
+name: Add playlist check
+
+# One question only: can a first-time user add his own playlist with the remote, does it show
+# up in the list and the guide, does it survive a restart, and does a wrong Xtream address fail
+# with a clear message instead of hanging?
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: addplaylist-check
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Restore the signing keystore
+        env:
+          KEYSTORE_B64: ${{ secrets.TVPLUS_KEYSTORE_B64 }}
+        run: |
+          printf '%s' "$KEYSTORE_B64" | base64 -d > debug.keystore
+          cp debug.keystore app/debug.keystore
+
+      - name: Stamp the build version
+        run: |
+          code=$(grep '^versionCode=' version.txt | cut -d= -f2 | tr -d ' ')
+          [ -n "$code" ] || { echo "version.txt has no versionCode"; exit 1; }
+          sed -i "s/versionCode = 1$/versionCode = $code/" app/build.gradle.kts
+          sed -i "s/versionName = \"1.0.0\"/versionName = \"1.0.$((code - 1000))\"/" app/build.gradle.kts
+          grep -n "versionCode\|versionName" app/build.gradle.kts
+
+      - name: Build the debug APK
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:assembleDebug --no-daemon
+          ls -l app/build/outputs/apk/debug/
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Walk the add-playlist flow on a TV emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: tv_1080p
+          disable-animations: false
+          emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -camera-back none
+          script: |
+            chmod +x tools/addplaylist-check.sh
+            bash tools/addplaylist-check.sh
+
+      - name: Publish the evidence
+        if: always()
+        run: |
+          mkdir -p docs/addplaylist
+          for f in *.png *.txt *.xml; do [ -f "$f" ] && cp "$f" docs/addplaylist/ || true; done
+          ls -l docs/addplaylist | head -40
+          git config user.name "tvplus-ci"
+          git config user.email "tvplus-ci@users.noreply.github.com"
+          git checkout -B addplaylist-evidence || true
+          git add -f docs/addplaylist
+          git commit -m "add playlist check: run ${{ github.run_number }}" || echo "nothing to commit"
+          git push -f origin addplaylist-evidence || echo "push skipped"
