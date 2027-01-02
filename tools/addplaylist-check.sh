@@ -80,7 +80,7 @@ reveal_field() {
  for i in 1 2 3 4; do
   dump "$f"
   if [ -n "$(field_center "$f.xml" "$want")" ]; then return 0; fi
-  adb shell input swipe 960 950 960 500 400
+  adb shell input swipe 960 890 960 610 300
   sleep 1
  done
  return 1
@@ -250,7 +250,7 @@ if wait_label "Xtream" dlg2 6; then
  tap_field xt_next3 4
  type_text "nothing"
  # Bring the Add button back into view after the scroll.
- adb shell input swipe 960 500 960 1000 400
+ adb shell input swipe 960 610 960 890 300
  sleep 1
  dump xt_filled; shot 10_xtream_filled
  stage "xtream_filled:$(labels xt_filled.xml)"
