@@ -37,6 +37,33 @@ tap_label() {
  stage "tap:$1:notfound"
  return 1
 }
+# Centre of the n-th EditText (1-based) in a dump.
+field_center() {
+ python3 - "$1" "$2" <<'PY'
+import sys,xml.etree.ElementTree as ET
+t=ET.parse(sys.argv[1]); want=int(sys.argv[2]); i=0
+for n in t.iter('node'):
+    if n.get('class','').endswith('EditText'):
+        i+=1
+        if i==want:
+            b=n.get('bounds'); 
+            import re
+            m=re.match(r'\[(\d+),(\d+)\]\[(\d+),(\d+)\]', b)
+            x1,y1,x2,y2=map(int,m.groups())
+            print(int((x1+x2)/2), int((y1+y2)/2)); break
+PY
+}
+tap_field() {
+ xy=$(field_center "$1.xml" "$2")
+ if [ -n "$xy" ]; then
+  stage "tapfield:$2:$xy"
+  adb shell input tap $xy
+  sleep 1
+  return 0
+ fi
+ stage "tapfield:$2:notfound"
+ return 1
+}
 # Dump repeatedly until the named label shows up (or give up after $3 tries).
 wait_label() {
  label="$1"; f="$2"; tries="${3:-6}"
@@ -83,6 +110,12 @@ adb wait-for-device
 stage booted
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 stage installed
+# The TV emulator brings Gboard, whose window covers the lower half of the form and swallows
+# taps meant for Add M3U. A TV has no soft keyboard; turn every IME off so taps land as they do
+# on the device. adb input text still types (it injects key events).
+adb shell ime list -s > ime_list.txt
+for id in $(adb shell ime list -s | tr -d '\r'); do adb shell ime disable "$id"; done
+adb shell settings put secure show_ime_with_hard_keyboard 0
 adb shell am force-stop com.tvplus.player
 sleep 2
 adb shell am start -n com.tvplus.player/com.example.MainActivity
@@ -129,6 +162,11 @@ if [ "$opened" = "1" ]; then
  adb shell input keyevent 20; sleep 1
  dump m3u_next
  stage "m3u_next:$(focused_field m3u_next.xml | tr '\n' ' ')"
+ if [ "$(focused_field m3u_next.xml | cut -d' ' -f1)" != "2" ]; then
+  stage "m3u_dpad_miss:$(focused_field m3u_next.xml | tr '\n' ' ')"
+  tap_field m3u_next 2
+  dump m3u_tap; stage "m3u_tap:$(focused_field m3u_tap.xml | tr '\n' ' ')"
+ fi
  type_text "$PUBLIC_M3U"
  dump m3u_filled; shot 05_m3u_filled
  stage "m3u_filled:$(focused_field m3u_filled.xml | tr '\n' ' ')"
@@ -177,12 +215,20 @@ if wait_label "Xtream" dlg2 6; then
  dump xt_name; stage "xt_name:$(focused_field xt_name.xml | tr '\n' ' ')"
  adb shell input keyevent 20; sleep 1
  dump xt_next1; stage "xt_next1:$(focused_field xt_next1.xml | tr '\n' ' ')"
+ if [ "$(focused_field xt_next1.xml | cut -d' ' -f1)" != "2" ]; then
+  stage "xt_dpad_miss:$(focused_field xt_next1.xml | tr '\n' ' ')"
+  tap_field xt_next1 2
+ fi
  type_text "$WRONG_XTREAM"
- adb shell input keyevent 20; sleep 1
  dump xt_next2; stage "xt_next2:$(focused_field xt_next2.xml | tr '\n' ' ')"
+ if [ "$(focused_field xt_next2.xml | cut -d' ' -f1)" != "3" ]; then
+  tap_field xt_next2 3
+ fi
  type_text "nobody"
- adb shell input keyevent 20; sleep 1
  dump xt_next3; stage "xt_next3:$(focused_field xt_next3.xml | tr '\n' ' ')"
+ if [ "$(focused_field xt_next3.xml | cut -d' ' -f1)" != "4" ]; then
+  tap_field xt_next3 4
+ fi
  type_text "nothing"
  dump xt_filled; shot 10_xtream_filled
  stage "xtream_filled:$(labels xt_filled.xml)"
