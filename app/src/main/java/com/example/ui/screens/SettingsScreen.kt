@@ -73,6 +73,12 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
@@ -1369,6 +1375,14 @@ private fun PlaylistsManagerDialog(
     // The dialog takes focus on its first control when it opens (shared pattern, see TvFocus.kt).
     val dialogFocus = com.example.ui.components.rememberOpenFocus(mode)
 
+    // A text field swallows a plain DOWN, so the remote could not leave Playlist Name for the
+    // next field. Each field gets its own requester, and the form's preview key handler walks
+    // them in order: Name -> URL -> (EPG / Username -> Password) -> Add. UP walks back.
+    val fieldFocus = remember { List(4) { FocusRequester() } }
+    val addFocus = remember { FocusRequester() }
+    var focusedField by remember { mutableIntStateOf(0) }
+    val fieldCount = if (mode == "xtream") 4 else 3
+
     // Phone hand-off: the TV serves a one-time page on the local network so the long URL and the
     // Xtream credentials never have to be typed with the remote. It stops on its own after five
     // minutes, or as soon as the values arrive, or when this dialog closes.
@@ -1459,7 +1473,31 @@ private fun PlaylistsManagerDialog(
                     Spacer(modifier = Modifier.height(8.dp))
                 }
                 Column(
-                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                    modifier = Modifier
+                        .verticalScroll(rememberScrollState())
+                        .onPreviewKeyEvent { event ->
+                            if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                            if (mode != "m3u" && mode != "xtream") return@onPreviewKeyEvent false
+                            when (event.key) {
+                                Key.DirectionDown -> {
+                                    if (focusedField + 1 < fieldCount) {
+                                        runCatching { fieldFocus[focusedField + 1].requestFocus() }
+                                    } else {
+                                        runCatching { addFocus.requestFocus() }
+                                    }
+                                    true
+                                }
+                                Key.DirectionUp -> {
+                                    if (focusedField > 0) {
+                                        runCatching { fieldFocus[focusedField - 1].requestFocus() }
+                                        true
+                                    } else {
+                                        false
+                                    }
+                                }
+                                else -> false
+                            }
+                        },
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                 when (mode) {
@@ -1529,9 +1567,9 @@ private fun PlaylistsManagerDialog(
                             focusedTextColor = TvTextPrimary,
                             unfocusedTextColor = TvTextPrimary,
                         )
-                        OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text(tr(R.string.field_playlist_name)) }, singleLine = true, colors = fieldColors, modifier = Modifier.fillMaxWidth().focusRequester(dialogFocus))
-                        OutlinedTextField(value = url, onValueChange = { url = it }, label = { Text(tr(R.string.field_m3u_url)) }, singleLine = true, colors = fieldColors, modifier = Modifier.fillMaxWidth())
-                        OutlinedTextField(value = epgUrl, onValueChange = { epgUrl = it }, label = { Text(tr(R.string.field_epg_url)) }, singleLine = true, colors = fieldColors, modifier = Modifier.fillMaxWidth())
+                        OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text(tr(R.string.field_playlist_name)) }, singleLine = true, colors = fieldColors, modifier = Modifier.fillMaxWidth().focusRequester(dialogFocus).focusRequester(fieldFocus[0]).onFocusChanged { if (it.isFocused) focusedField = 0 })
+                        OutlinedTextField(value = url, onValueChange = { url = it }, label = { Text(tr(R.string.field_m3u_url)) }, singleLine = true, colors = fieldColors, modifier = Modifier.fillMaxWidth().focusRequester(fieldFocus[1]).onFocusChanged { if (it.isFocused) focusedField = 1 })
+                        OutlinedTextField(value = epgUrl, onValueChange = { epgUrl = it }, label = { Text(tr(R.string.field_epg_url)) }, singleLine = true, colors = fieldColors, modifier = Modifier.fillMaxWidth().focusRequester(fieldFocus[2]).onFocusChanged { if (it.isFocused) focusedField = 2 })
                     }
                     "xtream" -> {
                         val fieldColors = OutlinedTextFieldDefaults.colors(
@@ -1540,10 +1578,10 @@ private fun PlaylistsManagerDialog(
                             focusedTextColor = TvTextPrimary,
                             unfocusedTextColor = TvTextPrimary,
                         )
-                        OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text(tr(R.string.field_playlist_name)) }, singleLine = true, colors = fieldColors, modifier = Modifier.fillMaxWidth().focusRequester(dialogFocus))
-                        OutlinedTextField(value = url, onValueChange = { url = it }, label = { Text(tr(R.string.field_server_url)) }, singleLine = true, colors = fieldColors, modifier = Modifier.fillMaxWidth())
-                        OutlinedTextField(value = user, onValueChange = { user = it }, label = { Text(tr(R.string.field_username)) }, singleLine = true, colors = fieldColors, modifier = Modifier.fillMaxWidth())
-                        OutlinedTextField(value = pass, onValueChange = { pass = it }, label = { Text(tr(R.string.field_password)) }, singleLine = true, colors = fieldColors, modifier = Modifier.fillMaxWidth())
+                        OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text(tr(R.string.field_playlist_name)) }, singleLine = true, colors = fieldColors, modifier = Modifier.fillMaxWidth().focusRequester(dialogFocus).focusRequester(fieldFocus[0]).onFocusChanged { if (it.isFocused) focusedField = 0 })
+                        OutlinedTextField(value = url, onValueChange = { url = it }, label = { Text(tr(R.string.field_server_url)) }, singleLine = true, colors = fieldColors, modifier = Modifier.fillMaxWidth().focusRequester(fieldFocus[1]).onFocusChanged { if (it.isFocused) focusedField = 1 })
+                        OutlinedTextField(value = user, onValueChange = { user = it }, label = { Text(tr(R.string.field_username)) }, singleLine = true, colors = fieldColors, modifier = Modifier.fillMaxWidth().focusRequester(fieldFocus[2]).onFocusChanged { if (it.isFocused) focusedField = 2 })
+                        OutlinedTextField(value = pass, onValueChange = { pass = it }, label = { Text(tr(R.string.field_password)) }, singleLine = true, colors = fieldColors, modifier = Modifier.fillMaxWidth().focusRequester(fieldFocus[3]).onFocusChanged { if (it.isFocused) focusedField = 3 })
                     }
                 }
                 }
@@ -1552,6 +1590,7 @@ private fun PlaylistsManagerDialog(
         confirmButton = {
             when (mode) {
                 "m3u" -> TextButton(
+                    modifier = Modifier.focusRequester(addFocus),
                     onClick = {
                         if (name.isNotBlank() && url.isNotBlank()) {
                             onAddM3u(name.trim(), url.trim(), listOf(epgUrl.trim()).filter { it.isNotEmpty() })
@@ -1560,6 +1599,7 @@ private fun PlaylistsManagerDialog(
                     }
                 ) { Text(tr(R.string.btn_add_m3u), color = TvCyan) }
                 "xtream" -> TextButton(
+                    modifier = Modifier.focusRequester(addFocus),
                     onClick = {
                         if (name.isNotBlank() && url.isNotBlank() && user.isNotBlank()) {
                             onAddXtream(name.trim(), url.trim(), user.trim(), pass.trim(), listOf(epgUrl.trim()).filter { it.isNotEmpty() })
