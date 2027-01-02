@@ -1,0 +1,20 @@
+01-02 09:36:40.551  5273  6206 I Icing   : Usage reports ok 0, Failed Usage reports 0, indexed 0, rejected 0
+01-02 09:36:40.564  5273  6206 I Icing   : Usage reports ok 0, Failed Usage reports 0, indexed 0, rejected 0
+01-02 09:36:40.567  5273  6206 I Icing   : Usage reports ok 0, Failed Usage reports 0, indexed 0, rejected 0
+01-02 09:36:40.685  5273  6206 I Icing   : Usage reports ok 0, Failed Usage reports 0, indexed 0, rejected 0
+01-02 09:36:40.707  5273  6206 I Icing   : Usage reports ok 0, Failed Usage reports 0, indexed 0, rejected 0
+01-02 09:36:41.100  5216  5299 E NanoAppLogging: Failed to begin contexthub communication
+01-02 09:36:41.418  5273  7403 W PeoplePU: getComponentEnabledSetting failed.
+01-02 09:36:41.423  5273  7403 W PeoplePU: getComponentEnabledSetting failed.
+01-02 09:36:41.425  5273  7403 W PeoplePU: getComponentEnabledSetting failed.
+01-02 09:36:41.586  5273  5355 I NearbySharing: onBindSlice failed since shareTargets is empty [CONTEXT service_id=194 ]
+01-02 09:36:41.738  5273  6206 I Icing   : Usage reports ok 0, Failed Usage reports 0, indexed 0, rejected 0
+01-02 09:36:42.448  5273  6206 I Icing   : Usage reports ok 0, Failed Usage reports 0, indexed 0, rejected 0
+01-02 09:36:42.588  5273  7401 W Vision  : Request for optional module download of ocr failed. Request again.
+01-02 09:36:43.717  5273  5273 W MdmInitializer: 	at aava.onConnectionFailed(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
+01-02 09:36:46.018  5273  6210 I Icing   : Usage reports ok 0, Failed Usage reports 0, indexed 0, rejected 0
+01-02 09:37:00.281  5273  7474 W Vision  : Request for optional module download of ocr failed. Request again.
+01-02 09:37:05.754  5273  6206 I Icing   : Usage reports ok 0, Failed Usage reports 0, indexed 0, rejected 0
+01-02 09:37:06.111  5273  6206 I Icing   : Usage reports ok 0, Failed Usage reports 0, indexed 0, rejected 0
+01-02 09:37:19.399  1534  2284 D OpenGLRenderer: --- Failed to create image decoder with message 'unimplemented'
+01-02 09:37:19.399  1534  2284 D OpenGLRenderer: --- Failed to create image decoder with message 'unimplemented'

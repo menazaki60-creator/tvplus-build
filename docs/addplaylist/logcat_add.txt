@@ -1,0 +1,20 @@
+01-02 09:33:55.308  5273  6430 W PeoplePU: getComponentEnabledSetting failed.
+01-02 09:33:56.437   832   832 D ControlsListingControllerImpl: ServiceConfig reloaded, count: 0
+01-02 09:33:56.905  5273  5273 W MdmInitializer: 	at aava.onConnectionFailed(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
+01-02 09:33:57.240  5273  6206 I Icing   : Usage reports ok 0, Failed Usage reports 0, indexed 0, rejected 0
+01-02 09:33:58.789   832   832 D ControlsListingControllerImpl: ServiceConfig reloaded, count: 0
+01-02 09:34:02.133  3675  3732 I TVPERF  : parseM3u rows=1069 chunks=1 cores=2 loopMs=248 totalMs=249
+01-02 09:34:02.137  3675  3732 I TVPERF  : list applied playlist=m3u_9f0bf647 channels=1069 atMs=1798882442137
+01-02 09:34:04.071  3675  3732 I TVPERF  : epg rows lines=20 accepted=20 readMs=0 splitMs=0 buildMs=19 perRowUs=981 chunkUs=[993] heapMb=83->84 names=4
+01-02 09:34:04.071  3675  3732 I TVPERF  : epg compact totalMs=20 rawBytes=568 xmlBytes=2071 lines=20 programmes=20
+01-02 09:34:04.071  3675  3732 I TVPERF  : epg url=raw.githubusercontent.com/menazaki60-cre compact=true wanted=11143 programmes=20 parseMs=102
+01-02 09:34:04.552  4411  4512 I BugleJobs: GenericWorkerQueueAction: Bailing early, no work found, no failed work found
+01-02 09:34:07.881   832   832 D ControlsListingControllerImpl: ServiceConfig reloaded, count: 0
+01-02 09:34:07.898   832   832 D ControlsListingControllerImpl: ServiceConfig reloaded, count: 0
+01-02 09:34:08.864   832   832 D ControlsListingControllerImpl: ServiceConfig reloaded, count: 0
+01-02 09:34:12.976  5216  6119 E NanoAppLogging: Failed to begin contexthub communication
+01-02 09:34:13.126  5273  5355 I NearbySharing: onBindSlice failed since shareTargets is empty [CONTEXT service_id=194 ]
+01-02 09:34:14.087  5273  6553 W Vision  : Request for optional module download of ocr failed. Request again.
+01-02 09:34:15.736  5216  6555 E NanoAppLogging: Failed to begin contexthub communication
+01-02 09:34:15.904  5273  5355 I NearbySharing: onBindSlice failed since shareTargets is empty [CONTEXT service_id=194 ]
+01-02 09:34:18.646  5273  5273 W MdmInitializer: 	at aava.onConnectionFailed(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)

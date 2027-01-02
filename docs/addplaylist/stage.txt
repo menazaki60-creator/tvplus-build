@@ -1,0 +1,32 @@
+booted
+installed
+guide:Groups|All Channels|11126|Lebanon|31|Egypt|14|Saudi Arabia|58|UAE|40|Qatar|19|Kuwait|11|Bahrain|5|Oman|5|9:32 AM|Saturday, Jan 2|LIVE • 1080p 60fps|Aghani Aghani TV|Aghani Aghani TV|0%|Live Broadcast|TV-PG|Dolby 5.1|001|Aghani Aghani TV|002|Al Ittihad TV|003|Al Jadeed|004|Al Mayadeen TV|005|Iman TV|006|Manar|007|ALWifak News TV|
+tap:Settings:241 989
+card:Settings|Playlists (M3U &amp; Xtream)|Groups|Playback|Appearance|Parental controls|Updates|About|
+tap:Playlists:400 338
+page:Settings|raw.githubusercontent.com/free-epg-d4e3fbc21f4b.tsv.gz covers 4 of 11126 channels|Back|Playlists (M3U &amp; Xtream)|
+tap:Playlists:404 685
+dialog_open=1:Manage Playlists|TV+ Free Live|BUNDLED • 11126 ch|M3U URL|Xtream|Done|
+tap:M3U URL:780 646
+m3u_field1:EditText '' '' [568,676][1352,803] 
+m3u_field2:EditText '' '' [568,761][1352,888] 
+m3u_field3:EditText '' '' [568,761][1352,888] 
+m3u_add_focus:View '' '' [1185,936][1352,1032] 
+after_add:Manage Playlists|TV+ Free Live|BUNDLED • 11126 ch|PublicNews|M3U • 1069 ch|M3U URL|Xtream|Done|
+after_back:Live TV|Movies|Series|Settings|Groups|All Channels|12195|Lebanon|31|Egypt|14|Saudi Arabia|58|UAE|40|Qatar|19|Kuwait|11|Bahrain|5|Oman|5|9:34 AM|Saturday, Jan 2|All Channels|Lebanon|Egypt|Saudi Arabia|UAE|Qatar|Kuwait|LIVE • 1080p 60fps|Aghani Aghani TV|Aghani Aghani TV|0%|Live Broadcast|TV-PG|Dolby 5.1|001|Aghani Aghani TV|002|Al Ittihad TV|003|Al Jadeed|004|Al Mayadeen TV|005|Iman TV|006|Manar|007|ALWifak News TV|EPG synced (22692 programmes)|
+restarted:Groups|All Channels|12195|Lebanon|31|Egypt|14|Saudi Arabia|58|UAE|40|Qatar|19|Kuwait|11|Bahrain|5|Oman|5|9:35 AM|Saturday, Jan 2|LIVE • 1080p 60fps|Aghani Aghani TV|Aghani Aghani TV|0%|Live Broadcast|TV-PG|Dolby 5.1|001|Aghani Aghani TV|002|Al Ittihad TV|003|Al Jadeed|004|Al Mayadeen TV|005|Iman TV|006|Manar|007|ALWifak News TV|
+tap:Settings:241 989
+tap:Playlists:400 338
+tap:Playlists:404 650
+dialog2:Manage Playlists|TV+ Free Live|BUNDLED • 11126 ch|PublicNews|M3U • 1069 ch|M3U URL|Xtream|Done|
+tap:Xtream:1180 722
+xt_field1:EditText '' '' [568,676][1352,803] 
+xt_field2:EditText '' '' [568,761][1352,888] 
+xt_field3:EditText '' '' [568,761][1352,888] 
+xt_field4:EditText '' '' [568,761][1352,888] 
+xt_add_focus:View '' '' [1152,936][1352,1032] 
+xt_result_2s:Manage Playlists|TV+ Free Live|BUNDLED • 11126 ch|PublicNews|M3U • 1069 ch|WrongXtream|XTREAM • 0 ch|M3U URL|Xtream|Done|
+xt_result_6s:Manage Playlists|TV+ Free Live|BUNDLED • 11126 ch|PublicNews|M3U • 1069 ch|WrongXtream|XTREAM • 0 ch|M3U URL|Xtream|Done|
+xt_result_16s:Manage Playlists|TV+ Free Live|BUNDLED • 11126 ch|PublicNews|M3U • 1069 ch|WrongXtream|XTREAM • 0 ch|M3U URL|Xtream|Done|
+xt_after_back:Live TV|Movies|Series|Settings|Groups|All Channels|12195|Lebanon|31|Egypt|14|Saudi Arabia|58|UAE|40|Qatar|19|Kuwait|11|Bahrain|5|Oman|5|9:37 AM|Saturday, Jan 2|All Channels|Lebanon|Egypt|Saudi Arabia|UAE|Qatar|Kuwait|LIVE • 1080p 60fps|Aghani Aghani TV|Aghani Aghani TV|0%|Live Broadcast|TV-PG|Dolby 5.1|001|Aghani Aghani TV|002|Al Ittihad TV|003|Al Jadeed|004|Al Mayadeen TV|005|Iman TV|006|Manar|007|ALWifak News TV|
+done

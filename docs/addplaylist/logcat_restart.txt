@@ -1,0 +1,10 @@
+01-02 09:34:45.251  6799  6799 I TVPERF  : opening t=686ms value=0.418 frames=13 animMs=418
+01-02 09:34:45.759  6799  6799 I TVPERF  : opening t=1194ms value=0.926 frames=32 animMs=926
+01-02 09:34:46.261  6799  6799 I TVPERF  : opening t=1695ms value=1.331 frames=51 animMs=1331
+01-02 09:34:46.760  6799  6799 I TVPERF  : opening t=2195ms value=1.831 frames=77 animMs=1831
+01-02 09:34:47.262  6799  6799 I TVPERF  : opening t=2696ms value=2.332 frames=106 animMs=2332
+01-02 09:34:47.778  6799  6799 I TVPERF  : opening t=3213ms value=2.849 frames=137 animMs=2849
+01-02 09:34:47.932  6799  6799 I TVPERF  : opening animation finish value=3.0 animMs=3000 audioMs=3246 audioDurationMs=3030 audioPositionMs=2951 wallMs=3367 frames=146 endedBy=audio
+01-02 09:34:47.932  6799  6799 I TVPERF  : opening finished dtMs=3367
+01-02 09:34:47.948  6799  6799 I TVPERF  : opening player release atMs=3380 positionMs=2967 playing=true animMs=3000
+01-02 09:34:48.138  6799  6799 I TVPERF  : intro state showIntro=false splashDone=true startupReady=true hasCompletedIntro=true channels=12195 playlists=2
