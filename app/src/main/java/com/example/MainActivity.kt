@@ -344,6 +344,12 @@ fun TvPlusApp(viewModel: TvPlusViewModel) {
                                             it.copy(audioOutput = order[(order.indexOf(it.audioOutput).coerceAtLeast(0) + 1) % order.size])
                                         }
                                     },
+                                    onCycleStreamAgent = {
+                                        viewModel.updateSetting {
+                                            val order = listOf("vlc", "smarters", "browser", "player")
+                                            it.copy(streamAgent = order[(order.indexOf(it.streamAgent).coerceAtLeast(0) + 1) % order.size])
+                                        }
+                                    },
                                 )
                             }
             }
